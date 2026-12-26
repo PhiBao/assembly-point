@@ -293,12 +293,14 @@ export async function evaluateRequirement(
       ruleHits: [...det.hits, "decision:unavailable"],
     };
   }
-  // When the top-ranked evidence is a generated record (a fix), that record is authoritative for the current state;
-  // otherwise use the top three document chunks.
+  // Keep only evidence close to the top match (relative relevance floor) so unrelated nearest neighbours
+  // do not muddy the decision. When the top-ranked evidence is a generated record (a fix), it is authoritative.
+  const topScore = matches[0]?.score ?? 0;
+  const nearTop = matches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
   const stateMatches =
-    matches[0]?.metadata?.kind === "record"
-      ? matches.filter((m) => m.metadata?.kind === "record").slice(0, 2)
-      : matches.slice(0, 3);
+    nearTop[0]?.metadata?.kind === "record"
+      ? nearTop.filter((m) => m.metadata?.kind === "record").slice(0, 2)
+      : nearTop;
   const state = buildJevEvidenceState(requirement.title, stateMatches, stateMatches.length);
   let jev: { answers: Record<string, number>; model?: string };
   try {
