@@ -25,12 +25,22 @@ import {
   normalizeSubjectKey,
 } from "./facts";
 import { EvidenceRetriever, SearchContext, buildJevEvidenceState, searchVisibleEvidence } from "./retrieval";
+import type { JevQuestionInput } from "./jev";
 import type { PineconeMatch } from "./pinecone";
 import { logAudit } from "./audit";
 
 export interface DecisionModel {
-  ask(state: string, questions: Record<string, string>): Promise<{ model?: string; answers: Record<string, number>; ms?: number }>;
+  ask(state: string, questions: Record<string, JevQuestionInput>): Promise<{ model?: string; answers: Record<string, number>; ms?: number }>;
 }
+
+const JEV_SATISFIES_CRITERIA = {
+  true: "The evidence explicitly states this, including the exact names, dates and numbers.",
+  false: "The evidence does not state it, is missing a required detail, or states the opposite.",
+};
+const JEV_CONTRADICTION_CRITERIA = {
+  true: "The evidence explicitly shows a required fact is missing, wrong, or the opposite.",
+  false: "The evidence supports it or says nothing against it.",
+};
 
 export interface DrillEngineDeps {
   db: Db;
@@ -283,12 +293,18 @@ export async function evaluateRequirement(
       ruleHits: [...det.hits, "decision:unavailable"],
     };
   }
-  const state = buildJevEvidenceState(requirement.title, matches, 3);
+  // When the top-ranked evidence is a generated record (a fix), that record is authoritative for the current state;
+  // otherwise use the top three document chunks.
+  const stateMatches =
+    matches[0]?.metadata?.kind === "record"
+      ? matches.filter((m) => m.metadata?.kind === "record").slice(0, 2)
+      : matches.slice(0, 3);
+  const state = buildJevEvidenceState(requirement.title, stateMatches, stateMatches.length);
   let jev: { answers: Record<string, number>; model?: string };
   try {
     jev = await deps.decision.ask(state, {
-      satisfies: requirement.jevSatisfies,
-      contradiction: requirement.jevContradiction,
+      satisfies: { instructions: requirement.jevSatisfies, criteria: JEV_SATISFIES_CRITERIA },
+      contradiction: { instructions: requirement.jevContradiction, criteria: JEV_CONTRADICTION_CRITERIA },
     });
   } catch {
     return {

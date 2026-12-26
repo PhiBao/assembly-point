@@ -162,5 +162,7 @@ export function buildJevEvidenceState(requirementText: string, matches: Pinecone
     const text = (m.text ?? "").replace(/\s+/g, " ").trim().slice(0, 900);
     return `[${i + 1}] (${name}) ${text}`;
   });
-  return `Requirement: ${requirementText}\n\nEvidence chunks:\n${chunks.join("\n")}`;
+  const context =
+    "Context: the evidence chunks below are documents in the household's searchable Box vault; household-visible information is available to a carer. Judge whether the evidence states what the requirement asks; ignore storage or findability.";
+  return `${context}\n\nRequirement: ${requirementText}\n\nEvidence chunks:\n${chunks.join("\n")}`;
 }

@@ -105,7 +105,7 @@ class MockRetriever implements EvidenceRetriever {
 class MockJev implements DecisionModel {
   calls = 0;
   constructor(private readonly answers = { satisfies: 0.93, contradiction: 0.03 }, private readonly fail = false) {}
-  async ask(_state: string, _questions: Record<string, string>) {
+  async ask(_state: string, _questions: Record<string, any>) {
     this.calls += 1;
     if (this.fail) throw new Error("jev down");
     return { model: "mock-jev", answers: { ...this.answers }, ms: 1 };

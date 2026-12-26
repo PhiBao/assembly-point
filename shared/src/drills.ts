@@ -14,8 +14,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D1.1",
         title: "The sitter on duty (Jules) is authorized to collect Sam from school.",
         jevSatisfies:
-          "Is the sitter Jules documented as authorized to collect Sam from Riverbend Elementary School?",
-        jevContradiction: "Does the record show that Jules is not authorized to collect Sam from school?",
+          "Does the evidence name Jules as authorized to collect Sam from school?",
+        jevContradiction: "Does the evidence show that Jules is not authorized to collect Sam from school?",
         retrievalQuery: "Jules authorized to collect Sam from school pickup authorization",
         checks: [
           {
@@ -34,8 +34,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D1.2",
         title: "A helper with the sitter role has active access to the house plan and emergency card.",
         jevSatisfies:
-          "Does the household record show an active sitter with access to the house plan and emergency card?",
-        jevContradiction: "Does the record show the sitter has no active access?",
+          "Does the access record show Jules has the sitter role and active access to the house plan and emergency card?",
+        jevContradiction: "Does the evidence show Jules does not have active sitter access to the plan or emergency card?",
         retrievalQuery: "active sitter role access to the house plan and emergency card",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",
@@ -45,8 +45,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D1.3",
         title: "Sam's health insurance card with his member ID is in the vault and findable.",
-        jevSatisfies: "Does the book include Sam's health insurance card with his member ID?",
-        jevContradiction: "Does the record contradict or omit Sam's insurance member ID?",
+        jevSatisfies: "Does the evidence list Sam Alvarez as a dependent on a health insurance plan with a member ID?",
+        jevContradiction: "Does the evidence omit Sam Alvarez or the member ID, or show they are invalid?",
         retrievalQuery: "Sam health insurance card member ID Pinewood",
         checks: [
           {
@@ -63,8 +63,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D1.4",
         title: "Sam's pediatrician contact is recorded and unambiguous.",
-        jevSatisfies: "Is Sam's pediatrician contact recorded as a single unambiguous phone number?",
-        jevContradiction: "Do two records disagree about Sam's pediatrician phone number?",
+        jevSatisfies: "Is Sam's pediatrician contact recorded as Dr. Priya Shah with a single unambiguous phone number?",
+        jevContradiction: "Does the evidence show two different phone numbers for Sam's pediatrician, or none?",
         retrievalQuery: "Sam pediatrician Dr. Priya Shah phone number",
         checks: [
           { type: "noOpenConflict", subjectIncludes: "sam", predicate: "pediatrician_phone", onConflict: "unknown" },
@@ -78,8 +78,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D1.5",
         title: "Sam's allergy and epinephrine information is available to whoever is caring for him.",
         jevSatisfies:
-          "Does the book record Sam's severe peanut allergy and where his epinephrine is kept, in household-visible information?",
-        jevContradiction: "Does the record contradict or omit Sam's allergy or epinephrine information?",
+          "Does the evidence state Sam's peanut allergy and where his epinephrine auto-injectors are kept?",
+        jevContradiction: "Does the evidence show Sam's allergy information or epinephrine location is missing or contradicted?",
         retrievalQuery: "Sam peanut allergy epinephrine auto-injector locations",
         checks: [
           {
@@ -105,8 +105,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D2.1",
         title: "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
-        jevSatisfies: "Does the household record describe where a go-bag with water, flashlights and batteries is kept?",
-        jevContradiction: "Does the record contradict the go-bag or supplies plan?",
+        jevSatisfies: "Does the evidence describe where a go-bag with water, flashlights and batteries is kept?",
+        jevContradiction: "Does the evidence show the go-bag or its supplies are missing?",
         retrievalQuery: "go-bag water flashlights batteries supplies location",
         checks: [
           {
@@ -122,8 +122,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D2.2",
         title: "The utility account number and outage line are findable.",
-        jevSatisfies: "Does the book list the Lakeshore Power account number and outage phone line?",
-        jevContradiction: "Does it contradict the utility account or outage line?",
+        jevSatisfies: "Does the evidence list the Lakeshore Power utility account number and outage phone line?",
+        jevContradiction: "Does the evidence show the utility account number or outage line is missing or contradicted?",
         retrievalQuery: "Lakeshore Power utility account number outage line",
         checks: [
           {
@@ -141,8 +141,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D2.3",
         title: "A plan for Milo exists if the house has no heat for 24 hours (carrier, blankets, place to stay).",
         jevSatisfies:
-          "Does the book say where Milo would stay and how he would be kept warm if the house had no heat for 24 hours?",
-        jevContradiction: "Does it contradict Milo's cold-weather plan?",
+          "Does the evidence say where Milo would stay or how he would be kept warm if the house had no heat for 24 hours?",
+        jevContradiction: "Does the evidence show Milo has no cold-weather plan or contradict it?",
         retrievalQuery: "Milo dog plan if the house has no heat carrier blankets place to stay",
         checks: [{ type: "knowledgeContainsAll", keywords: ["carrier", "blanket"], onFail: "unknown" }],
         fixKind: "answer-voice",
@@ -152,8 +152,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D2.4",
         title: "At least two emergency contacts are recorded and verified within the last 12 months.",
-        jevSatisfies: "Are at least two emergency contacts recorded and verified within the past 12 months?",
-        jevContradiction: "Does the record show fewer than two contacts verified in the past year?",
+        jevSatisfies: "Does the evidence show at least two emergency contacts verified within the past 12 months?",
+        jevContradiction: "Does the evidence show fewer than two contacts verified in the past 12 months?",
         retrievalQuery: "verified emergency contacts Rosa Alvarez Henderson",
         checks: [
           { type: "contactsVerifiedCount", predicate: "emergency_contact", minCount: 2, days: 365, onFail: "unmet" },
@@ -165,8 +165,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D2.5",
         title: "The medication list is findable and says whether refrigeration is needed.",
-        jevSatisfies: "Does the book list Dev's levothyroxine and say whether it needs refrigeration?",
-        jevContradiction: "Does the record contradict the medication or refrigeration information?",
+        jevSatisfies: "Does the evidence show Dev's medication list including whether refrigeration is needed?",
+        jevContradiction: "Does the evidence show the medication or refrigeration information is missing or contradicted?",
         retrievalQuery: "Dev medication list levothyroxine refrigeration",
         checks: [
           {
@@ -192,8 +192,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D3.1",
         title: "The spare-key holder's contact is verified within the last 12 months.",
-        jevSatisfies: "Is the Henderson spare-key contact verified within the last 12 months?",
-        jevContradiction: "Does the record show the spare-key holder's contact is stale or unverified?",
+        jevSatisfies: "Does the evidence show the Henderson contact was verified within the last 12 months?",
+        jevContradiction: "Does the evidence show the Henderson contact is stale or unverified?",
         retrievalQuery: "Henderson spare key contact last verified",
         checks: [
           { type: "contactVerifiedWithin", subjectIncludes: "henderson", days: 365, onFail: "unmet" },
@@ -206,8 +206,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D3.2",
         title: "Jules has active access to the house plan and can ask the house questions.",
         jevSatisfies:
-          "Does the household record show Jules has active sitter access to the plan and can ask the house questions?",
-        jevContradiction: "Does the record show Jules does not have active sitter access?",
+          "Does the access record show Jules has active sitter access to the plan and can ask the house questions?",
+        jevContradiction: "Does the evidence show Jules does not have active sitter access?",
         retrievalQuery: "Jules sitter active access to house plan ask questions",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",
@@ -217,8 +217,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D3.3",
         title: "Wi-Fi, alarm, and shutoff instructions are in the vault.",
-        jevSatisfies: "Does the house notes file include Wi-Fi, alarm and main shutoff instructions?",
-        jevContradiction: "Does the record omit or contradict Wi-Fi, alarm or shutoff instructions?",
+        jevSatisfies: "Does the evidence include Wi-Fi, alarm and water shutoff instructions?",
+        jevContradiction: "Does the evidence show that Wi-Fi, alarm or water shutoff instructions are missing?",
         retrievalQuery: "house notes wifi password alarm code water main shutoff",
         checks: [
           {
@@ -235,8 +235,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D3.4",
         title: "A second way exists to reach Maya or a backup if the sitter's phone can't reach her.",
-        jevSatisfies: "Does the book name a backup way to reach Maya or a backup contact if her phone is unreachable?",
-        jevContradiction: "Does the record lack a backup way to reach Maya?",
+        jevSatisfies: "Does the evidence name a backup way to reach Maya or a backup contact if her phone is unreachable?",
+        jevContradiction: "Does the evidence show there is no backup way to reach Maya?",
         retrievalQuery: "second way to reach Maya backup contact if phone unreachable",
         checks: [{ type: "knowledgeContainsAll", keywords: ["backup"], onFail: "unknown" }],
         fixKind: "answer-voice",

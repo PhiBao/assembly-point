@@ -7,6 +7,8 @@ export class JevParseError extends Error {
   }
 }
 
+export type JevQuestionInput = string | { instructions: string; criteria?: { true: string; false: string } };
+
 export interface JevResult {
   model: string;
   answers: Record<string, number>;
@@ -22,11 +24,22 @@ export class JevService {
     private readonly timeoutMs = 20000,
   ) {}
 
-  async ask(state: string, questions: Record<string, string>): Promise<JevResult> {
+  async ask(state: string, questions: Record<string, JevQuestionInput>): Promise<JevResult> {
     const names = Object.keys(questions);
     if (names.length === 0) throw new JevParseError("no questions");
-    const payloadQuestions: Record<string, { type: "noul"; instructions: string }> = {};
-    for (const name of names) payloadQuestions[name] = { type: "noul", instructions: questions[name] };
+    const payloadQuestions: Record<string, { type: "noul"; instructions: string; criteria?: { true: string; false: string } }> = {};
+    for (const name of names) {
+      const q = questions[name];
+      if (typeof q === "string") {
+        payloadQuestions[name] = { type: "noul", instructions: q };
+      } else {
+        payloadQuestions[name] = {
+          type: "noul",
+          instructions: q.instructions,
+          ...(q.criteria ? { criteria: q.criteria } : {}),
+        };
+      }
+    }
     const started = performance.now();
     const res = await this.gw.request("typesafe", "v1/systemone", {
       method: "POST",
