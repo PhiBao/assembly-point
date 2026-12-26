@@ -1,4 +1,174 @@
-// Shared types for Assembly Point (concrete API/entity types are written in T07/T08).
+// Shared types for Assembly Point.
 export type Role = "owner" | "family" | "sitter";
-export type Sensitivity = "household" | "family" | "owner_only" | "sitter";
+export type Sensitivity = "household" | "family" | "owner_only";
 export type VerdictStatus = "met" | "unmet" | "unknown";
+
+export type DrillKey =
+  | "hospital-overnight"
+  | "power-cut"
+  | "sitter-locked-out"
+  | "phone-stolen"
+  | "pipe-burst"
+  | "storm-evacuation";
+
+export type RequirementKey = string; // e.g. "D1.1"
+
+export type CheckOutcome = "pass" | "unmet" | "unknown";
+
+export type FixKind =
+  | "resolve-conflict"
+  | "invite-helper"
+  | "verify-contact"
+  | "answer-voice"
+  | "upload-document"
+  | "add-fact";
+
+/**
+ * Deterministic checks. "unmet" means a required piece of household readiness is missing/invalid;
+ * "unknown" means the book cannot yet tell. MET requires every deterministic check to pass plus
+ * retrieval/Jev gates.
+ */
+export type DeterministicCheck =
+  | { type: "docPresent"; nameIncludes: string; onFail: "unmet" | "unknown" }
+  | { type: "docContains"; nameIncludes: string; contains: string[]; onFail: "unmet" | "unknown" }
+  | {
+      type: "docValidAfter";
+      nameIncludes: string;
+      baseDate: string; // YYYY-MM-DD
+      minMonthsAfter: number;
+      onFail: "unmet" | "unknown";
+    }
+  | { type: "activeRole"; role: Role; onFail: "unmet" | "unknown" }
+  | {
+      type: "noOpenConflict";
+      subjectIncludes?: string;
+      predicate: string;
+      onConflict: "unmet" | "unknown";
+    }
+  | {
+      type: "factValue";
+      predicate: string;
+      subjectIncludes?: string;
+      valueIncludes?: string;
+      onFail: "unmet" | "unknown";
+    }
+  | {
+      type: "contactVerifiedWithin";
+      subjectIncludes: string;
+      days: number;
+      onFail: "unmet" | "unknown";
+    }
+  | {
+      type: "contactsVerifiedCount";
+      predicate: string;
+      minCount: number;
+      days: number;
+      onFail: "unmet" | "unknown";
+    }
+  | {
+      type: "knowledgeContainsAll";
+      keywords: string[];
+      docNameIncludes?: string;
+      factPredicate?: string;
+      onFail: "unmet" | "unknown";
+    };
+
+export interface RequirementSpec {
+  key: RequirementKey;
+  title: string;
+  /** Jev yes/no question: does the evidence satisfy this requirement? */
+  jevSatisfies: string;
+  /** Jev yes/no question: does the evidence contradict or weaken this requirement? */
+  jevContradiction: string;
+  /** Pinecone retrieval query for supporting evidence. */
+  retrievalQuery: string;
+  checks: DeterministicCheck[];
+  /** How the owner can close this gap. */
+  fixKind: FixKind;
+  fixHint: string;
+  /** Source guidance citation shown in the UI. */
+  source: string;
+}
+
+export interface DrillSpec {
+  key: DrillKey;
+  code: string; // D1..D6
+  title: string;
+  scenario: string;
+  split: "tuning" | "heldout";
+  requirements: RequirementSpec[];
+}
+
+export interface GroundTruthEntry {
+  truth: VerdictStatus;
+  evidenceDoc: string; // fixture file name in Box (or "none")
+  quote?: string;
+  reason: string;
+  expectedFix?: string;
+}
+
+export interface GroundTruthFile {
+  version: string;
+  household: string;
+  splits: { tuning: string[]; heldout: string[] };
+  counts: { total: number; met: number; unmet: number; unknown: number };
+  requirements: Record<RequirementKey, GroundTruthEntry>;
+}
+
+export interface FixtureDocument {
+  name: string; // Box file name
+  sourcePath: string; // relative to repo root
+  category: string;
+  sensitivity: Sensitivity;
+  expiresOn?: string; // YYYY-MM-DD
+  mime: string;
+}
+
+export interface FixtureFact {
+  document: string; // Box file name (or "hardcoded" for contacts not stored in docs? keep doc-backed)
+  subject: string;
+  predicate: string;
+  value: string;
+  quote: string;
+  sensitivity: Sensitivity;
+  verifiedAt: string; // ISO timestamp
+  expiresOn?: string;
+}
+
+export interface FixturePeople {
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  verifiedAt?: string;
+}
+
+export interface FixtureManifest {
+  householdName: string;
+  people: FixturePeople[];
+  documents: FixtureDocument[];
+  facts: FixtureFact[];
+}
+
+// ---------- API/domain shapes (concrete DB schema lives in server/src/schema.sql) ----------
+export interface VerdictEvidence {
+  documentId?: string;
+  documentName?: string;
+  boxFileId?: string;
+  quote?: string;
+  quoteVerified?: boolean;
+  pineconeScore?: number;
+  jev?: { satisfies?: number; contradiction?: number };
+  ruleHits?: string[];
+}
+
+export interface VerdictView {
+  requirementKey: string;
+  title: string;
+  status: VerdictStatus;
+  rationale: string;
+  evidence: VerdictEvidence;
+  fixKind?: FixKind;
+  fixHint?: string;
+  source: string;
+}

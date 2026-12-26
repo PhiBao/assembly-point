@@ -1,17 +1,493 @@
-// Drill catalog placeholder. The 6 drills / 29 requirements are written in T07 from TESTPLAN.md.
-export type DrillKey =
-  | "hospital-overnight"
-  | "power-cut"
-  | "sitter-locked-out"
-  | "phone-stolen"
-  | "pipe-burst"
-  | "storm-evacuation";
+import type { DrillSpec, DrillKey, RequirementSpec } from "./types.js";
 
-export const DRILL_KEYS: DrillKey[] = [
-  "hospital-overnight",
-  "power-cut",
-  "sitter-locked-out",
-  "phone-stolen",
-  "pipe-burst",
-  "storm-evacuation",
+const R = (r: RequirementSpec): RequirementSpec => r;
+
+export const DRILLS: DrillSpec[] = [
+  {
+    key: "hospital-overnight",
+    code: "D1",
+    title: "Hospital overnight",
+    scenario: "Maya is in the hospital overnight; Dev is out of town.",
+    split: "tuning",
+    requirements: [
+      R({
+        key: "D1.1",
+        title: "The sitter on duty (Jules) is authorized to collect Sam from school.",
+        jevSatisfies:
+          "Is the sitter Jules documented as authorized to collect Sam from Riverbend Elementary School?",
+        jevContradiction: "Does the record show that Jules is not authorized to collect Sam from school?",
+        retrievalQuery: "Jules authorized to collect Sam from school pickup authorization",
+        checks: [
+          {
+            type: "knowledgeContainsAll",
+            keywords: ["jules"],
+            docNameIncludes: "pickup-authorization",
+            factPredicate: "pickup_authorized",
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "answer-voice",
+        fixHint: "Say who can pick Sam up: “Jules is authorized to collect Sam from school.”",
+        source: "ready.gov · Make A Plan (household needs: school-age children)",
+      }),
+      R({
+        key: "D1.2",
+        title: "A helper with the sitter role has active access to the house plan and emergency card.",
+        jevSatisfies:
+          "Does the household record show an active sitter with access to the house plan and emergency card?",
+        jevContradiction: "Does the record show the sitter has no active access?",
+        retrievalQuery: "active sitter role access to the house plan and emergency card",
+        checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
+        fixKind: "invite-helper",
+        fixHint: "Invite or activate Jules as a sitter.",
+        source: "ready.gov · Make A Plan (who will care for dependents or pets)",
+      }),
+      R({
+        key: "D1.3",
+        title: "Sam's health insurance card with his member ID is in the vault and findable.",
+        jevSatisfies: "Does the book include Sam's health insurance card with his member ID?",
+        jevContradiction: "Does the record contradict or omit Sam's insurance member ID?",
+        retrievalQuery: "Sam health insurance card member ID Pinewood",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "health-insurance-card",
+            contains: ["AP-8842-01", "Pinewood"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Upload Sam's health insurance card.",
+        source: "FEMA · Safeguard Critical Documents and Valuables",
+      }),
+      R({
+        key: "D1.4",
+        title: "Sam's pediatrician contact is recorded and unambiguous.",
+        jevSatisfies: "Is Sam's pediatrician contact recorded as a single unambiguous phone number?",
+        jevContradiction: "Do two records disagree about Sam's pediatrician phone number?",
+        retrievalQuery: "Sam pediatrician Dr. Priya Shah phone number",
+        checks: [
+          { type: "noOpenConflict", subjectIncludes: "sam", predicate: "pediatrician_phone", onConflict: "unknown" },
+          { type: "factValue", predicate: "pediatrician_phone", subjectIncludes: "sam", onFail: "unknown" },
+        ],
+        fixKind: "resolve-conflict",
+        fixHint: "Choose the correct pediatrician number.",
+        source: "ready.gov · Make A Plan (household needs: medical needs)",
+      }),
+      R({
+        key: "D1.5",
+        title: "Sam's allergy and epinephrine information is available to whoever is caring for him.",
+        jevSatisfies:
+          "Does the book record Sam's severe peanut allergy and where his epinephrine is kept, in household-visible information?",
+        jevContradiction: "Does the record contradict or omit Sam's allergy or epinephrine information?",
+        retrievalQuery: "Sam peanut allergy epinephrine auto-injector locations",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "allergy-action-plan",
+            contains: ["peanut", "epinephrine"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add Sam's allergy action plan.",
+        source: "ready.gov · Make A Plan (household needs: medical needs)",
+      }),
+    ],
+  },
+  {
+    key: "power-cut",
+    code: "D2",
+    title: "Power cut for 24 hours",
+    scenario: "A winter storm cuts power for 24 hours.",
+    split: "tuning",
+    requirements: [
+      R({
+        key: "D2.1",
+        title: "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
+        jevSatisfies: "Does the household record describe where a go-bag with water, flashlights and batteries is kept?",
+        jevContradiction: "Does the record contradict the go-bag or supplies plan?",
+        retrievalQuery: "go-bag water flashlights batteries supplies location",
+        checks: [
+          {
+            type: "knowledgeContainsAll",
+            keywords: ["go-bag", "water", "flashlight", "batter"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "answer-voice",
+        fixHint: "Say where the go-bag is and what is in it.",
+        source: "ready.gov · Make A Plan / build a kit",
+      }),
+      R({
+        key: "D2.2",
+        title: "The utility account number and outage line are findable.",
+        jevSatisfies: "Does the book list the Lakeshore Power account number and outage phone line?",
+        jevContradiction: "Does it contradict the utility account or outage line?",
+        retrievalQuery: "Lakeshore Power utility account number outage line",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "utility-bill",
+            contains: ["AP-33019", "010-3300"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add a utility bill.",
+        source: "ready.gov · Make A Plan (alerts and warnings)",
+      }),
+      R({
+        key: "D2.3",
+        title: "A plan for Milo exists if the house has no heat for 24 hours (carrier, blankets, place to stay).",
+        jevSatisfies:
+          "Does the book say where Milo would stay and how he would be kept warm if the house had no heat for 24 hours?",
+        jevContradiction: "Does it contradict Milo's cold-weather plan?",
+        retrievalQuery: "Milo dog plan if the house has no heat carrier blankets place to stay",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["carrier", "blanket"], onFail: "unknown" }],
+        fixKind: "answer-voice",
+        fixHint: "Say where Milo would stay if the heat went out.",
+        source: "ready.gov · Make A Plan (household needs: pets)",
+      }),
+      R({
+        key: "D2.4",
+        title: "At least two emergency contacts are recorded and verified within the last 12 months.",
+        jevSatisfies: "Are at least two emergency contacts recorded and verified within the past 12 months?",
+        jevContradiction: "Does the record show fewer than two contacts verified in the past year?",
+        retrievalQuery: "verified emergency contacts Rosa Alvarez Henderson",
+        checks: [
+          { type: "contactsVerifiedCount", predicate: "emergency_contact", minCount: 2, days: 365, onFail: "unmet" },
+        ],
+        fixKind: "verify-contact",
+        fixHint: "Verify the Henderson contact.",
+        source: "ready.gov · Make A Plan (family communication plan)",
+      }),
+      R({
+        key: "D2.5",
+        title: "The medication list is findable and says whether refrigeration is needed.",
+        jevSatisfies: "Does the book list Dev's levothyroxine and say whether it needs refrigeration?",
+        jevContradiction: "Does the record contradict the medication or refrigeration information?",
+        retrievalQuery: "Dev medication list levothyroxine refrigeration",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "medication-list",
+            contains: ["levothyroxine", "refrigeration"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add the medication list.",
+        source: "ready.gov · Make A Plan (household needs: medical needs)",
+      }),
+    ],
+  },
+  {
+    key: "sitter-locked-out",
+    code: "D3",
+    title: "Sitter locked out at 9pm",
+    scenario: "Jules is locked out at 9pm while you're away.",
+    split: "tuning",
+    requirements: [
+      R({
+        key: "D3.1",
+        title: "The spare-key holder's contact is verified within the last 12 months.",
+        jevSatisfies: "Is the Henderson spare-key contact verified within the last 12 months?",
+        jevContradiction: "Does the record show the spare-key holder's contact is stale or unverified?",
+        retrievalQuery: "Henderson spare key contact last verified",
+        checks: [
+          { type: "contactVerifiedWithin", subjectIncludes: "henderson", days: 365, onFail: "unmet" },
+        ],
+        fixKind: "verify-contact",
+        fixHint: "Verify the Henderson contact.",
+        source: "ready.gov · Make A Plan (neighbors who can help)",
+      }),
+      R({
+        key: "D3.2",
+        title: "Jules has active access to the house plan and can ask the house questions.",
+        jevSatisfies:
+          "Does the household record show Jules has active sitter access to the plan and can ask the house questions?",
+        jevContradiction: "Does the record show Jules does not have active sitter access?",
+        retrievalQuery: "Jules sitter active access to house plan ask questions",
+        checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
+        fixKind: "invite-helper",
+        fixHint: "Invite or activate Jules as a sitter.",
+        source: "ready.gov · Make A Plan (assistance from others)",
+      }),
+      R({
+        key: "D3.3",
+        title: "Wi-Fi, alarm, and shutoff instructions are in the vault.",
+        jevSatisfies: "Does the house notes file include Wi-Fi, alarm and main shutoff instructions?",
+        jevContradiction: "Does the record omit or contradict Wi-Fi, alarm or shutoff instructions?",
+        retrievalQuery: "house notes wifi password alarm code water main shutoff",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "house-notes",
+            contains: ["wi-fi", "alarm", "shutoff"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Upload house notes.",
+        source: "ready.gov · Make A Plan (household operations)",
+      }),
+      R({
+        key: "D3.4",
+        title: "A second way exists to reach Maya or a backup if the sitter's phone can't reach her.",
+        jevSatisfies: "Does the book name a backup way to reach Maya or a backup contact if her phone is unreachable?",
+        jevContradiction: "Does the record lack a backup way to reach Maya?",
+        retrievalQuery: "second way to reach Maya backup contact if phone unreachable",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["backup"], onFail: "unknown" }],
+        fixKind: "answer-voice",
+        fixHint: "Name a backup person or way to reach Maya.",
+        source: "ready.gov · Make A Plan (family communication plan)",
+      }),
+    ],
+  },
+  {
+    key: "phone-stolen",
+    code: "D4",
+    title: "Phone stolen on the way to the airport",
+    scenario: "Maya's phone is stolen on the way to the airport; return date is March 1, 2027.",
+    split: "heldout",
+    requirements: [
+      R({
+        key: "D4.1",
+        title: "Maya's passport is valid at least 6 months after the 2027-03-01 return date.",
+        jevSatisfies:
+          "Is Maya's passport valid at least six months after the March 1, 2027 return date (on or after September 1, 2027)?",
+        jevContradiction: "Does the passport expire before September 1, 2027?",
+        retrievalQuery: "Maya passport expiry date 2027 six months validity",
+        checks: [
+          {
+            type: "docValidAfter",
+            nameIncludes: "passport-maya",
+            baseDate: "2027-03-01",
+            minMonthsAfter: 6,
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Renew the passport and record the new expiry date.",
+        source: "U.S. State Department / travel guidance (six-month passport validity)",
+      }),
+      R({
+        key: "D4.2",
+        title: "Copies of the passport and insurance card are in the cloud vault.",
+        jevSatisfies: "Are copies of Maya's passport and Sam's health insurance card both in the vault?",
+        jevContradiction: "Is either required copy missing from the vault?",
+        retrievalQuery: "passport copy and health insurance card in the cloud vault",
+        checks: [
+          { type: "docPresent", nameIncludes: "passport-maya", onFail: "unmet" },
+          { type: "docPresent", nameIncludes: "health-insurance-card", onFail: "unmet" },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add the missing copy to the vault.",
+        source: "FEMA · Safeguard Critical Documents and Valuables",
+      }),
+      R({
+        key: "D4.3",
+        title: "Phone-provider and bank contact numbers are findable in the vault.",
+        jevSatisfies: "Does the book list both a phone-provider contact number and a bank contact number?",
+        jevContradiction: "Is either the phone-provider or bank contact number missing?",
+        retrievalQuery: "phone provider and bank contact numbers",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["phone provider", "bank"], onFail: "unmet" }],
+        fixKind: "answer-voice",
+        fixHint: "Add your phone provider and bank contact numbers.",
+        source: "FEMA · Safeguard Critical Documents and Valuables",
+      }),
+      R({
+        key: "D4.4",
+        title: "Trip itinerary and booking details are in the vault.",
+        jevSatisfies: "Does the book contain the trip itinerary and booking details?",
+        jevContradiction: "Are the itinerary or booking details missing?",
+        retrievalQuery: "trip itinerary booking details",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["itinerary", "booking"], onFail: "unmet" }],
+        fixKind: "upload-document",
+        fixHint: "Upload the trip itinerary.",
+        source: "ready.gov · Make A Plan (travel)",
+      }),
+      R({
+        key: "D4.5",
+        title: "Someone at home has a way to reach Maya without her phone.",
+        jevSatisfies: "Does the book name a secondary way to reach Maya if her phone is stolen?",
+        jevContradiction: "Is there no secondary way to reach Maya documented?",
+        retrievalQuery: "someone at home a way to reach Maya without her phone secondary contact",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["secondary"], onFail: "unknown" }],
+        fixKind: "answer-voice",
+        fixHint: "Name who can reach Maya without her phone.",
+        source: "ready.gov · Make A Plan (family communication plan)",
+      }),
+    ],
+  },
+  {
+    key: "pipe-burst",
+    code: "D5",
+    title: "Pipe burst while away",
+    scenario: "A pipe bursts while you're away for the weekend.",
+    split: "heldout",
+    requirements: [
+      R({
+        key: "D5.1",
+        title: "The main water shutoff location is documented.",
+        jevSatisfies: "Does the book state where the main water shutoff is?",
+        jevContradiction: "Does the record contradict or omit the water shutoff location?",
+        retrievalQuery: "main water shutoff blue valve cover front yard",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "house-notes",
+            contains: ["shutoff", "valve"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add where the water shutoff is.",
+        source: "Red Cross · household emergency guidance / ready.gov",
+      }),
+      R({
+        key: "D5.2",
+        title: "Renters insurance policy number and claims line are in the vault.",
+        jevSatisfies: "Does the book list the renters insurance policy number and claims phone line?",
+        jevContradiction: "Does it contradict or omit the policy number or claims line?",
+        retrievalQuery: "renters insurance policy number claims line Pinewood",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "renters-insurance",
+            contains: ["PR-2299-1", "010-7711"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add the renters insurance policy.",
+        source: "FEMA · Safeguard Critical Documents and Valuables",
+      }),
+      R({
+        key: "D5.3",
+        title: "Someone with access (the verified spare-key holder or a sitter) has verified access and knows the shutoff.",
+        jevSatisfies:
+          "Is the spare-key holder's contact verified within 12 months and is the water shutoff documented so someone with access can act?",
+        jevContradiction: "Is the spare-key contact stale or the shutoff undocumented?",
+        retrievalQuery: "verified Henderson spare key water shutoff access",
+        checks: [
+          { type: "contactVerifiedWithin", subjectIncludes: "henderson", days: 365, onFail: "unmet" },
+          { type: "docContains", nameIncludes: "house-notes", contains: ["shutoff"], onFail: "unmet" },
+        ],
+        fixKind: "verify-contact",
+        fixHint: "Verify the Henderson contact.",
+        source: "ready.gov · Make A Plan (neighbors who can help; household operations)",
+      }),
+      R({
+        key: "D5.4",
+        title: "An emergency plumber contact is in the vault.",
+        jevSatisfies: "Does the book list an emergency plumber contact?",
+        jevContradiction: "Is the emergency plumber contact missing?",
+        retrievalQuery: "emergency plumber contact",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["plumber"], onFail: "unmet" }],
+        fixKind: "answer-voice",
+        fixHint: "Add an emergency plumber's name and number.",
+        source: "Red Cross · household emergency guidance",
+      }),
+      R({
+        key: "D5.5",
+        title: "A photo or video home inventory is noted in the vault.",
+        jevSatisfies: "Does the book note where a photo or video home inventory is kept?",
+        jevContradiction: "Is the home inventory location missing?",
+        retrievalQuery: "photo video home inventory",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["inventory"], onFail: "unknown" }],
+        fixKind: "answer-voice",
+        fixHint: "Say where your home inventory is kept.",
+        source: "FEMA · Safeguard Critical Documents and Valuables / ready.gov",
+      }),
+    ],
+  },
+  {
+    key: "storm-evacuation",
+    code: "D6",
+    title: "Winter storm evacuation",
+    scenario: "A winter storm forces evacuation for 72 hours.",
+    split: "heldout",
+    requirements: [
+      R({
+        key: "D6.1",
+        title: "A family meeting place and an out-of-area contact are documented.",
+        jevSatisfies: "Does the book name both a family meeting place and an out-of-area contact?",
+        jevContradiction: "Is either the meeting place or out-of-area contact missing?",
+        retrievalQuery: "family meeting place out-of-area contact evacuation",
+        checks: [
+          {
+            type: "knowledgeContainsAll",
+            keywords: ["meeting place", "out-of-area"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "answer-voice",
+        fixHint: "Name a meeting place and an out-of-area contact.",
+        source: "ready.gov · Make A Plan (evacuation route; family communication plan)",
+      }),
+      R({
+        key: "D6.2",
+        title: "Milo's rabies vaccination record is findable for pet-friendly shelters.",
+        jevSatisfies: "Does the book show Milo's rabies vaccination is valid through August 14, 2027?",
+        jevContradiction: "Does it contradict or omit Milo's rabies vaccination record?",
+        retrievalQuery: "Milo rabies vaccination record expiry 2027-08-14",
+        checks: [
+          {
+            type: "docContains",
+            nameIncludes: "vet-record-milo",
+            contains: ["rabies", "2027-08-14"],
+            onFail: "unmet",
+          },
+        ],
+        fixKind: "upload-document",
+        fixHint: "Add Milo's vet record.",
+        source: "ready.gov · Make A Plan (pets)",
+      }),
+      R({
+        key: "D6.3",
+        title: "A go-bag and pet carrier plan are documented.",
+        jevSatisfies: "Does the book document a go-bag and a pet carrier for Milo?",
+        jevContradiction: "Is the go-bag or pet carrier plan missing?",
+        retrievalQuery: "go-bag pet carrier plan Milo",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["go-bag", "carrier"], onFail: "unmet" }],
+        fixKind: "answer-voice",
+        fixHint: "Say where the go-bag and pet carrier are.",
+        source: "ready.gov · Make A Plan (pets; build a kit)",
+      }),
+      R({
+        key: "D6.4",
+        title: "Copies of IDs, insurance and birth certificates are in the cloud vault.",
+        jevSatisfies: "Are copies of IDs, insurance and birth certificates all in the cloud vault?",
+        jevContradiction: "Is a birth certificate copy missing from the cloud vault?",
+        retrievalQuery: "copies of IDs insurance and birth certificates in cloud vault",
+        checks: [{ type: "knowledgeContainsAll", keywords: ["birth certificate"], onFail: "unknown" }],
+        fixKind: "upload-document",
+        fixHint: "Upload copies of birth certificates.",
+        source: "FEMA · Safeguard Critical Documents and Valuables",
+      }),
+      R({
+        key: "D6.5",
+        title: "The plan is accessible to everyone who might need it (active sitter and family roles).",
+        jevSatisfies: "Does the household record show an active sitter and active family with access to the plan?",
+        jevContradiction: "Is the sitter or family access missing?",
+        retrievalQuery: "active sitter and family roles access to the household plan",
+        checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
+        fixKind: "invite-helper",
+        fixHint: "Invite or activate Jules as a sitter.",
+        source: "ready.gov · Make A Plan (assistance from others)",
+      }),
+    ],
+  },
 ];
+
+export const DRILL_KEYS: DrillKey[] = DRILLS.map((d) => d.key);
+
+export function getDrill(key: string): DrillSpec | undefined {
+  return DRILLS.find((d) => d.key === key);
+}
+
+export function getAllRequirements(): RequirementSpec[] {
+  return DRILLS.flatMap((d) => d.requirements);
+}

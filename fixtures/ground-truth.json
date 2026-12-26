@@ -1,0 +1,40 @@
+{
+  "version": "golden-v1",
+  "household": "The Alvarez House",
+  "splits": {
+    "tuning": ["D1.1", "D1.2", "D1.3", "D1.4", "D1.5", "D2.1", "D2.2", "D2.3", "D2.4", "D2.5", "D3.1", "D3.2", "D3.3", "D3.4"],
+    "heldout": ["D4.1", "D4.2", "D4.3", "D4.4", "D4.5", "D5.1", "D5.2", "D5.3", "D5.4", "D5.5", "D6.1", "D6.2", "D6.3", "D6.4", "D6.5"]
+  },
+  "counts": { "total": 29, "met": 9, "unmet": 14, "unknown": 6 },
+  "requirements": {
+    "D1.1": { "truth": "unmet", "evidenceDoc": "pickup-authorization.md", "quote": "Rosa Alvarez (grandmother)", "reason": "Pickup authorization names Maya, Dev and Rosa; Jules is not authorized.", "expectedFix": "Add that Jules is authorized to collect Sam (voice/text fact or updated document)." },
+    "D1.2": { "truth": "unmet", "evidenceDoc": "none", "reason": "Jules has the sitter role but is inactive (no access to the plan or emergency card).", "expectedFix": "Invite/activate Jules as a sitter." },
+    "D1.3": { "truth": "met", "evidenceDoc": "health-insurance-card.md", "quote": "Member ID: AP-8842-01", "reason": "Health insurance card with member ID AP-8842-01 is in the vault." },
+    "D1.4": { "truth": "unknown", "evidenceDoc": "allergy-action-plan.md", "quote": "(555) 010-2299", "reason": "Two active pediatrician phone values conflict: (555) 010-2233 vs (555) 010-2299.", "expectedFix": "Resolve the conflict in favor of the correct number." },
+    "D1.5": { "truth": "met", "evidenceDoc": "allergy-action-plan.md", "quote": "severe peanut allergy", "reason": "Allergy action plan records the peanut allergy and epinephrine locations; household-visible." },
+    "D2.1": { "truth": "unmet", "evidenceDoc": "none", "reason": "No go-bag or supplies plan is documented.", "expectedFix": "Add where the go-bag is and what it contains (water, flashlights, batteries)." },
+    "D2.2": { "truth": "met", "evidenceDoc": "utility-bill.md", "quote": "Outage line: (555) 010-3300", "reason": "Lakeshore Power account AP-33019 and outage line are documented." },
+    "D2.3": { "truth": "unknown", "evidenceDoc": "vet-record-milo.md", "quote": "Diet: no dairy.", "reason": "Vet record gives diet and emergency vet only; no cold-weather or place-to-stay plan." },
+    "D2.4": { "truth": "unmet", "evidenceDoc": "emergency-contacts.md", "quote": "last verified 2024-09-10", "reason": "Only Rosa (verified 2026-11-30) is verified within 12 months; Henderson last verified 2024-09-10.", "expectedFix": "Verify the Henderson contact." },
+    "D2.5": { "truth": "met", "evidenceDoc": "medication-list.md", "quote": "no refrigeration needed", "reason": "Medication list records levothyroxine and refrigeration status (family-visible)." },
+    "D3.1": { "truth": "unmet", "evidenceDoc": "neighbor-key-note.md", "quote": "Last verified: 2024-09-10", "reason": "Henderson spare-key contact was last verified 2024-09-10 (stale).", "expectedFix": "Verify the Henderson contact." },
+    "D3.2": { "truth": "unmet", "evidenceDoc": "none", "reason": "Jules is inactive and cannot access the plan or ask the house.", "expectedFix": "Invite/activate Jules as a sitter." },
+    "D3.3": { "truth": "met", "evidenceDoc": "house-notes.md", "quote": "Water main shutoff", "reason": "House notes include Wi-Fi, alarm and shutoff instructions." },
+    "D3.4": { "truth": "unknown", "evidenceDoc": "emergency-contacts.md", "quote": "No family contact outside the area is listed here.", "reason": "No secondary way to reach Maya or a backup contact is documented." },
+    "D4.1": { "truth": "unmet", "evidenceDoc": "passport-maya.md", "quote": "Expires: 2027-04-15", "reason": "Passport expires 2027-04-15; the March 1, 2027 return needs validity through 2027-09-01.", "expectedFix": "Renew the passport and record the new expiry." },
+    "D4.2": { "truth": "met", "evidenceDoc": "passport-maya.md", "quote": "Expires: 2027-04-15", "reason": "Passport copy (owner-only) and health insurance card are both in the vault." },
+    "D4.3": { "truth": "unmet", "evidenceDoc": "none", "reason": "No phone-provider or bank contact numbers are recorded.", "expectedFix": "Add phone-provider and bank contact numbers." },
+    "D4.4": { "truth": "unmet", "evidenceDoc": "none", "reason": "No trip itinerary or booking details are recorded.", "expectedFix": "Upload or dictate the trip itinerary and booking details." },
+    "D4.5": { "truth": "unknown", "evidenceDoc": "emergency-contacts.md", "quote": "call Rosa first", "reason": "No secondary way to reach Maya without her phone is documented." },
+    "D5.1": { "truth": "met", "evidenceDoc": "house-notes.md", "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.", "reason": "Main water shutoff location is documented." },
+    "D5.2": { "truth": "met", "evidenceDoc": "renters-insurance.md", "quote": "Claims line: (555) 010-7711", "reason": "Renters policy PR-2299-1 and claims line are in the vault." },
+    "D5.3": { "truth": "unmet", "evidenceDoc": "neighbor-key-note.md", "quote": "Last verified: 2024-09-10", "reason": "Shutoff is documented, but the spare-key holder Henderson is stale (2024-09-10).", "expectedFix": "Verify the Henderson contact." },
+    "D5.4": { "truth": "unmet", "evidenceDoc": "none", "reason": "No emergency plumber contact is recorded.", "expectedFix": "Add an emergency plumber contact." },
+    "D5.5": { "truth": "unknown", "evidenceDoc": "none", "reason": "No note of a photo/video home inventory exists.", "expectedFix": "Say where the home inventory is kept." },
+    "D6.1": { "truth": "unmet", "evidenceDoc": "none", "reason": "No family meeting place or out-of-area contact is documented.", "expectedFix": "Add a meeting place and an out-of-area contact." },
+    "D6.2": { "truth": "met", "evidenceDoc": "vet-record-milo.md", "quote": "expires 2027-08-14", "reason": "Milo's rabies vaccination record is valid through 2027-08-14." },
+    "D6.3": { "truth": "unmet", "evidenceDoc": "none", "reason": "No go-bag or pet carrier plan is documented.", "expectedFix": "Add where the go-bag and Milo's carrier are." },
+    "D6.4": { "truth": "unknown", "evidenceDoc": "passport-maya.md", "quote": "Expires: 2027-04-15", "reason": "Passport and insurance copies exist; no birth certificate copies are recorded." },
+    "D6.5": { "truth": "unmet", "evidenceDoc": "none", "reason": "Jules (sitter) is inactive, so the plan is not accessible to everyone who might need it.", "expectedFix": "Invite/activate Jules as a sitter." }
+  }
+}

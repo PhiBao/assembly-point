@@ -1,0 +1,36 @@
+{
+  "householdName": "The Alvarez House",
+  "people": [
+    { "name": "Maya Alvarez", "email": "maya@alvarez.example", "role": "owner", "active": true, "verifiedAt": "2026-11-30T00:00:00Z" },
+    { "name": "Dev Alvarez", "email": "dev@alvarez.example", "role": "family", "active": true, "verifiedAt": "2026-11-30T00:00:00Z" },
+    { "name": "Jules", "email": "jules@alvarez.example", "role": "sitter", "active": false }
+  ],
+  "documents": [
+    { "name": "health-insurance-card.md", "sourcePath": "fixtures/household/insurance/health-insurance-card.md", "category": "insurance", "sensitivity": "household", "expiresOn": "2027-12-31", "mime": "text/markdown" },
+    { "name": "pediatric-record-2026.md", "sourcePath": "fixtures/household/medical/pediatric-record-2026.md", "category": "medical", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "pickup-authorization.md", "sourcePath": "fixtures/household/school/pickup-authorization.md", "category": "school", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "vet-record-milo.md", "sourcePath": "fixtures/household/pets/vet-record-milo.md", "category": "pets", "sensitivity": "household", "expiresOn": "2027-08-14", "mime": "text/markdown" },
+    { "name": "passport-maya.md", "sourcePath": "fixtures/household/identity/passport-maya.md", "category": "identity", "sensitivity": "owner_only", "expiresOn": "2027-04-15", "mime": "text/markdown" },
+    { "name": "renters-insurance.md", "sourcePath": "fixtures/household/insurance/renters-insurance.md", "category": "insurance", "sensitivity": "household", "expiresOn": "2027-02-01", "mime": "text/markdown" },
+    { "name": "neighbor-key-note.md", "sourcePath": "fixtures/household/contacts/neighbor-key-note.md", "category": "contacts", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "utility-bill.md", "sourcePath": "fixtures/household/utilities/utility-bill.md", "category": "utilities", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "allergy-action-plan.md", "sourcePath": "fixtures/household/medical/allergy-action-plan.md", "category": "medical", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "medication-list.md", "sourcePath": "fixtures/household/medical/medication-list.md", "category": "medical", "sensitivity": "family", "mime": "text/markdown" },
+    { "name": "house-notes.md", "sourcePath": "fixtures/household/home/house-notes.md", "category": "home", "sensitivity": "household", "mime": "text/markdown" },
+    { "name": "emergency-contacts.md", "sourcePath": "fixtures/household/contacts/emergency-contacts.md", "category": "contacts", "sensitivity": "household", "mime": "text/markdown" }
+  ],
+  "facts": [
+    { "document": "health-insurance-card.md", "subject": "Sam", "predicate": "pediatrician_phone", "value": "(555) 010-2233", "quote": "PCP: Dr. Priya Shah — (555) 010-2233", "sensitivity": "household", "verifiedAt": "2026-11-18T00:00:00Z" },
+    { "document": "pediatric-record-2026.md", "subject": "Sam", "predicate": "pediatrician_phone", "value": "(555) 010-2233", "quote": "Pediatrician: Dr. Priya Shah — (555) 010-2233", "sensitivity": "household", "verifiedAt": "2026-11-18T00:00:00Z" },
+    { "document": "allergy-action-plan.md", "subject": "Sam", "predicate": "pediatrician_phone", "value": "(555) 010-2299", "quote": "Contact: pediatrician Dr. Priya Shah at (555) 010-2299.", "sensitivity": "household", "verifiedAt": "2025-03-01T00:00:00Z" },
+    { "document": "emergency-contacts.md", "subject": "Rosa Alvarez", "predicate": "emergency_contact", "value": "(555) 010-5501", "quote": "Rosa Alvarez (Grandma) — (555) 010-5501 — verified 2026-11-30", "sensitivity": "household", "verifiedAt": "2026-11-30T00:00:00Z" },
+    { "document": "emergency-contacts.md", "subject": "Henderson family", "predicate": "emergency_contact", "value": "(555) 010-6622", "quote": "Henderson family (neighbors with the spare key) — (555) 010-6622 — last verified 2024-09-10", "sensitivity": "household", "verifiedAt": "2024-09-10T00:00:00Z" },
+    { "document": "vet-record-milo.md", "subject": "Milo", "predicate": "diet", "value": "no dairy", "quote": "Diet: no dairy.", "sensitivity": "household", "verifiedAt": "2025-08-14T00:00:00Z" },
+    { "document": "pediatric-record-2026.md", "subject": "Sam", "predicate": "allergy", "value": "severe peanut allergy", "quote": "Allergies: severe peanut allergy (epinephrine auto-injector prescribed).", "sensitivity": "household", "verifiedAt": "2026-11-18T00:00:00Z" },
+    { "document": "house-notes.md", "subject": "House", "predicate": "water_shutoff", "value": "front yard, left of the porch, under the blue valve cover", "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.", "sensitivity": "household", "verifiedAt": "2026-12-01T00:00:00Z" },
+    { "document": "medication-list.md", "subject": "Dev", "predicate": "medication", "value": "levothyroxine 50 mcg every morning", "quote": "Levothyroxine 50 mcg — one tablet every morning.", "sensitivity": "family", "verifiedAt": "2026-12-01T00:00:00Z" },
+    { "document": "passport-maya.md", "subject": "Maya", "predicate": "passport_expiry", "value": "2027-04-15", "quote": "Expires: 2027-04-15", "sensitivity": "owner_only", "verifiedAt": "2026-12-01T00:00:00Z", "expiresOn": "2027-04-15" },
+    { "document": "renters-insurance.md", "subject": "Household", "predicate": "renters_policy", "value": "PR-2299-1", "quote": "Policy number: PR-2299-1", "sensitivity": "household", "verifiedAt": "2026-12-01T00:00:00Z" },
+    { "document": "utility-bill.md", "subject": "Household", "predicate": "utility_account", "value": "AP-33019", "quote": "Account: AP-33019", "sensitivity": "household", "verifiedAt": "2026-12-01T00:00:00Z" }
+  ]
+}
