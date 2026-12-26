@@ -14,7 +14,7 @@ Rules for this file: record PASS/FAIL, exact gateway paths, response shapes, mod
 - **Runtime on Sprite:** Node `v24.24.0` (mise `node@24`, base image default was Node 26.10.0), pnpm `11.29.1`.
 - **Service:** `http`, endpoint 8080/http, command `/bin/sh /home/sprite/assembly-point/scripts/serve.sh`, restart `always`, exposure public (`--url-auth public`); env from `/home/sprite/assembly-point/.env` (gitignored, mode 600; local secrets only).
 - **Spend limit:** `$15.00` (`fly sprites spend-limit`), estimated usage `$0.00` at setup.
-- **Checkpoints:** v1 `setup baseline`; v2–v6 pre-deploy checkpoints (first deploy `020338d`, final T02 `4334ea5`).
+- **Checkpoints:** v1 `setup baseline`; v2–v7 pre-deploy checkpoints (first deploy `020338d`, T02 final `9e49b3d`).
 - **Deploy pipeline:** `./scripts/deploy.sh` → checkpoint (`-s assembly-point`) → inside Sprite `git fetch/reset origin/main`, write `.commit`, `pnpm install --frozen-lockfile`, `pnpm build`, restart `http` → logged-out `GET /api/health` 200.
 - **Health:** `GET https://assembly-point-hl3m.sprites.app/api/health` → `{"ok":true,"name":"Assembly Point","version":"0.1.0","commit":"<sha>","time":"..."}`.
 - **Cold-ish wake latency:** 2.79 s for first `/api/health` after 35 s idle (200 OK).
@@ -22,7 +22,24 @@ Rules for this file: record PASS/FAIL, exact gateway paths, response shapes, mod
 - **pnpm 11 note:** `pnpm install --silent` exited 1; ignored `esbuild` build script made install exit 1 until `pnpm approve-builds --all` wrote `allowBuilds: { esbuild: true }` into `pnpm-workspace.yaml` (committed). Deploy uses non-silent install redirected to a log.
 - **Environment quirk:** local workstation port 8080 is occupied by an unrelated service; local checks use `PORT=8099`. The Sprite uses 8080.
 
-## T03 — Storage & retrieval spike: Box + Pinecone — pending
+## T03 — Storage & retrieval spike: Box + Pinecone — PASS
+
+- **Access policies:** native connectors `box`, `pinecone`, `ollama`, `typesafe`, `agentmail` updated from `name_prefix: mailkeep` to `name_prefix: assembly-point` via `PATCH /v1/oauth/connections/{id}` (`{"access_policy":{"name_prefix":"assembly-point"}}`). `fly sprites info` reports all five `allowed: true`. Custom API connectors (`mailkeep`, `mailkeep-pinecone`) left unchanged.
+- **Box — PASS:**
+  - `GET /2.0/folders/0/items?fields=id,name,type&limit=100` → 200 (~600 ms first, ~217 ms warm). Existing root folders included prior-project folders; untouched.
+  - `POST /2.0/folders` `{name:"Assembly Point", parent:{id:"0"}}` → 201; `POST /2.0/folders` `{name:"Vault", parent:{id:"<root>"}}` → 201. Root folder id written to Sprite `.env` (`BOX_ROOT_FOLDER_ID`, not committed).
+  - Upload: `POST /upload/files/content` multipart with `attributes` JSON (`name`, `parent.id`) + `file` blob → **201** (~740 ms). (The `/upload/files/content` gateway path is the working upload route; `/2.0/files/content` fallback not needed.)
+  - List Vault: `GET /2.0/folders/{vaultId}/items?fields=id,name,type,size&limit=100` → 200 (165 ms) shows the uploaded 92-byte file.
+  - Download: `GET /2.0/files/{id}/content` → 200, 92 bytes, **SHA-256 matches** the uploaded content (`sha256Match: true`).
+  - OAuth access token refreshed on use (expired token from Dec 1 did not block); no founder re-auth needed.
+- **Pinecone — PASS:**
+  - `GET /indexes` (header `X-Pinecone-Api-Version: 2026-10`) → 200 (97–111 ms). Existing index `mailkeep-letters` untouched.
+  - Created **document index** `assembly-point`: `POST /indexes` body `{"name":"assembly-point","schema":{"fields":{"chunk_text":{"type":"string","embed":{"model":"multilingual-e5-large"}}}}}` → 201. `GET /indexes/assembly-point` ready (`state: Ready`) in a few seconds.
+  - **Gotcha:** the first upsert immediately after creation returned `502 {"error":"could not resolve the upstream target"}` after 15 s; retried ~30 s later → **202** `{"upserted_count":3,"usage":{"embed_total_tokens":86}}` (707 ms). Implement a retry/backoff for 502 after index creation.
+  - Upsert: `POST /indexes/assembly-point/namespaces/docs/documents/upsert` body `{"documents":[{"_id":"...","chunk_text":"..."}]}` → 202 (~707 ms).
+  - Search: `POST /indexes/assembly-point/namespaces/docs/documents/search` body `{"top_k":2,"score_by":[{"type":"embed","fields":["chunk_text"],"query":"who has the spare key and where"}],"include_fields":["chunk_text"]}` → 200 (~806 ms); matches: `spike-spare-key` `_score 0.8805`, `spike-dog-diet` `_score 0.7261`. Response shape: `{matches:[{_id,_score,chunk_text}]}`.
+  - **Pins:** index `assembly-point`, embedded field `chunk_text`, model `multilingual-e5-large`, namespace `docs` (facts/answers/drills namespaces defined in `.env`), API version header `2026-10`.
+- **Spike script:** `scripts/spikes/box-pinecone.ts` (reads gateway env; loads `.env` via `process.loadEnvFile`; never prints connection IDs).
 
 ## T04 — Reasoning & mail spike: Ollama + TypeSafe Jev + AgentMail — pending
 
