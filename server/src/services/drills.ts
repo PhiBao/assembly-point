@@ -1,0 +1,538 @@
+import { Db, nowIso } from "../db";
+import { DRILLS, getDrill } from "../../../shared/src/drills";
+import { THRESHOLDS } from "../../../shared/src/constants";
+import type {
+  DeterministicCheck,
+  DrillKey,
+  DrillSpec,
+  RequirementSpec,
+  Role,
+  VerdictEvidence,
+  VerdictStatus,
+  VerdictView,
+} from "../../../shared/src/types";
+import { containsAllKeywords, quoteIsSubstring } from "../../../shared/src/text";
+import {
+  ConflictRow,
+  DocumentRow,
+  FactRow,
+  PersonRow,
+  getHousehold,
+  listDocuments,
+  listFacts,
+  listOpenConflicts,
+  listPeople,
+  normalizeSubjectKey,
+} from "./facts";
+import { EvidenceRetriever, SearchContext, buildJevEvidenceState, searchVisibleEvidence } from "./retrieval";
+import type { PineconeMatch } from "./pinecone";
+import { logAudit } from "./audit";
+
+export interface DecisionModel {
+  ask(state: string, questions: Record<string, string>): Promise<{ model?: string; answers: Record<string, number>; ms?: number }>;
+}
+
+export interface DrillEngineDeps {
+  db: Db;
+  retriever?: EvidenceRetriever | null;
+  decision?: DecisionModel | null;
+  namespaces: { docs: string; facts: string; answers: string; drills: string };
+  now?: () => Date;
+}
+
+export interface CheckContext {
+  docs: DocumentRow[];
+  facts: FactRow[];
+  people: PersonRow[];
+  conflicts: ConflictRow[];
+  now: Date;
+}
+
+export interface DeterministicResult {
+  outcome: "pass" | "unmet" | "unknown";
+  hits: string[];
+  failures: string[];
+}
+
+const DAY_MS = 86400000;
+
+function addMonthsIso(dateStr: string, months: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const base = new Date(Date.UTC(y, m - 1, d));
+  const targetMonth = base.getUTCMonth() + months;
+  const target = new Date(Date.UTC(base.getUTCFullYear(), targetMonth, base.getUTCDate()));
+  // Clamp end-of-month overflow (e.g., Jan 31 + 1 month)
+  if (target.getUTCDate() !== base.getUTCDate()) {
+    target.setUTCDate(0);
+  }
+  return target.toISOString().slice(0, 10);
+}
+
+function daysSince(iso: string | null, now: Date): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return null;
+  return (now.getTime() - t) / DAY_MS;
+}
+
+function isVerifiedWithin(iso: string | null, days: number, now: Date): boolean {
+  const diff = daysSince(iso, now);
+  if (diff === null) return false;
+  return diff >= -0.01 && diff <= days;
+}
+
+function corpusText(ctx: CheckContext, opts: { docNameIncludes?: string; factPredicate?: string }): string {
+  const parts: string[] = [];
+  for (const d of ctx.docs) {
+    if (opts.docNameIncludes && !d.name.toLowerCase().includes(opts.docNameIncludes.toLowerCase())) continue;
+    if (d.extracted_text) parts.push(d.extracted_text);
+  }
+  for (const f of ctx.facts) {
+    if (opts.factPredicate && f.predicate !== opts.factPredicate) continue;
+    parts.push([f.subject, f.predicate, f.value, f.quote ?? ""].join(" "));
+  }
+  return parts.join("\n");
+}
+
+function failMessage(check: DeterministicCheck): string {
+  switch (check.type) {
+    case "docPresent":
+      return `Missing a document matching “${check.nameIncludes}”.`;
+    case "docContains":
+      return `The document matching “${check.nameIncludes}” is missing or lacks required details.`;
+    case "docValidAfter":
+      return `The document matching “${check.nameIncludes}” is missing, has no expiry date, or expires before the required ${check.minMonthsAfter}-month window after ${check.baseDate}.`;
+    case "activeRole":
+      return `No active ${check.role} has access.`;
+    case "noOpenConflict":
+      return `Two records conflict for ${check.predicate} and need an owner decision.`;
+    case "factValue":
+      return `No unambiguous active record for ${check.predicate}.`;
+    case "contactVerifiedWithin":
+      return `The ${check.subjectIncludes} contact has not been verified within ${check.days} days.`;
+    case "contactsVerifiedCount":
+      return `Fewer than ${check.minCount} contacts have been verified within ${check.days} days.`;
+    case "knowledgeContainsAll":
+      return check.onFail === "unknown" ? "Not documented in the book yet." : "A required detail is missing from the book.";
+  }
+}
+
+export function evaluateDeterministicCheck(check: DeterministicCheck, ctx: CheckContext): { outcome: "pass" | "unmet" | "unknown"; hit: string; failure?: string } {
+  const fail = (outcome: "unmet" | "unknown"): { outcome: "unmet" | "unknown"; hit: string; failure: string } => ({
+    outcome,
+    hit: `${check.type}:fail:${outcome}`,
+    failure: failMessage(check),
+  });
+  switch (check.type) {
+    case "docPresent": {
+      const found = ctx.docs.some((d) => d.name.toLowerCase().includes(check.nameIncludes.toLowerCase()) && (d.extracted_text ?? "").length > 0);
+      return found ? { outcome: "pass", hit: `docPresent:${check.nameIncludes}:pass` } : fail(check.onFail);
+    }
+    case "docContains": {
+      const docs = ctx.docs.filter((d) => d.name.toLowerCase().includes(check.nameIncludes.toLowerCase()));
+      for (const d of docs) {
+        const text = d.extracted_text ?? "";
+        if (text && check.contains.every((token) => text.toLowerCase().includes(token.toLowerCase()))) {
+          return { outcome: "pass", hit: `docContains:${check.nameIncludes}:pass` };
+        }
+      }
+      return fail(check.onFail);
+    }
+    case "docValidAfter": {
+      const doc = ctx.docs.find((d) => d.name.toLowerCase().includes(check.nameIncludes.toLowerCase()));
+      if (!doc || !doc.expires_on) return fail(check.onFail);
+      const required = addMonthsIso(check.baseDate, check.minMonthsAfter);
+      if (doc.expires_on >= required) return { outcome: "pass", hit: `docValidAfter:${check.nameIncludes}:pass` };
+      return fail(check.onFail);
+    }
+    case "activeRole": {
+      const active = ctx.people.some((p) => p.role === check.role && p.active === 1);
+      return active ? { outcome: "pass", hit: `activeRole:${check.role}:pass` } : fail(check.onFail);
+    }
+    case "noOpenConflict": {
+      const needle = check.subjectIncludes?.toLowerCase();
+      const conflict = ctx.conflicts.find(
+        (c) => c.status === "open" && c.predicate === check.predicate && (!needle || c.subject_key.includes(needle)),
+      );
+      if (!conflict) return { outcome: "pass", hit: `noOpenConflict:${check.predicate}:pass` };
+      return {
+        outcome: check.onConflict,
+        hit: `noOpenConflict:${check.predicate}:fail:${check.onConflict}`,
+        failure: failMessage(check),
+      };
+    }
+    case "factValue": {
+      const needle = check.subjectIncludes?.toLowerCase();
+      const found = ctx.facts.some(
+        (f) =>
+          f.status === "active" &&
+          f.predicate === check.predicate &&
+          (!needle || normalizeSubjectKey(f.subject).includes(needle)) &&
+          (!check.valueIncludes || f.value.toLowerCase().includes(check.valueIncludes.toLowerCase())),
+      );
+      return found ? { outcome: "pass", hit: `factValue:${check.predicate}:pass` } : fail(check.onFail);
+    }
+    case "contactVerifiedWithin": {
+      const needle = check.subjectIncludes.toLowerCase();
+      const found = ctx.facts.some(
+        (f) =>
+          f.status === "active" &&
+          f.predicate === "emergency_contact" &&
+          normalizeSubjectKey(f.subject + " " + f.value).includes(needle) &&
+          isVerifiedWithin(f.verified_at, check.days, ctx.now),
+      );
+      return found ? { outcome: "pass", hit: `contactVerifiedWithin:${check.subjectIncludes}:pass` } : fail(check.onFail);
+    }
+    case "contactsVerifiedCount": {
+      const seen = new Set<string>();
+      for (const f of ctx.facts) {
+        if (f.status !== "active" || f.predicate !== check.predicate) continue;
+        if (!isVerifiedWithin(f.verified_at, check.days, ctx.now)) continue;
+        seen.add(normalizeSubjectKey(f.subject));
+      }
+      return seen.size >= check.minCount
+        ? { outcome: "pass", hit: `contactsVerifiedCount:${seen.size}:pass` }
+        : {
+            outcome: check.onFail,
+            hit: `contactsVerifiedCount:${seen.size}:fail:${check.onFail}`,
+            failure: `Only ${seen.size} contact(s) verified within ${check.days} days (need ${check.minCount}).`,
+          };
+    }
+    case "knowledgeContainsAll": {
+      const text = corpusText(ctx, { docNameIncludes: check.docNameIncludes, factPredicate: check.factPredicate });
+      const ok = containsAllKeywords(text, check.keywords);
+      return ok ? { outcome: "pass", hit: `knowledgeContainsAll:${check.keywords.join("+")}:pass` } : fail(check.onFail);
+    }
+  }
+}
+
+export function evaluateDeterministicChecks(checks: DeterministicCheck[], ctx: CheckContext): DeterministicResult {
+  const hits: string[] = [];
+  const failures: string[] = [];
+  let outcome: "pass" | "unmet" | "unknown" = "pass";
+  for (const check of checks) {
+    const r = evaluateDeterministicCheck(check, ctx);
+    hits.push(r.hit);
+    if (r.outcome !== "pass") {
+      failures.push(r.failure ?? "check failed");
+      if (r.outcome === "unmet") outcome = "unmet";
+      else if (outcome !== "unmet") outcome = "unknown";
+    }
+  }
+  return { outcome, hits, failures };
+}
+
+function shortQuote(q: string): string {
+  const t = q.replace(/\s+/g, " ").trim();
+  return t.length > 140 ? `${t.slice(0, 137)}…` : t;
+}
+
+export interface EvaluatedRequirement {
+  requirement: RequirementSpec;
+  status: VerdictStatus;
+  rationale: string;
+  evidence: VerdictEvidence;
+  jevModel?: string;
+  ruleHits: string[];
+}
+
+export async function evaluateRequirement(
+  requirement: RequirementSpec,
+  ctx: CheckContext,
+  deps: DrillEngineDeps,
+  searchCtx: SearchContext,
+): Promise<EvaluatedRequirement> {
+  const det = evaluateDeterministicChecks(requirement.checks, ctx);
+  if (det.outcome !== "pass") {
+    return {
+      requirement,
+      status: det.outcome,
+      rationale: det.failures.join(" ") || "Not enough evidence.",
+      evidence: { ruleHits: det.hits },
+      ruleHits: det.hits,
+    };
+  }
+
+  let matches: PineconeMatch[];
+  try {
+    matches = await searchVisibleEvidence(deps.retriever ?? null, [deps.namespaces.docs], requirement.retrievalQuery, searchCtx, 5);
+  } catch {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "The book's search is unavailable right now — I can't call this ready.",
+      evidence: { ruleHits: [...det.hits, "retrieval:unavailable"] },
+      ruleHits: [...det.hits, "retrieval:unavailable"],
+    };
+  }
+  if (matches.length === 0) {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "No matching evidence was found in the book — I can't call this ready.",
+      evidence: { ruleHits: [...det.hits, "retrieval:no_matches"] },
+      ruleHits: [...det.hits, "retrieval:no_matches"],
+    };
+  }
+  if (!deps.decision) {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "The decision check is unavailable — I won't call this ready without it.",
+      evidence: { ruleHits: [...det.hits, "decision:unavailable"] },
+      ruleHits: [...det.hits, "decision:unavailable"],
+    };
+  }
+  const state = buildJevEvidenceState(requirement.title, matches, 3);
+  let jev: { answers: Record<string, number>; model?: string };
+  try {
+    jev = await deps.decision.ask(state, {
+      satisfies: requirement.jevSatisfies,
+      contradiction: requirement.jevContradiction,
+    });
+  } catch {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "The decision check failed — I won't call this ready without it.",
+      evidence: { ruleHits: [...det.hits, "decision:unavailable"] },
+      ruleHits: [...det.hits, "decision:unavailable"],
+    };
+  }
+  const satisfies = Number(jev.answers.satisfies);
+  const contradiction = Number(jev.answers.contradiction);
+  if (!Number.isFinite(satisfies) || !Number.isFinite(contradiction)) {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "The decision check returned an unusable answer — not calling this ready.",
+      evidence: { ruleHits: [...det.hits, "decision:invalid"] },
+      ruleHits: [...det.hits, "decision:invalid"],
+    };
+  }
+
+  // Citation: the top-ranked evidence chunk must be backed by a Box document and verify against its text.
+  let citation: { match: PineconeMatch; doc: DocumentRow; quote: string } | null = null;
+  {
+    const m = matches[0];
+    const docId = Number(m?.metadata?.doc_id);
+    const doc = Number.isFinite(docId) ? ctx.docs.find((d) => d.id === docId) : undefined;
+    const raw = (m?.text ?? "").replace(/\s+/g, " ").trim();
+    if (doc && doc.box_file_id && raw) {
+      const quote = raw.slice(0, Math.min(240, raw.length));
+      if (quoteIsSubstring(quote, doc.extracted_text ?? "")) citation = { match: m, doc, quote };
+    }
+  }
+
+  const jevJson = { model: jev.model, answers: { satisfies, contradiction } };
+  const evidence: VerdictEvidence = {
+    pineconeScore: matches[0]?.score,
+    jev: { satisfies, contradiction },
+    ruleHits: det.hits,
+  };
+  if (citation) {
+    evidence.documentId = citation.doc.id;
+    evidence.documentName = citation.doc.name;
+    evidence.boxFileId = citation.doc.box_file_id ?? undefined;
+    evidence.quote = citation.quote;
+    evidence.quoteVerified = true;
+  }
+
+  let status: VerdictStatus;
+  let rationale: string;
+  if (satisfies <= THRESHOLDS.jevSatisfiesUnmetMax) {
+    status = "unmet";
+    rationale = `The evidence found does not satisfy this requirement (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
+  } else if (satisfies >= THRESHOLDS.jevSatisfiesMet && contradiction <= THRESHOLDS.jevContradictionMax) {
+    if (citation) {
+      status = "met";
+      rationale = `Evidence: “${shortQuote(citation.quote)}” — ${citation.doc.name}. Jev satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}.`;
+    } else {
+      status = "unknown";
+      rationale = `The decision check was positive, but I couldn't verify a Box citation — not calling this ready (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
+      evidence.ruleHits = [...det.hits, "citation:unverified"];
+    }
+  } else {
+    status = "unknown";
+    rationale = `Not enough evidence to call this ready (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
+  }
+  return { requirement, status, rationale, evidence, jevModel: jev.model, ruleHits: det.hits };
+}
+
+export interface DrillRunSummary {
+  met: number;
+  unmet: number;
+  unknown: number;
+  total: number;
+}
+
+export interface DrillRunResult {
+  runId: number;
+  drillKey: DrillKey;
+  title: string;
+  startedAt: string;
+  finishedAt: string;
+  summary: DrillRunSummary;
+  verdicts: VerdictView[];
+}
+
+export interface RunDrillInput {
+  householdId: number;
+  drillKey: string;
+  actor?: string;
+  actorRole?: string;
+}
+
+export async function runDrill(deps: DrillEngineDeps, input: RunDrillInput): Promise<DrillRunResult> {
+  const drill = getDrill(input.drillKey);
+  if (!drill) throw new Error(`unknown drill: ${input.drillKey}`);
+  const db = deps.db;
+  const household = getHousehold(db, input.householdId);
+  if (!household) throw new Error("household not found");
+  const nowFn = deps.now ?? (() => new Date());
+  const started = nowFn();
+  const run = db.run("INSERT INTO drill_runs (household_id, drill_key, started_by, started_at) VALUES (?, ?, ?, ?)", input.householdId, drill.key, input.actor ?? null, started.toISOString());
+  const runId = run.lastInsertRowid;
+  const ctx: CheckContext = {
+    docs: listDocuments(db, input.householdId),
+    facts: listFacts(db, input.householdId, { activeOnly: true }),
+    people: listPeople(db, input.householdId),
+    conflicts: listOpenConflicts(db, input.householdId),
+    now: started,
+  };
+  const searchCtx: SearchContext = { householdId: input.householdId, generation: household.generation, role: "owner" };
+  const summary: DrillRunSummary = { met: 0, unmet: 0, unknown: 0, total: drill.requirements.length };
+  const verdicts: VerdictView[] = [];
+  for (const req of drill.requirements) {
+    const result = await evaluateRequirement(req, ctx, deps, searchCtx);
+    summary[result.status] += 1;
+    db.run(
+      `INSERT INTO verdicts (run_id, household_id, requirement_key, status, rationale, evidence_json, jev_json, rule_hits_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      runId,
+      input.householdId,
+      req.key,
+      result.status,
+      result.rationale,
+      JSON.stringify(result.evidence),
+      JSON.stringify({ model: result.jevModel ?? null, ...(result.evidence.jev ?? {}) }),
+      JSON.stringify(result.ruleHits),
+    );
+    verdicts.push({
+      requirementKey: req.key,
+      title: req.title,
+      status: result.status,
+      rationale: result.rationale,
+      evidence: result.evidence,
+      fixKind: req.fixKind,
+      fixHint: req.fixHint,
+      source: req.source,
+    });
+  }
+  const finished = nowFn();
+  db.run("UPDATE drill_runs SET finished_at = ?, summary_json = ? WHERE id = ?", finished.toISOString(), JSON.stringify(summary), runId);
+  logAudit(db, {
+    householdId: input.householdId,
+    actorKind: "person",
+    actorRole: input.actorRole,
+    action: "drill.run",
+    target: drill.key,
+    meta: { runId, ...summary },
+  });
+  return {
+    runId,
+    drillKey: drill.key,
+    title: drill.title,
+    startedAt: started.toISOString(),
+    finishedAt: finished.toISOString(),
+    summary,
+    verdicts,
+  };
+}
+
+interface VerdictRow {
+  id: number;
+  run_id: number;
+  requirement_key: string;
+  status: VerdictStatus;
+  rationale: string;
+  evidence_json: string;
+  jev_json: string | null;
+  rule_hits_json: string | null;
+}
+
+export function redactVerdictsForRole(verdicts: VerdictView[], docs: DocumentRow[], role: Role): VerdictView[] {
+  if (role === "owner") return verdicts;
+  const docById = new Map(docs.map((d) => [d.id, d]));
+  return verdicts.map((v) => {
+    if (v.evidence.documentId === undefined) return v;
+    const doc = docById.get(Number(v.evidence.documentId));
+    if (!doc || doc.sensitivity !== "owner_only") return v;
+    const { quote, documentName, boxFileId, ...rest } = v.evidence;
+    const s = rest.jev?.satisfies;
+    const c = rest.jev?.contradiction;
+    return {
+      ...v,
+      rationale:
+        typeof s === "number" && typeof c === "number"
+          ? `Evidence verified in an owner-only document (details visible to the owner). Jev satisfies ${s.toFixed(2)}, contradiction ${c.toFixed(2)}.`
+          : "Evidence verified in an owner-only document (details visible to the owner).",
+      evidence: { ...rest, documentName: "Owner-only document", redacted: true, quoteVerified: true },
+    };
+  });
+}
+
+export function getDrillRun(db: Db, householdId: number, runId: number, viewerRole: Role = "owner"): DrillRunResult | null {
+  const row = db.get<{ id: number; drill_key: string; started_at: string; finished_at: string | null; summary_json: string | null }>(
+    "SELECT * FROM drill_runs WHERE household_id = ? AND id = ?",
+    householdId,
+    runId,
+  );
+  if (!row) return null;
+  const drill = getDrill(row.drill_key);
+  const verdictRows = db.all<VerdictRow>("SELECT * FROM verdicts WHERE run_id = ? ORDER BY id", runId);
+  const byKey = new Map((drill?.requirements ?? []).map((r) => [r.key, r]));
+  let verdicts: VerdictView[] = verdictRows.map((v) => {
+    const req = byKey.get(v.requirement_key);
+    return {
+      requirementKey: v.requirement_key,
+      title: req?.title ?? v.requirement_key,
+      status: v.status,
+      rationale: v.rationale,
+      evidence: JSON.parse(v.evidence_json),
+      fixKind: req?.fixKind,
+      fixHint: req?.fixHint,
+      source: req?.source ?? "",
+    };
+  });
+  verdicts = redactVerdictsForRole(verdicts, listDocuments(db, householdId), viewerRole);
+  let summary: DrillRunSummary = { met: 0, unmet: 0, unknown: 0, total: verdicts.length };
+  try {
+    if (row.summary_json) summary = JSON.parse(row.summary_json);
+  } catch {
+    /* use computed defaults */
+  }
+  return {
+    runId: row.id,
+    drillKey: row.drill_key as DrillKey,
+    title: drill?.title ?? row.drill_key,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at ?? row.started_at,
+    summary,
+    verdicts,
+  };
+}
+
+export function getLatestDrillRun(db: Db, householdId: number, drillKey: string, viewerRole: Role = "owner"): DrillRunResult | null {
+  const row = db.get<{ id: number }>(
+    "SELECT id FROM drill_runs WHERE household_id = ? AND drill_key = ? ORDER BY id DESC LIMIT 1",
+    householdId,
+    drillKey,
+  );
+  if (!row) return null;
+  return getDrillRun(db, householdId, row.id, viewerRole);
+}
+
+export function listDrillCatalog(): DrillSpec[] {
+  return DRILLS;
+}

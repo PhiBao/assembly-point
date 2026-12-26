@@ -152,7 +152,7 @@ export interface FixtureManifest {
 
 // ---------- API/domain shapes (concrete DB schema lives in server/src/schema.sql) ----------
 export interface VerdictEvidence {
-  documentId?: string;
+  documentId?: string | number;
   documentName?: string;
   boxFileId?: string;
   quote?: string;
@@ -160,6 +160,7 @@ export interface VerdictEvidence {
   pineconeScore?: number;
   jev?: { satisfies?: number; contradiction?: number };
   ruleHits?: string[];
+  redacted?: boolean;
 }
 
 export interface VerdictView {
