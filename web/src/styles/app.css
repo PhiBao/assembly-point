@@ -1,0 +1,201 @@
+/* Minimal foundation styles for T10; the full design system lands in T18. */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+a {
+  color: var(--blue);
+}
+.page {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--gutter-mobile) var(--space-8);
+}
+@media (min-width: 768px) {
+  .page {
+    padding: var(--space-6) var(--gutter-desktop) var(--space-9);
+  }
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-bottom: var(--border-rule) solid var(--ink);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wordmark);
+}
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+.card {
+  background: var(--card);
+  border: var(--border-card) solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-5);
+}
+.muted {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--leading-mono);
+}
+.eyebrow {
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-min-height);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--text-button);
+  font-weight: 600;
+  line-height: var(--leading-button);
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--signal-deep);
+  color: var(--card);
+  border: 1.5px solid var(--signal-deep);
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+}
+.btn:focus-visible,
+a:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-card);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-stamp);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.stamp-met {
+  color: var(--pine);
+  background: var(--pine-wash);
+}
+.stamp-unmet {
+  color: var(--red);
+  background: var(--red-wash);
+}
+.stamp-unknown {
+  color: var(--amber);
+  background: var(--amber-wash);
+}
+.drill-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+@media (min-width: 768px) {
+  .drill-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .drill-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.banner-error {
+  background: var(--red-wash);
+  color: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-control);
+  padding: var(--space-3) var(--space-4);
+}
+.verdict {
+  border-top: 1px solid var(--line);
+  padding: var(--space-4) 0;
+}
+.verdict:first-of-type {
+  border-top: 0;
+}
+.quote {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--leading-mono);
+  color: var(--ink-soft);
+  background: var(--paper-deep);
+  border-left: 2px solid var(--line-strong);
+  padding: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: var(--tracking-display);
+  margin: 0;
+}
+h1 {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+}
+h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+h3 {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+}
+p {
+  margin: 0;
+}

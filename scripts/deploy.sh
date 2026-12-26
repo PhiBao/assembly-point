@@ -39,6 +39,10 @@ for i in $(seq 1 30); do
   if [ -n "$BODY" ]; then
     echo "$BODY"
     echo "deployed $APP_URL"
+    if [ "${SEED:-0}" = "1" ]; then
+      echo "[seed] resetting the demo house inside the sprite"
+      "$FLY" sprites exec -o "$ORG" -s "$SPRITE" --timeout 10m -- sh -lc "cd '$APP_DIR' && export PATH=\"\$HOME/.local/share/mise/shims:\$PATH\" && node --env-file-if-exists=.env --import tsx scripts/reset-demo.ts" | tail -2
+    fi
     exit 0
   fi
   sleep 1

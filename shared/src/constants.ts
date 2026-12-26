@@ -71,3 +71,7 @@ export const BOX_FOLDERS = {
 
 export const SAFE_REFUSAL_MEDICAL_LEGAL =
   "I only repeat what's in the house's book. For an emergency call 911; for medical or legal advice, call a clinician or a professional.";
+
+/** Box-backed access record created when the sitter role is activated (cited as evidence by access requirements). */
+export const ACCESS_RECORD_TEXT =
+  "Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency card, and can ask the house questions about the home, pets and emergency information.";

@@ -9,9 +9,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx server/src/index.ts",
+    "dev": "node --env-file-if-exists=.env --import tsx server/src/index.ts",
     "build": "vite build --config web/vite.config.ts && tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
-    "start": "NODE_ENV=production tsx server/src/index.ts",
+    "start": "node --env-file-if-exists=.env --import tsx server/src/index.ts",
     "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
     "test": "vitest run"
   },

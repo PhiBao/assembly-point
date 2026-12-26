@@ -173,3 +173,40 @@ export interface VerdictView {
   fixHint?: string;
   source: string;
 }
+
+// ---------- API view shapes shared with the web client ----------
+export interface DrillRunSummaryView {
+  met: number;
+  unmet: number;
+  unknown: number;
+  total: number;
+}
+
+export interface DrillRunView {
+  runId: number;
+  drillKey: string;
+  title: string;
+  startedAt: string;
+  finishedAt: string;
+  summary: DrillRunSummaryView;
+  verdicts: VerdictView[];
+}
+
+export interface DrillCatalogEntry {
+  key: string;
+  code: string;
+  title: string;
+  scenario: string;
+  split: "tuning" | "heldout";
+  requirementCount: number;
+  latest: { runId: number; finishedAt: string; summary: DrillRunSummaryView } | null;
+}
+
+export interface HouseholdView {
+  id: number;
+  name: string;
+  isDemo: boolean;
+  people: Array<{ id: number; name: string; role: Role; active: boolean }>;
+  counts: { documents: number; facts: number; openQuestions: number };
+  demoMode: boolean;
+}
