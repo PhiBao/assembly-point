@@ -64,4 +64,11 @@ Rules for this file: record PASS/FAIL, exact gateway paths, response shapes, mod
 - **Password grant test (not the chosen flow):** confidential client with placeholder secret → `400 invalid_client` (placeholder `client_secret` in body); public client → SDK throws `403 API key required` before network. Hosted AuthKit + PKCE code exchange is the planned flow and will be exercised end-to-end in T12 (callback route + headless browser). Session sealing/load, role/org claims and logout URL are **pending T12** with a real code exchange.
 - **Spike script:** `scripts/spikes/workos.ts` (never prints keys/tokens/full URLs with state).
 
-## T06 — Deepgram connector: STT + TTS — pending
+## T06 — Deepgram connector: STT + TTS — PASS
+
+- **Connector:** Sprites **API-key connector** `deepgram` (provider `deepgram`), access policy `name_prefix: assembly-point`, allowed for the Sprite. The founder placed a Deepgram API key in the local gitignored `.env`; the agent read it once to create the connector, wrote only `DEEPGRAM_CONNECTION_ID` to the Sprite/local env, and removed `DEEPGRAM_API_KEY` from local `.env`. **No Deepgram key on the Sprite or in the repo.**
+- **TTS (WAV for round-trip):** `POST /v1/speak?model=aura-2-thalia-en&encoding=linear16&container=wav` (via `…/gateway/deepgram/<connection>/v1/speak…`) JSON `{ "text": "…" }` → **200**, `audio/wav`, 430,124 bytes, **4.68 s**.
+- **STT:** `POST /v1/listen?model=nova-3&smart_format=true` with `Content-Type: audio/wav` and the exact synthesized bytes as body → **200** in **0.36 s**; transcript: "Employee point is checking the house. If Sam is in the hospital, call Rosa at (555) 010-5501." (`Assembly Point` was misheard as "Employee point" — proper noun homophone; names/numbers came through, smart_format normalized the phone). Response keys `metadata, results`; `metadata.duration` 8.96 s.
+- **TTS (MP3 for browser playback):** `POST /v1/speak?model=aura-2-thalia-en` → **200**, `audio/mpeg`, 16,416 bytes for a short sentence, **1.46 s**.
+- **Pins:** STT `nova-3` (smart_format), TTS `aura-2-thalia-en`; browser audio round-trip uses WAV/linear16 for STT and MP3 for playback. No audio persisted by app code (spike wrote only a temp file on the Sprite).
+- **Spike script:** `scripts/spikes/deepgram.ts`.
