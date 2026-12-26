@@ -41,7 +41,16 @@ Rules for this file: record PASS/FAIL, exact gateway paths, response shapes, mod
   - **Pins:** index `assembly-point`, embedded field `chunk_text`, model `multilingual-e5-large`, namespace `docs` (facts/answers/drills namespaces defined in `.env`), API version header `2026-10`.
 - **Spike script:** `scripts/spikes/box-pinecone.ts` (reads gateway env; loads `.env` via `process.loadEnvFile`; never prints connection IDs).
 
-## T04 — Reasoning & mail spike: Ollama + TypeSafe Jev + AgentMail — pending
+## T04 — Reasoning & mail spike: Ollama + TypeSafe Jev + AgentMail + OpenRouter fallback — PASS (fallback)
+
+- **Ollama — FAIL (existing key):** `GET /api/tags` → 200, lists ~30 models including `deepseek-v4.1-flash`, `gpt-oss:120b`, `gemma4:31b`, etc. `POST /api/chat` with `gpt-oss:120b` and `deepseek-v4.1-flash:1214` → **HTTP 401 Unauthorized** `{"error":"Unauthorized"}` (both native and OpenAI-compatible `/v1/chat/completions`). Key is list-scoped/unauthorized for inference; connector left in place, unused.
+- **OpenRouter managed connector — PASS (activated fallback from ARCHITECTURE §5):**
+  - Provisioned via `POST /v1/oauth/connections/provision {"provider":"openrouter"}` → connection type `provisioned`, balance `limit_usd: 0, usage_usd: 0, remaining_usd: 0` (no purchase made). Access policy set to `name_prefix: assembly-point`.
+  - `GET /v1/models` through gateway → 200, 473 models, 14 `:free` models.
+  - `POST /v1/chat/completions` through gateway (no key on Sprite): `nvidia/nemotron-3.5-super-vl:free` → 200 (simple hi 0.84 s; structured extraction 11.3–12.5 s, JSON valid, 7 facts, all quotes exact substrings). `nvidia/nemotron-3.5-lightning:free` → 200 but 36.8 s (slow fallback). `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `z-ai/glm-5.3:free`, `~z-ai/glm-latest:free` → 429 upstream rate-limited at test time; `nvidia/nemotron-3-ultra-550b-a55b:free` → 404.
+  - **Pins:** `OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free`; `OPENROUTER_FALLBACK_MODELS=nvidia/nemotron-3.5-lightning:free`. Free models only at $0 balance; no paid model without founder approval. Env names added to `.env.example`.
+- **TypeSafe Jev — PASS:** `POST /v1/systemone` body `{model:"jev-latest", state:"...", questions:{satisfies:{type:"noul",instructions:"..."}, contradiction:{type:"noul",instructions:"..."}}}` → 200 in ~80 ms. Response: `{"model":"jev-1.14.0","answers":{"satisfies":{"type":"noul","noul":0.07},"contradiction":{"type":"noul","noul":0.34}},"usage":{"input_tokens":354,"output_tokens":40}}`. Probability at `answers.<question>.noul` (0..1; higher = yes). Pin `model:"jev-latest"` (server reports `jev-1.14.0`).
+- **AgentMail — PASS (auth only; send skipped):** `GET /v0/auth/me` → 200 (~47 ms), shape `{scope_type, scope_id, organization_id, api_key_id, permissions[]}`; `GET /v0/inboxes` → 200, `inboxCount: 1`. **No email sent**: `OWNER_EMAIL` is unset and no founder-approved recipient exists; demo never sends. Digest wiring in T20; test only with founder approval.
 
 ## T05 — WorkOS AuthKit via Custom API connector — pending
 
