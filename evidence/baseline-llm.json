@@ -1,0 +1,346 @@
+{
+  "version": "baseline-llm-v1",
+  "description": "Generic LLM baseline: pinned OpenRouter model given all 12 fixture documents and one requirement per call (temperature 0). No deterministic rules, no Jev, no role/access evaluation.",
+  "modelRequested": "nvidia/nemotron-3.5-super-vl:free",
+  "fallbackModels": [
+    "nvidia/nemotron-3.5-lightning:free"
+  ],
+  "splits": {
+    "tuning": {
+      "generatedAt": "2026-12-26T22:58:34.912Z",
+      "modelUsed": null,
+      "requirements": {
+        "D1.1": {
+          "verdict": "unmet",
+          "citationDoc": "pickup-authorization.md",
+          "quote": "Authorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)",
+          "reason": "The school pickup authorization form lists only Maya, Dev, and Rosa as authorized adults; Jules is not included.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D1.2": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document designates a helper with the sitter role or grants that helper active access to the house plan and emergency card.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D1.3": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "The documents list Sam Alvarez as a dependent with Member ID AP-8842-01 but do not mention a vault or confirm the card's physical storage location.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D1.4": {
+          "verdict": "unmet",
+          "citationDoc": "pediatric-record-2026.md",
+          "quote": "Pediatrician: Dr. Priya Shah — (555) 010-2233",
+          "reason": "The pediatrician's phone number conflicts with allergy-action-plan.md (555-010-2299), so the contact is not unambiguous.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D1.5": {
+          "verdict": "met",
+          "citationDoc": "allergy-action-plan.md",
+          "quote": "Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office.",
+          "reason": "The household maintains a written allergy action plan documenting Sam's allergy, symptoms, epinephrine details, and storage locations for caregiver use.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D2.1": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document in the household files mentions a go-bag or a supplies plan for water, flashlights, batteries, or chargers.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D2.2": {
+          "verdict": "met",
+          "citationDoc": "utility-bill.md",
+          "quote": "Account: AP-33019\nOutage line: (555) 010-3300",
+          "reason": "The utility bill explicitly lists the account number and outage line.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D2.3": {
+          "verdict": "unmet",
+          "citationDoc": "vet-record-milo.md",
+          "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy.",
+          "reason": "Milo's veterinary record exists, but no document specifies a carrier, blankets, or alternate place to stay if the house loses heat for 24 hours.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D2.4": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "1. Rosa Alvarez (Grandma) — (555) 010-5501 — verified 2026-11-30\n2. Henderson family (neighbors with the spare key) — (555) 010-6622 — last verified 2024-09-10",
+          "reason": "Only Rosa Alvarez is verified within the last 12 months; the Henderson family contact was last verified in 2024, so fewer than two contacts meet the requirement.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D2.5": {
+          "verdict": "met",
+          "citationDoc": "medication-list.md",
+          "quote": "Refrigeration: no refrigeration needed.",
+          "reason": "The medication list is identified as kept on the fridge and explicitly states whether refrigeration is needed.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D3.1": {
+          "verdict": "unmet",
+          "citationDoc": "neighbor-key-note.md",
+          "quote": "Last verified: 2024-09-10",
+          "reason": "The spare-key holder's contact was last verified on 2024-09-10, which is more than 12 months before the late-2026 document timeframe.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D3.2": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "The documents do not mention Jules or any house plan access for Jules.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D3.3": {
+          "verdict": "unmet",
+          "citationDoc": "house-notes.md",
+          "quote": "# House notes (fridge and kitchen drawer)",
+          "reason": "The Wi-Fi, alarm, and shutoff instructions are recorded on the fridge and kitchen drawer, not in a vault, and no vault is referenced in the documents.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D3.4": {
+          "verdict": "met",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+          "reason": "The emergency contacts list provides a verified backup contact (Rosa Alvarez) with a phone number and explicit instruction to call her if Maya cannot be reached.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "summary": {
+        "falseReady": 1,
+        "unmetTotal": 6,
+        "unmetHits": 5,
+        "unmetRecall": 0.8333333333333334,
+        "unknownTotal": 3,
+        "unknownHits": 0,
+        "unknownCorrect": 0,
+        "metTotal": 5,
+        "metHits": 3,
+        "baselineErrors": 0,
+        "baselineMet": 3
+      },
+      "modelsSeen": [
+        "nvidia/nemotron-3.5-super-vl:free"
+      ]
+    },
+    "heldout": {
+      "generatedAt": "2026-12-26T23:02:50.463Z",
+      "modelUsed": null,
+      "requirements": {
+        "D4.1": {
+          "verdict": "unmet",
+          "citationDoc": "passport-maya.md",
+          "quote": "Expires: 2027-04-15",
+          "reason": "Maya's passport expires 2027-04-15, which is less than six months after the 2027-03-01 return date.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D4.2": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document mentions a cloud vault or confirms that copies of the passport and insurance card are stored there.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D4.3": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No phone-provider or bank contact numbers appear in any of the household documents.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D4.4": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document mentions a vault, trip itinerary, or booking details, so the documents do not establish whether D4.4 is satisfied.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D4.5": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+          "reason": "The documents provide alternate contacts to call when Maya cannot be reached, but no method to contact Maya herself without her phone.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D5.1": {
+          "verdict": "met",
+          "citationDoc": "house-notes.md",
+          "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.",
+          "reason": "The house notes explicitly document the main water shutoff location.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D5.2": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "The documents list the renters insurance policy number and claims line but do not mention a vault or confirm where they are stored.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D5.3": {
+          "verdict": "unmet",
+          "citationDoc": "neighbor-key-note.md",
+          "quote": "Last verified: 2024-09-10",
+          "reason": "The spare-key holder's verification date (2024-09-10) is stale and no document confirms they know the water shutoff.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-lightning:free",
+          "attempts": 1
+        },
+        "D5.4": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document lists an emergency plumber contact or references a vault containing one.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D5.5": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "None of the provided documents mention a photo or video home inventory or a vault.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D6.1": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "No family contact outside the area is listed here.",
+          "reason": "No family meeting place is documented in any file, and emergency-contacts.md explicitly states no out-of-area contact is listed.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D6.2": {
+          "verdict": "met",
+          "citationDoc": "vet-record-milo.md",
+          "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14.",
+          "reason": "The veterinary record explicitly documents Milo's rabies vaccination date and expiration, making it findable for pet-friendly shelters.",
+          "citationVerified": true,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D6.3": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "None of the provided documents document a go-bag or pet carrier plan.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D6.4": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "No document mentions a cloud vault or confirms that copies of IDs, insurance, and birth certificates are stored there.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        },
+        "D6.5": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "reason": "The documents show household information posted in common areas but do not explicitly establish that the plan is accessible to active sitters or define access for family roles.",
+          "citationVerified": false,
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "summary": {
+        "falseReady": 0,
+        "unmetTotal": 8,
+        "unmetHits": 6,
+        "unmetRecall": 0.75,
+        "unknownTotal": 3,
+        "unknownHits": 2,
+        "unknownCorrect": 0.6666666666666666,
+        "metTotal": 4,
+        "metHits": 2,
+        "baselineErrors": 0,
+        "baselineMet": 2
+      },
+      "modelsSeen": [
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3.5-lightning:free"
+      ]
+    }
+  },
+  "updatedAt": "2026-12-26T23:02:50.464Z"
+}

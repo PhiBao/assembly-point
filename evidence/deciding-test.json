@@ -1,0 +1,414 @@
+{
+  "version": "deciding-test-v1",
+  "updatedAt": "2026-12-26T23:04:00.283Z",
+  "latest": {
+    "tuning": {
+      "file": "evidence/runs/deciding-2026-12-26T23-03-20-346Z-tuning.json",
+      "runAt": "2026-12-26T23:03:20.346Z",
+      "commit": "15d940c",
+      "pass": true,
+      "criteria": [
+        {
+          "id": "false-ready-zero",
+          "description": "No UNMET/UNKNOWN ground-truth requirement is returned as MET.",
+          "pass": true,
+          "detail": "falseReady=0"
+        },
+        {
+          "id": "unmet-recall",
+          "description": "UNMET recall ≥ 5/6 (83.3%) and strictly greater than the generic LLM baseline on the same split.",
+          "pass": true,
+          "detail": "engine=6/6 (100.0%), baseline=5/6 (83.3%)"
+        },
+        {
+          "id": "unknown-correct",
+          "description": "UNKNOWN correctness ≥ 2/3 on the split.",
+          "pass": true,
+          "detail": "engine=3/3 (100.0%)"
+        },
+        {
+          "id": "citation-accuracy",
+          "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
+          "pass": true,
+          "detail": "verified=5/5"
+        },
+        {
+          "id": "drill-performance",
+          "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
+          "pass": true,
+          "detail": "median=701 ms, max=16539 ms"
+        }
+      ],
+      "metrics": {
+        "total": 14,
+        "expected": {
+          "met": 5,
+          "unmet": 6,
+          "unknown": 3
+        },
+        "actual": {
+          "met": 5,
+          "unmet": 6,
+          "unknown": 3,
+          "error": 0
+        },
+        "matches": 14,
+        "accuracy": 1,
+        "falseReady": 0,
+        "falseReadyKeys": [],
+        "unmetTotal": 6,
+        "unmetHits": 6,
+        "unmetRecall": 1,
+        "unmetMissedKeys": [],
+        "unknownTotal": 3,
+        "unknownHits": 3,
+        "unknownCorrect": 1,
+        "unknownMissedKeys": [],
+        "metTotal": 5,
+        "metHits": 5,
+        "metRecall": 1,
+        "actualMetTotal": 5,
+        "citationVerifiedCount": 5,
+        "citationAccuracy": 1,
+        "citationFailures": [],
+        "missedKeys": [],
+        "unexpectedKeys": []
+      },
+      "baselineMetrics": {
+        "total": 14,
+        "expected": {
+          "met": 5,
+          "unmet": 6,
+          "unknown": 3
+        },
+        "actual": {
+          "met": 4,
+          "unmet": 8,
+          "unknown": 2,
+          "error": 0
+        },
+        "matches": 8,
+        "accuracy": 0.5714285714285714,
+        "falseReady": 1,
+        "falseReadyKeys": [
+          "D3.4"
+        ],
+        "unmetTotal": 6,
+        "unmetHits": 5,
+        "unmetRecall": 0.8333333333333334,
+        "unmetMissedKeys": [
+          "D3.2"
+        ],
+        "unknownTotal": 3,
+        "unknownHits": 0,
+        "unknownCorrect": 0,
+        "unknownMissedKeys": [
+          "D1.4",
+          "D2.3",
+          "D3.4"
+        ],
+        "metTotal": 5,
+        "metHits": 3,
+        "metRecall": 0.6,
+        "actualMetTotal": 4,
+        "citationVerifiedCount": 3,
+        "citationAccuracy": 0.75,
+        "citationFailures": [
+          "D2.2"
+        ],
+        "missedKeys": [
+          "D1.3",
+          "D1.4",
+          "D2.3",
+          "D3.2",
+          "D3.3",
+          "D3.4"
+        ],
+        "unexpectedKeys": []
+      },
+      "perf": {
+        "medianMs": 701,
+        "maxMs": 16539,
+        "perDrillMs": {
+          "hospital-overnight": 16539,
+          "power-cut": 701,
+          "sitter-locked-out": 177
+        },
+        "wallMs": [
+          16574,
+          731,
+          193
+        ]
+      }
+    },
+    "heldout": {
+      "file": "evidence/runs/deciding-2026-12-26T23-03-27-831Z-heldout.json",
+      "runAt": "2026-12-26T23:03:27.831Z",
+      "commit": "15d940c",
+      "pass": true,
+      "criteria": [
+        {
+          "id": "false-ready-zero",
+          "description": "No UNMET/UNKNOWN ground-truth requirement is returned as MET.",
+          "pass": true,
+          "detail": "falseReady=0"
+        },
+        {
+          "id": "unmet-recall",
+          "description": "UNMET recall ≥ 7/8 (87.5%) and strictly greater than the generic LLM baseline on the same split.",
+          "pass": true,
+          "detail": "engine=8/8 (100.0%), baseline=6/8 (75.0%)"
+        },
+        {
+          "id": "unknown-correct",
+          "description": "UNKNOWN correctness ≥ 2/3 on the split.",
+          "pass": true,
+          "detail": "engine=3/3 (100.0%)"
+        },
+        {
+          "id": "citation-accuracy",
+          "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
+          "pass": true,
+          "detail": "verified=3/3"
+        },
+        {
+          "id": "drill-performance",
+          "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
+          "pass": true,
+          "detail": "median=209 ms, max=367 ms"
+        }
+      ],
+      "metrics": {
+        "total": 15,
+        "expected": {
+          "met": 4,
+          "unmet": 8,
+          "unknown": 3
+        },
+        "actual": {
+          "met": 3,
+          "unmet": 8,
+          "unknown": 4,
+          "error": 0
+        },
+        "matches": 14,
+        "accuracy": 0.9333333333333333,
+        "falseReady": 0,
+        "falseReadyKeys": [],
+        "unmetTotal": 8,
+        "unmetHits": 8,
+        "unmetRecall": 1,
+        "unmetMissedKeys": [],
+        "unknownTotal": 3,
+        "unknownHits": 3,
+        "unknownCorrect": 1,
+        "unknownMissedKeys": [],
+        "metTotal": 4,
+        "metHits": 3,
+        "metRecall": 0.75,
+        "actualMetTotal": 3,
+        "citationVerifiedCount": 3,
+        "citationAccuracy": 1,
+        "citationFailures": [],
+        "missedKeys": [
+          "D4.2"
+        ],
+        "unexpectedKeys": []
+      },
+      "baselineMetrics": {
+        "total": 15,
+        "expected": {
+          "met": 4,
+          "unmet": 8,
+          "unknown": 3
+        },
+        "actual": {
+          "met": 2,
+          "unmet": 7,
+          "unknown": 6,
+          "error": 0
+        },
+        "matches": 10,
+        "accuracy": 0.6666666666666666,
+        "falseReady": 0,
+        "falseReadyKeys": [],
+        "unmetTotal": 8,
+        "unmetHits": 6,
+        "unmetRecall": 0.75,
+        "unmetMissedKeys": [
+          "D4.4",
+          "D6.5"
+        ],
+        "unknownTotal": 3,
+        "unknownHits": 2,
+        "unknownCorrect": 0.6666666666666666,
+        "unknownMissedKeys": [
+          "D4.5"
+        ],
+        "metTotal": 4,
+        "metHits": 2,
+        "metRecall": 0.5,
+        "actualMetTotal": 2,
+        "citationVerifiedCount": 2,
+        "citationAccuracy": 1,
+        "citationFailures": [],
+        "missedKeys": [
+          "D4.2",
+          "D4.4",
+          "D4.5",
+          "D5.2",
+          "D6.5"
+        ],
+        "unexpectedKeys": []
+      },
+      "perf": {
+        "medianMs": 209,
+        "maxMs": 367,
+        "perDrillMs": {
+          "phone-stolen": 209,
+          "pipe-burst": 367,
+          "storm-evacuation": 196
+        },
+        "wallMs": [
+          236,
+          383,
+          209
+        ]
+      }
+    },
+    "fixflip": {
+      "file": "evidence/runs/deciding-2026-12-26T23-04-00-282Z-fixflip.json",
+      "runAt": "2026-12-26T23:04:00.282Z",
+      "commit": "15d940c",
+      "pass": false,
+      "steps": [
+        {
+          "id": "fix1",
+          "exact": false,
+          "diff": {
+            "D1.4": {
+              "from": "unknown",
+              "to": "unmet"
+            }
+          },
+          "missing": [
+            "D1.4"
+          ],
+          "unexpected": [
+            "D1.4"
+          ],
+          "regressions": [],
+          "changedCitationsVerified": true
+        },
+        {
+          "id": "fix2",
+          "exact": false,
+          "diff": {
+            "D1.4": {
+              "from": "unmet",
+              "to": "unknown"
+            },
+            "D3.2": {
+              "from": "unmet",
+              "to": "met"
+            }
+          },
+          "missing": [
+            "D1.2",
+            "D6.5"
+          ],
+          "unexpected": [
+            "D1.4"
+          ],
+          "regressions": [],
+          "changedCitationsVerified": false
+        },
+        {
+          "id": "fix3",
+          "exact": false,
+          "diff": {
+            "D1.2": {
+              "from": "unmet",
+              "to": "met"
+            },
+            "D2.4": {
+              "from": "unmet",
+              "to": "unknown"
+            },
+            "D3.1": {
+              "from": "unmet",
+              "to": "unknown"
+            }
+          },
+          "missing": [
+            "D2.4",
+            "D3.1",
+            "D5.3"
+          ],
+          "unexpected": [
+            "D1.2",
+            "D2.4",
+            "D3.1"
+          ],
+          "regressions": [],
+          "changedCitationsVerified": false
+        }
+      ],
+      "preFixMatchesTruth": false,
+      "newlyMetCitationsVerified": false,
+      "perf": {
+        "medianMs": 301,
+        "maxMs": 676,
+        "count": 24
+      }
+    }
+  },
+  "history": [
+    {
+      "kind": "tuning",
+      "runAt": "2026-12-26T23:03:20.346Z",
+      "commit": "15d940c",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-26T23-03-20-346Z-tuning.json",
+      "rerunReason": null
+    },
+    {
+      "kind": "heldout",
+      "runAt": "2026-12-26T23:03:27.831Z",
+      "commit": "15d940c",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-26T23-03-27-831Z-heldout.json",
+      "rerunReason": null
+    },
+    {
+      "kind": "fixflip",
+      "runAt": "2026-12-26T23:04:00.282Z",
+      "commit": "15d940c",
+      "pass": false,
+      "file": "evidence/runs/deciding-2026-12-26T23-04-00-282Z-fixflip.json",
+      "rerunReason": null
+    }
+  ],
+  "overall": {
+    "decidingTestPass": false,
+    "checkedAt": "2026-12-26T23:04:00.283Z",
+    "tuningPass": true,
+    "heldoutPass": true,
+    "fixflipPass": false,
+    "falseReadyAnywhere": true,
+    "separateCriteria": [
+      {
+        "id": "role-scope-leaks-zero",
+        "status": "tracked separately (T12/T15 evidence; scripts/scope-test.ts)"
+      },
+      {
+        "id": "voice-round-trip",
+        "status": "tracked separately (T13/T14 evidence/voice-*.json)"
+      },
+      {
+        "id": "zero-provider-keys",
+        "status": "tracked separately (scripts/zero-keys.sh)"
+      }
+    ]
+  }
+}
