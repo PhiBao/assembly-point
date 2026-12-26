@@ -72,3 +72,13 @@ Rules for this file: record PASS/FAIL, exact gateway paths, response shapes, mod
 - **TTS (MP3 for browser playback):** `POST /v1/speak?model=aura-2-thalia-en` → **200**, `audio/mpeg`, 16,416 bytes for a short sentence, **1.46 s**.
 - **Pins:** STT `nova-3` (smart_format), TTS `aura-2-thalia-en`; browser audio round-trip uses WAV/linear16 for STT and MP3 for playback. No audio persisted by app code (spike wrote only a temp file on the Sprite).
 - **Spike script:** `scripts/spikes/deepgram.ts`.
+
+
+## T10 — First end-to-end flow on the Sprite — PASS
+
+- **Seed/reset:** `scripts/seed-demo.ts --force` on the Sprite creates household `The Alvarez House` (is_demo), generation `947c32ec` at latest run, 12 Box fixture docs (uploaded on first seed, reused by name on re-seeds — no duplicates), 12 doc-backed facts, 1 open conflict, 12 Pinecone doc chunks + 12 fact chunks, and initial runs for all 6 drills.
+- **Golden seed uses curated manifest facts** (quote-verified against the uploaded docs) for deterministic fixture data; live OpenRouter extraction runs on new uploads (T13) and is unit-tested. The seed does not call the LLM for the 12 fixtures.
+- **Live app (logged out):** `https://assembly-point-hl3m.sprites.app/` (Landing), `/house` (Cabinet), `/drills/:key` (Drill run). API: `GET /api/health`, `GET /api/household`, `GET /api/drills`, `POST /api/drills/:key/run`, `GET /api/drills/:key/latest`, plus demo-only fix routes (`POST /api/facts/:id/resolve-conflict`, `POST /api/demo/people/activate-sitter`, `POST /api/facts/:id/verify`).
+- **Jev tuning (tuning split D1–D3 only):** first real run had true METs landing below gates (0.65–0.78 satisfies). Fixes: (1) Jev `criteria` true/false descriptions per Noul; (2) state context ("documents in the household's searchable Box vault; household-visible information is available to a carer; ignore storage/findability") + concrete evidence questions; (3) relevance floor in the Jev evidence state (top match + matches ≥ 95% of top score, max 3) so unrelated nearest neighbours no longer dilute; (4) when the top match is a generated fix record, records are authoritative. Thresholds unchanged (0.85 / 0.10). After tuning, tuning drills match ground truth: D1 2 MET / 2 UNMET / 1 UNKNOWN, D2 2/2/1, D3 1/2/1.
+- **Screenshots:** `docs/screenshots/wave1-drill.png`, `docs/screenshots/wave1-cabinet-390.png`.
+- **Known pre-T11 note:** seed also ran held-out drills (D4–D6) as demo data; formal held-out deciding-test run happens once in T11 without tuning on it.
