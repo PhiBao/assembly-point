@@ -1,0 +1,119 @@
+/* Assembly Point design tokens — "The Household Readiness Cabinet".
+   Source of truth: DESIGN.md §2. Do not add colours or fonts outside this file. */
+
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/archivo";
+@import "@fontsource/ibm-plex-mono";
+
+:root {
+  /* Colour */
+  --paper: #f3eee2;
+  --paper-deep: #e9e2d2;
+  --card: #fbf8f0;
+  --ink: #1c2521;
+  --ink-soft: #4f5a54;
+  --ink-faint: #7c857f;
+  --line: #d6cdbb;
+  --line-strong: #b9ae97;
+  --signal: #d2472b;
+  --signal-deep: #a93b24;
+  --pine: #1e5b48;
+  --pine-wash: #dde8e1;
+  --amber: #8a5a0b;
+  --amber-wash: #f2e4c8;
+  --red: #8f1f17;
+  --red-wash: #f1d9d4;
+  --blue: #26547c;
+
+  /* Elevation */
+  --shadow-1: 0 1px 0 rgba(28, 37, 33, 0.12);
+
+  /* Typography — families */
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-ui: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Typography — scale (size / line-height) */
+  --text-display-xl: 56px;
+  --leading-display-xl: 60px;
+  --text-display: 40px;
+  --leading-display: 44px;
+  --text-h1: 32px;
+  --leading-h1: 38px;
+  --text-h2: 24px;
+  --leading-h2: 30px;
+  --text-h3: 19px;
+  --leading-h3: 25px;
+  --text-body: 16px;
+  --leading-body: 24px;
+  --text-small: 14px;
+  --leading-small: 20px;
+  --text-label: 12px;
+  --leading-label: 16px;
+  --text-button: 15px;
+  --leading-button: 20px;
+  --text-table: 14px;
+  --leading-table: 20px;
+  --text-mono: 12px;
+  --leading-mono: 18px;
+
+  --tracking-display: -0.02em;
+  --tracking-display-xl: -0.02em;
+  --tracking-label: 0.08em;
+  --tracking-stamp: 0.06em;
+  --tracking-wordmark: -0.01em;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Layout */
+  --page-max: 1200px;
+  --gutter-desktop: 32px;
+  --gutter-tablet: 24px;
+  --gutter-mobile: 16px;
+  --grid-columns-desktop: 12;
+  --grid-columns-tablet: 8;
+  --grid-columns-mobile: 4;
+
+  /* Shape */
+  --radius-card: 2px;
+  --radius-control: 4px;
+  --radius-round: 999px;
+  --border-card: 1px;
+  --border-rule: 2px;
+  --focus-ring: 2px;
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Controls */
+  --control-min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --text-display-xl: 40px;
+    --leading-display-xl: 44px;
+    --text-display: 32px;
+    --leading-display: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+  }
+}
