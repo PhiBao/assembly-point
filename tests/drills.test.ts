@@ -494,8 +494,8 @@ describe("T15 fix flows flip only the expected checks (route level, with diffs)"
       json: {
         subject: "House",
         predicate: "go_bag",
-        value: "The go-bag is in the hall closet with water, flashlights and spare batteries",
-        quote: "The go-bag is in the hall closet with water, flashlights and spare batteries",
+        value: "The go-bag is in the hall closet with water, flashlights, spare batteries and chargers",
+        quote: "The go-bag is in the hall closet with water, flashlights, spare batteries and chargers",
         category: "home",
         sensitivity: "household",
       },
@@ -987,5 +987,119 @@ describe("T27.4 portable hospital drill — unseen households via upload", () =>
     };
     const after = evaluateDeterministicCheck({ type: "handoffField", field: "allergy_epinephrine", onFail: "unmet" }, { ...base, docs: [withLoc, pickup] as any[] });
     expect(after.outcome).toBe("pass");
+  });
+});
+
+describe("T27.5 field-complete D2.1 and multi-source citations", () => {
+  it("D2.1 stays non-MET when chargers are missing; a complete go-bag plan flips only D2.1", async () => {
+    const { app, box, openrouter } = setup();
+    const owner = await demoJar(app, "owner");
+    const before = await runDrillRoute(app, owner, "power-cut");
+    expect(before.verdicts.find((v: any) => v.requirementKey === "D2.1").status).toBe("unmet");
+    expect(before.verdicts.find((v: any) => v.requirementKey === "D2.1").rationale).toMatch(/charger/i);
+
+    // Partial answer without chargers: still not ready; rationale names the missing field.
+    const partial = await call(app, owner, "POST", "/api/facts", {
+      json: {
+        subject: "House",
+        predicate: "go_bag",
+        value: "The go-bag is in the hall closet with water, flashlights and batteries",
+        quote: "The go-bag is in the hall closet with water, flashlights and batteries",
+        category: "home",
+        sensitivity: "household",
+      },
+    });
+    expect(partial.status, await partial.clone().text()).toBe(201);
+    const afterPartial = await runDrillRoute(app, owner, "power-cut");
+    const d21Partial = afterPartial.verdicts.find((v: any) => v.requirementKey === "D2.1");
+    expect(d21Partial.status).toBe("unmet");
+    expect(d21Partial.rationale).toMatch(/charger/i);
+    expect(afterPartial.changes).toEqual([]);
+
+    // Upload complete plan mentioning chargers: D2.1 flips and nothing else changes.
+    openrouter.responder = () => ({ facts: [] });
+    const form = new FormData();
+    form.set(
+      "file",
+      new File(
+        ["# Go-bag plan\nThe go-bag is in the hall closet with water, flashlights, batteries and chargers."],
+        "go-bag-complete.md",
+        { type: "text/markdown" },
+      ),
+    );
+    form.set("category", "home");
+    form.set("sensitivity", "household");
+    const upload = await call(app, owner, "POST", "/api/documents", { form });
+    expect(upload.status, await upload.clone().text()).toBe(201);
+
+    const fixed = await runDrillRoute(app, owner, "power-cut");
+    expect(fixed.summary).toEqual({ met: 3, unmet: 1, unknown: 1, total: 5 });
+    expect(fixed.changes).toEqual([{ requirementKey: "D2.1", title: expect.any(String), from: "unmet", to: "met" }]);
+    const d21 = fixed.verdicts.find((v: any) => v.requirementKey === "D2.1");
+    expect(d21.status).toBe("met");
+    expect(d21.evidence.documentName).toBe("go-bag-complete.md");
+    expect(d21.evidence.quote).toContain("chargers");
+    expect(box.uploads.some((u) => u.name === "go-bag-complete.md")).toBe(true);
+  });
+
+  it("fix metadata lists the complete required fields and reports the missing ones", async () => {
+    const { answerFixFor, missingAnswerFields } = await import("../shared/src/fixes");
+    const meta = answerFixFor("D2.1")!;
+    expect(meta.prompt).toMatch(/chargers/i);
+    expect(meta.requiredFields).toEqual(["go-bag", "water", "flashlights", "batteries", "chargers"]);
+    expect(missingAnswerFields("D2.1", "The go-bag is in the hall closet with water, flashlights and batteries.")).toEqual(["chargers"]);
+    expect(missingAnswerFields("D2.1", "Go bag in hall: water, flashlights, batteries, chargers.")).toEqual([]);
+    // Every answer-voice fix with a deterministic keyword list carries the matching required fields.
+    for (const key of ["D2.1", "D2.3", "D3.4", "D4.3", "D4.4", "D4.5", "D5.4", "D5.5", "D6.1", "D6.3"]) {
+      expect(answerFixFor(key)?.requiredFields?.length, key).toBeGreaterThan(0);
+    }
+    expect(missingAnswerFields("D2.1", "something else")).toContain("chargers");
+  });
+
+  it("D4.2 attaches two verified Box citations (passport + insurance) and removing either source prevents MET", async () => {
+    const { app, db, fake } = setup();
+    const owner = await demoJar(app, "owner");
+    const run = await runDrillRoute(app, owner, "phone-stolen");
+    expect(run.summary).toEqual({ met: 1, unmet: 3, unknown: 1, total: 5 });
+    const d42 = run.verdicts.find((v: any) => v.requirementKey === "D4.2");
+    expect(d42.status).toBe("met");
+    expect(d42.evidence.citations).toHaveLength(2);
+    const cites = d42.evidence.citations as any[];
+    expect(cites.map((c) => c.documentName).sort()).toEqual(["health-insurance-card.md", "passport-maya.md"]);
+    for (const c of cites) {
+      expect(c.quoteVerified).toBe(true);
+      const row = db.get<any>("SELECT extracted_text, box_file_id FROM documents WHERE household_id = 1 AND name = ?", c.documentName);
+      expect(c.boxFileId).toBe(row.box_file_id);
+      expect(row.extracted_text.length).toBeGreaterThan(c.quote.length);
+      expect(c.quote).toMatch(c.documentName === "passport-maya.md" ? /Expires: 2027-04-15/ : /Dependent: Sam Alvarez/);
+    }
+    expect(d42.rationale).toMatch(/2 Box sources/);
+    expect(d42.rationale).toContain("passport-maya.md");
+    expect(d42.rationale).toContain("health-insurance-card.md");
+
+    // Family views redact the owner-only passport citation but keep the verdict and the visible insurance citation.
+    const family = await familyJar(app, fake);
+    const famRun = await runDrillRoute(app, family, "phone-stolen");
+    const famD42 = famRun.verdicts.find((v: any) => v.requirementKey === "D4.2");
+    expect(famD42.status).toBe("met");
+    expect(famD42.evidence.redacted).toBe(true);
+    const famJson = JSON.stringify(famRun);
+    expect(famJson).not.toContain("passport-maya.md");
+    expect(famJson).not.toContain("2027-04-15");
+    expect(famJson).not.toContain("X00000000");
+    expect(famD42.evidence.citations).toHaveLength(2);
+    expect(famD42.evidence.citations.some((c: any) => c.documentName === "Owner-only document" && c.redacted)).toBe(true);
+    expect(famD42.evidence.citations.some((c: any) => c.documentName === "health-insurance-card.md")).toBe(true);
+
+    // Removing either required source prevents D4.2 from passing.
+    for (const missing of ["passport-maya.md", "health-insurance-card.md"]) {
+      const fresh = setup();
+      const o = await demoJar(fresh.app, "owner");
+      fresh.db.run("UPDATE documents SET extracted_text = '' WHERE household_id = 1 AND name = ?", missing);
+      const blocked = await runDrillRoute(fresh.app, o, "phone-stolen");
+      expect(blocked.verdicts.find((v: any) => v.requirementKey === "D4.2").status, missing).toBe("unmet");
+      expect(blocked.verdicts.find((v: any) => v.requirementKey === "D4.2").evidence.citations, missing).toBeUndefined();
+      expect(blocked.summary.met, missing).toBe(0);
+    }
   });
 });

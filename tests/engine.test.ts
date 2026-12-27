@@ -525,10 +525,31 @@ describe("golden household drill engine", () => {
     expect(d42.status).toBe("met");
     expect(d42.evidence.documentName).toBe("passport-maya.md");
     expect(d42.evidence.pineconeScore).toBeCloseTo(0.799);
+    expect(d42.evidence.citations).toHaveLength(2);
+    expect(d42.evidence.citations!.map((c) => c.documentName).sort()).toEqual(["health-insurance-card.md", "passport-maya.md"]);
+    for (const cit of d42.evidence.citations!) {
+      expect(cit.quoteVerified).toBe(true);
+      const srcDoc = listDocuments(db, HOUSEHOLD_ID).find((d) => d.name === cit.documentName)!;
+      expect(cit.boxFileId).toBe(srcDoc.box_file_id);
+      expect(quoteIsSubstring(cit.quote!, srcDoc.extracted_text ?? "")).toBe(true);
+    }
     const d42State = states.find((s) => s.includes("passport and insurance"))!;
     expect(d42State).toContain("passport");
     expect(d42State).toContain("Pinewood Health — Member Card");
     expect(d42State).not.toContain("Active roles");
+  });
+
+  it("D4.2 fails when either required source document is missing", async () => {
+    for (const missing of ["passport-maya.md", "health-insurance-card.md"]) {
+      const { db } = seedGolden();
+      db.run("UPDATE documents SET extracted_text = '' WHERE household_id = ? AND name = ?", HOUSEHOLD_ID, missing);
+      const res = await runDrill(deps(db), { householdId: HOUSEHOLD_ID, drillKey: "phone-stolen", actor: "Maya", actorRole: "owner" });
+      const d42 = res.verdicts.find((v) => v.requirementKey === "D4.2")!;
+      expect(d42.status, missing).toBe("unmet");
+      expect(d42.rationale, missing).toMatch(/missing|required details/i);
+      expect(d42.evidence.citations, missing).toBeUndefined();
+      expect(res.verdicts.find((v) => v.requirementKey === "D4.1")?.status).not.toBe("met");
+    }
   });
 
   it("redacts owner-only citations for family viewers without changing the verdict", async () => {

@@ -88,18 +88,18 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D2.1",
         title: "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
-        jevSatisfies: "Does the evidence describe where a go-bag with water, flashlights and batteries is kept?",
-        jevContradiction: "Does the evidence show the go-bag or its supplies are missing?",
-        retrievalQuery: "go-bag water flashlights batteries supplies location",
+        jevSatisfies: "Does the evidence describe where a go-bag with water, flashlights, batteries and chargers is kept?",
+        jevContradiction: "Does the evidence show the go-bag or any of its supplies (water, flashlights, batteries, chargers) is missing?",
+        retrievalQuery: "go-bag water flashlights batteries chargers supplies location",
         checks: [
           {
             type: "knowledgeContainsAll",
-            keywords: ["go-bag", "water", "flashlight", "batter"],
+            keywords: ["go-bag", "water", "flashlight", "batter", "charger"],
             onFail: "unmet",
           },
         ],
         fixKind: "answer-voice",
-        fixHint: "Say where the go-bag is and what is in it.",
+        fixHint: "Say where the go-bag is and what is in it: water, flashlights, batteries and chargers.",
         source: "ready.gov · Make A Plan / build a kit",
       }),
       R({

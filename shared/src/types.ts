@@ -158,12 +158,23 @@ export interface FixtureManifest {
 }
 
 // ---------- API/domain shapes (concrete DB schema lives in server/src/schema.sql) ----------
+export interface VerdictCitation {
+  documentId?: string | number;
+  documentName?: string;
+  boxFileId?: string;
+  quote?: string;
+  quoteVerified?: boolean;
+  redacted?: boolean;
+}
+
 export interface VerdictEvidence {
   documentId?: string | number;
   documentName?: string;
   boxFileId?: string;
   quote?: string;
   quoteVerified?: boolean;
+  /** All verified Box citations for multi-source requirements (e.g. D4.2 two required documents). */
+  citations?: VerdictCitation[];
   pineconeScore?: number;
   jev?: { satisfies?: number; contradiction?: number };
   ruleHits?: string[];

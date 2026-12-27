@@ -22,6 +22,7 @@ export function RequirementRow({
   const hasEvidence = Boolean(e.documentName || e.quote);
   const conflictBlocked = (e.ruleHits ?? []).some((h) => h.startsWith("noOpenConflict:") && h.includes(":fail:"));
   const emptyLabel = conflictBlocked ? "Open conflict in the book — not evidence" : "No matching record in the book";
+  const multiCitations = e.citations && e.citations.length > 1 ? e.citations : null;
   return (
     <article className={`requirement-row requirement-${verdict.status}`} aria-label={`${verdict.requirementKey} ${verdict.title}`}>
       <div className="requirement-head">
@@ -35,12 +36,27 @@ export function RequirementRow({
         <Stamp tone={verdict.status} label={verdictLabel(verdict.status)} className="stamp-verdict" />
       </div>
       <div className="requirement-body">
-        <EvidenceChip
-          documentName={e.redacted ? "Owner-only document" : e.documentName}
-          quote={e.redacted ? undefined : e.quote}
-          boxFileId={e.redacted ? undefined : e.boxFileId}
-          emptyLabel={hasEvidence ? undefined : emptyLabel}
-        />
+        {multiCitations ? (
+          <div className="evidence-list" role="list" aria-label={`${multiCitations.length} Box sources verified`}>
+            {multiCitations.map((c, i) => (
+              <div role="listitem" key={`${c.documentName ?? "source"}-${i}`}>
+                <EvidenceChip
+                  documentName={c.redacted ? "Owner-only document" : c.documentName}
+                  quote={c.redacted ? undefined : c.quote}
+                  boxFileId={c.redacted ? undefined : c.boxFileId}
+                  emptyLabel={emptyLabel}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EvidenceChip
+            documentName={e.redacted ? "Owner-only document" : e.documentName}
+            quote={e.redacted ? undefined : e.quote}
+            boxFileId={e.redacted ? undefined : e.boxFileId}
+            emptyLabel={hasEvidence ? undefined : emptyLabel}
+          />
+        )}
         {e.redacted && <p className="muted">Evidence verified in an owner-only document (details visible to the owner).</p>}
         <p className="requirement-rationale">{verdict.rationale}</p>
         <details className="why">

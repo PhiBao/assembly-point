@@ -7,6 +7,7 @@ import type {
   DrillSpec,
   RequirementSpec,
   Role,
+  VerdictCitation,
   VerdictEvidence,
   VerdictStatus,
   VerdictView,
@@ -274,7 +275,12 @@ export function evaluateDeterministicCheck(rawCheck: DeterministicCheck, ctx: Ch
     case "knowledgeContainsAll": {
       const text = corpusText(ctx, { docNameIncludes: check.docNameIncludes, factPredicate: check.factPredicate });
       const ok = containsAllKeywords(text, check.keywords);
-      return ok ? { outcome: "pass", hit: `knowledgeContainsAll:${check.keywords.join("+")}:pass` } : fail(check.onFail);
+      if (ok) return { outcome: "pass", hit: `knowledgeContainsAll:${check.keywords.join("+")}:pass` };
+      const missing = check.keywords.filter((k) => !containsAllKeywords(text, [k]));
+      return {
+        ...fail(check.onFail),
+        failure: `Missing from the book: ${missing.join(", ")}.`,
+      };
     }
     case "handoffField": {
       // Reachability is tested through the same role-filtered handoff a sitter receives.
@@ -359,6 +365,42 @@ export interface EvaluatedRequirement {
   ruleHits: string[];
 }
 
+type DocCheck = Extract<DeterministicCheck, { type: "docPresent" | "docContains" | "docValidAfter" }>;
+
+function isDocCheck(c: DeterministicCheck): c is DocCheck {
+  return c.type === "docPresent" || c.type === "docContains" || c.type === "docValidAfter";
+}
+
+/** The document that satisfied a deterministic document check (checks already passed). */
+function docForCheck(check: DocCheck, ctx: CheckContext): DocumentRow | undefined {
+  const docs = ctx.docs.filter((d) => d.name.toLowerCase().includes(check.nameIncludes.toLowerCase()));
+  if (check.type === "docPresent") return docs.find((d) => (d.extracted_text ?? "").length > 0);
+  if (check.type === "docContains") {
+    return docs.find((d) => {
+      const text = d.extracted_text ?? "";
+      return text && check.contains.every((token) => text.toLowerCase().includes(token.toLowerCase()));
+    });
+  }
+  return docs.find((d) => d.expires_on && d.expires_on >= addMonthsIso(check.baseDate, check.minMonthsAfter)) ?? docs[0];
+}
+
+function syntheticDocMatch(doc: DocumentRow, searchCtx: SearchContext, idPrefix: string, score = 0): PineconeMatch {
+  return {
+    id: `${idPrefix}-${doc.id}`,
+    score,
+    text: (doc.extracted_text ?? "").trim(),
+    metadata: {
+      household_id: doc.household_id,
+      generation: searchCtx.generation,
+      sensitivity: doc.sensitivity,
+      doc_id: String(doc.id),
+      doc_name: doc.name,
+      category: doc.category,
+      kind: doc.source === "record" ? "record" : "doc",
+    },
+  };
+}
+
 export async function evaluateRequirement(
   requirement: RequirementSpec,
   ctx: CheckContext,
@@ -375,6 +417,16 @@ export async function evaluateRequirement(
       ruleHits: det.hits,
     };
   }
+
+  // Multi-document requirements (e.g. D4.2 passport + insurance card) need every required source in the
+  // decision context and a verified Box citation for each; one top chunk can never satisfy both.
+  const requiredDocs: DocumentRow[] = [];
+  for (const c of requirement.checks) {
+    if (!isDocCheck(c)) continue;
+    const doc = docForCheck(c, ctx);
+    if (doc && !requiredDocs.some((d) => d.id === doc.id)) requiredDocs.push(doc);
+  }
+  const multiSource = requiredDocs.length >= 2;
 
   // Handoff pickup requirements cite the signed authorization document itself (not an older unsigned list).
   let handoffMatch: PineconeMatch | null = null;
@@ -412,7 +464,7 @@ export async function evaluateRequirement(
       ruleHits: [...det.hits, "retrieval:unavailable"],
     };
   }
-  if (matches.length === 0) {
+  if (matches.length === 0 && !multiSource) {
     return {
       requirement,
       status: "unknown",
@@ -440,7 +492,15 @@ export async function evaluateRequirement(
   const topScore = eligibleMatches[0]?.score ?? 0;
   const nearTop = eligibleMatches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
   const recordsNearTop = recordsAllowed ? nearTop.filter((m) => m.metadata?.kind === "record") : [];
-  const stateMatches = recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop;
+  let stateMatches: PineconeMatch[];
+  if (multiSource) {
+    stateMatches = requiredDocs.map((doc) => {
+      const found = matches.find((m) => Number(m.metadata?.doc_id) === doc.id);
+      return found ?? syntheticDocMatch(doc, searchCtx, "required-doc");
+    });
+  } else {
+    stateMatches = recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop;
+  }
   const authoritativeMatch = stateMatches[0] ?? eligibleMatches[0];
   if (stateMatches.length === 0 || !authoritativeMatch) {
     return {
@@ -479,18 +539,27 @@ export async function evaluateRequirement(
     };
   }
 
-  // Citation: the authoritative evidence chunk must be backed by a Box document and verify against its text.
-  let citation: { match: PineconeMatch; doc: DocumentRow; quote: string } | null = null;
-  {
-    const m = authoritativeMatch;
-    const docId = Number(m?.metadata?.doc_id);
+  // Citation: every required evidence chunk must be backed by a Box document and verify against its text.
+  // Multi-document requirements need one verified citation per required document (all-or-nothing).
+  const verified: Array<{ match: PineconeMatch; doc: DocumentRow; quote: string }> = [];
+  if (multiSource) {
+    for (const doc of requiredDocs) {
+      const m = stateMatches.find((x) => Number(x.metadata?.doc_id) === doc.id);
+      const raw = (m?.text ?? "").replace(/\s+/g, " ").trim();
+      if (!m || !doc.box_file_id || !raw) continue;
+      const quote = raw.slice(0, Math.min(240, raw.length));
+      if (quoteIsSubstring(quote, doc.extracted_text ?? "")) verified.push({ match: m, doc, quote });
+    }
+  } else {
+    const docId = Number(authoritativeMatch?.metadata?.doc_id);
     const doc = Number.isFinite(docId) ? ctx.docs.find((d) => d.id === docId) : undefined;
-    const raw = (m?.text ?? "").replace(/\s+/g, " ").trim();
+    const raw = (authoritativeMatch?.text ?? "").replace(/\s+/g, " ").trim();
     if (doc && doc.box_file_id && raw) {
       const quote = raw.slice(0, Math.min(240, raw.length));
-      if (quoteIsSubstring(quote, doc.extracted_text ?? "")) citation = { match: m, doc, quote };
+      if (quoteIsSubstring(quote, doc.extracted_text ?? "")) verified.push({ match: authoritativeMatch, doc, quote });
     }
   }
+  const citationsOk = multiSource ? verified.length === requiredDocs.length : verified.length >= 1;
 
   const jevJson = { model: jev.model, answers: { satisfies, contradiction } };
   const evidence: VerdictEvidence = {
@@ -498,12 +567,22 @@ export async function evaluateRequirement(
     jev: { satisfies, contradiction },
     ruleHits: det.hits,
   };
-  if (citation) {
-    evidence.documentId = citation.doc.id;
-    evidence.documentName = citation.doc.name;
-    evidence.boxFileId = citation.doc.box_file_id ?? undefined;
-    evidence.quote = citation.quote;
+  if (verified.length > 0) {
+    const first = verified[0];
+    evidence.documentId = first.doc.id;
+    evidence.documentName = first.doc.name;
+    evidence.boxFileId = first.doc.box_file_id ?? undefined;
+    evidence.quote = first.quote;
     evidence.quoteVerified = true;
+    if (multiSource) {
+      evidence.citations = verified.map((c) => ({
+        documentId: c.doc.id,
+        documentName: c.doc.name,
+        boxFileId: c.doc.box_file_id ?? undefined,
+        quote: c.quote,
+        quoteVerified: true,
+      }));
+    }
   }
 
   let status: VerdictStatus;
@@ -512,19 +591,27 @@ export async function evaluateRequirement(
     status = "unmet";
     rationale = `The evidence found does not satisfy this requirement (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
   } else if (satisfies >= THRESHOLDS.jevSatisfiesMet && contradiction <= THRESHOLDS.jevContradictionMax) {
-    if (citation) {
+    if (citationsOk) {
       status = "met";
-      rationale = `Evidence: “${shortQuote(citation.quote)}” — ${citation.doc.name}. Jev satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}.`;
+      if (multiSource) {
+        rationale = `Evidence from ${verified.length} Box sources: ${verified
+          .map((c) => `“${shortQuote(c.quote)}” — ${c.doc.name}`)
+          .join("; ")}. Jev satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}.`;
+      } else {
+        rationale = `Evidence: “${shortQuote(verified[0].quote)}” — ${verified[0].doc.name}. Jev satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}.`;
+      }
     } else {
       status = "unknown";
-      rationale = `The decision check was positive, but I couldn't verify a Box citation — not calling this ready (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
+      rationale = `The decision check was positive, but I couldn't verify a Box citation${
+        multiSource ? ` for all ${requiredDocs.length} required sources` : ""
+      } — not calling this ready (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
       evidence.ruleHits = [...det.hits, "citation:unverified"];
     }
   } else {
     status = "unknown";
     rationale = `Not enough evidence to call this ready (satisfies ${satisfies.toFixed(2)}, contradiction ${contradiction.toFixed(2)}).`;
   }
-  return { requirement, status, rationale, evidence, jevModel: jev.model, ruleHits: det.hits };
+  return { requirement, status, rationale, evidence, jevModel: jev.model, ruleHits: evidence.ruleHits ?? det.hits };
 }
 
 export interface DrillRunSummary {
@@ -635,19 +722,44 @@ export function redactVerdictsForRole(verdicts: VerdictView[], docs: DocumentRow
   if (role === "owner") return verdicts;
   const docById = new Map(docs.map((d) => [d.id, d]));
   return verdicts.map((v) => {
-    if (v.evidence.documentId === undefined) return v;
-    const doc = docById.get(Number(v.evidence.documentId));
-    if (!doc || doc.sensitivity !== "owner_only") return v;
-    const { quote, documentName, boxFileId, ...rest } = v.evidence;
-    const s = rest.jev?.satisfies;
-    const c = rest.jev?.contradiction;
+    const primaryDoc = v.evidence.documentId !== undefined ? docById.get(Number(v.evidence.documentId)) : undefined;
+    const citations = v.evidence.citations ?? [];
+    const hasOwnerOnlyCitation = citations.some((c) => {
+      const d = c.documentId !== undefined ? docById.get(Number(c.documentId)) : undefined;
+      return d?.sensitivity === "owner_only";
+    });
+    const primaryOwnerOnly = primaryDoc?.sensitivity === "owner_only";
+    if (!primaryOwnerOnly && !hasOwnerOnlyCitation) return v;
+    const s = v.evidence.jev?.satisfies;
+    const c = v.evidence.jev?.contradiction;
+    const rationale =
+      typeof s === "number" && typeof c === "number"
+        ? `Evidence verified in an owner-only document (details visible to the owner). Jev satisfies ${s.toFixed(2)}, contradiction ${c.toFixed(2)}.`
+        : "Evidence verified in an owner-only document (details visible to the owner).";
+    const redactCitation = (cit: VerdictCitation): VerdictCitation => {
+      const d = cit.documentId !== undefined ? docById.get(Number(cit.documentId)) : undefined;
+      if (d?.sensitivity !== "owner_only") return cit;
+      const { quote, documentName, boxFileId, ...rest } = cit;
+      return { ...rest, documentName: "Owner-only document", redacted: true, quoteVerified: true };
+    };
+    if (primaryOwnerOnly) {
+      const { quote, documentName, boxFileId, ...rest } = v.evidence;
+      return {
+        ...v,
+        rationale,
+        evidence: {
+          ...rest,
+          documentName: "Owner-only document",
+          redacted: true,
+          quoteVerified: true,
+          ...(v.evidence.citations ? { citations: v.evidence.citations.map(redactCitation) } : {}),
+        },
+      };
+    }
     return {
       ...v,
-      rationale:
-        typeof s === "number" && typeof c === "number"
-          ? `Evidence verified in an owner-only document (details visible to the owner). Jev satisfies ${s.toFixed(2)}, contradiction ${c.toFixed(2)}.`
-          : "Evidence verified in an owner-only document (details visible to the owner).",
-      evidence: { ...rest, documentName: "Owner-only document", redacted: true, quoteVerified: true },
+      rationale,
+      evidence: { ...v.evidence, citations: citations.map(redactCitation) },
     };
   });
 }

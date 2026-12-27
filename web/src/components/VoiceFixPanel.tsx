@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { containsAllKeywords } from "@shared/text";
 import { api, ApiError } from "../lib/api";
 import type { RecordingResult } from "../lib/recorder";
 import { MicButton } from "./MicButton";
@@ -11,6 +12,7 @@ import { MicButton } from "./MicButton";
 export function VoiceFixPanel({
   prompt,
   fixHint,
+  requiredFields,
   busy,
   busyLabel,
   onSubmit,
@@ -18,6 +20,8 @@ export function VoiceFixPanel({
 }: {
   prompt: string;
   fixHint: string;
+  /** Field-complete tokens checked after transcript/typing; missing ones are requested before saving. */
+  requiredFields?: string[];
   busy?: boolean;
   busyLabel?: string;
   onSubmit: (text: string, sourceKind: "voice" | "text") => void | Promise<void>;
@@ -29,6 +33,7 @@ export function VoiceFixPanel({
   const [error, setError] = useState<string | null>(null);
   const [speakState, setSpeakState] = useState<"idle" | "loading" | "playing" | "degraded">("idle");
   const [speakNote, setSpeakNote] = useState<string | null>(null);
+  const missingFields = (requiredFields ?? []).filter((f) => !containsAllKeywords(text, [f]));
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urlRef = useRef<string | null>(null);
 
@@ -140,11 +145,17 @@ export function VoiceFixPanel({
           aria-label="Answer text"
         />
       </label>
+      {text.trim().length > 0 && missingFields.length > 0 && (
+        <p className="notice voice-missing" role="status" data-voice-missing="true">
+          Still missing: <strong>{missingFields.join(", ")}</strong>. Add {missingFields.length === 1 ? "it" : "them"} above
+          {phase === "confirm" ? " after checking the transcript" : ""} before saving.
+        </p>
+      )}
       <div className="row" style={{ justifyContent: "flex-start" }}>
         <button
           type="button"
           className="btn btn-primary"
-          disabled={Boolean(busy) || phase === "transcribing" || !text.trim()}
+          disabled={Boolean(busy) || phase === "transcribing" || !text.trim() || missingFields.length > 0}
           onClick={() => void onSubmit(text.trim(), sourceKind)}
         >
           {busy ? busyLabel ?? "Saving…" : "Save to the house"}

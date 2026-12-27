@@ -524,38 +524,49 @@ function makeCitationVerifier(db: Db, householdId: number, box: BoxService): Cit
     async verifyVerdicts(verdicts: VerdictLike[]) {
       byBoxId = loadRows();
       const out: Record<string, CitationVerdict> = {};
+      const verifyOne = async (c: { boxFileId?: unknown; quote?: unknown; documentName?: unknown }): Promise<CitationVerdict> => {
+        const boxFileId = typeof c.boxFileId === "string" ? c.boxFileId : "";
+        const quote = typeof c.quote === "string" ? c.quote : "";
+        const documentName = typeof c.documentName === "string" ? c.documentName : "";
+        if (!boxFileId || !quote) {
+          return { verified: false, reason: !boxFileId ? "missing_box_file_id" : "missing_quote" };
+        }
+        const row = byBoxId.get(boxFileId);
+        if (!row) return { verified: false, reason: "box_file_not_linked_to_household_document" };
+        if (documentName && row.name !== documentName) return { verified: false, reason: "document_name_mismatch" };
+        const dl = await download(boxFileId);
+        if (!dl.ok) return { verified: false, reason: `box_download_failed:${dl.error}` };
+        if (!dl.shaMatch) return { verified: false, reason: "box_download_sha_mismatch" };
+        if (!quoteIsSubstring(quote, dl.text)) return { verified: false, reason: "quote_not_in_box_document" };
+        return { verified: true, reason: "box_download_sha_match_and_quote_substring" };
+      };
       for (const v of verdicts) {
         if (v.status !== "met") continue;
         const ev = v.evidence ?? {};
-        const boxFileId = typeof ev.boxFileId === "string" ? ev.boxFileId : "";
-        const quote = typeof ev.quote === "string" ? ev.quote : "";
-        if (!boxFileId || !quote) {
-          out[v.requirementKey] = { verified: false, reason: !boxFileId ? "missing_box_file_id" : "missing_quote" };
+        const primary = await verifyOne(ev);
+        if (!primary.verified) {
+          out[v.requirementKey] = primary;
           continue;
         }
-        const row = byBoxId.get(boxFileId);
-        if (!row) {
-          out[v.requirementKey] = { verified: false, reason: "box_file_not_linked_to_household_document" };
-          continue;
+        // Multi-source requirements must have every attached citation verified against its own Box download.
+        const extra = Array.isArray(ev.citations) ? ev.citations : [];
+        if (extra.length > 1) {
+          let failed: CitationVerdict | null = null;
+          for (let i = 0; i < extra.length; i++) {
+            const r = await verifyOne(extra[i] ?? {});
+            if (!r.verified) {
+              failed = { verified: false, reason: `multi_citation[${i}]:${r.reason}` };
+              break;
+            }
+          }
+          if (failed) {
+            out[v.requirementKey] = failed;
+            continue;
+          }
+          out[v.requirementKey] = { verified: true, reason: `box_download_sha_match_and_quote_substring (${extra.length} sources)` };
+        } else {
+          out[v.requirementKey] = primary;
         }
-        if (ev.documentName && row.name !== ev.documentName) {
-          out[v.requirementKey] = { verified: false, reason: "document_name_mismatch" };
-          continue;
-        }
-        const dl = await download(boxFileId);
-        if (!dl.ok) {
-          out[v.requirementKey] = { verified: false, reason: `box_download_failed:${dl.error}` };
-          continue;
-        }
-        if (!dl.shaMatch) {
-          out[v.requirementKey] = { verified: false, reason: "box_download_sha_mismatch" };
-          continue;
-        }
-        if (!quoteIsSubstring(quote, dl.text)) {
-          out[v.requirementKey] = { verified: false, reason: "quote_not_in_box_document" };
-          continue;
-        }
-        out[v.requirementKey] = { verified: true, reason: "box_download_sha_match_and_quote_substring" };
       }
       return out;
     },

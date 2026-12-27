@@ -206,6 +206,7 @@ export function DrillRun() {
           key={v.requirementKey}
           prompt={meta.prompt}
           fixHint={v.fixHint ?? ""}
+          requiredFields={meta.requiredFields}
           busy={busy}
           busyLabel={fixBusy === busyKey ? "Saving…" : "Re-running…"}
           onSubmit={(text, kind) =>

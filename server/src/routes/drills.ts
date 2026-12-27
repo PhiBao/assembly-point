@@ -1,7 +1,8 @@
 import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { DRILLS, getDrill } from "../../../shared/src/drills";
-import { DrillEngineDeps, getDrillRun, getLatestDrillRun, resolveRequirementTitleForHousehold, runDrill } from "../services/drills";
+import { DrillEngineDeps, getDrillRun, getLatestDrillRun, redactVerdictsForRole, resolveRequirementTitleForHousehold, runDrill } from "../services/drills";
+import { listDocuments } from "../services/facts";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
 import type { DrillCatalogEntry, DrillChange, VerdictStatus } from "../../../shared/src/types";
 import { clientIpFromHeaders, consumeLlmBudget, LlmBudgetExceededError } from "../middleware/ratelimit";
@@ -136,7 +137,9 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
         actorRole: auth.role,
       });
       const { previousRunId, changes } = changesForRun(ctx, auth.householdId, key, run.runId);
-      return c.json({ ...run, previousRunId: prev ? previousRunId : null, changes: prev ? changes : [] });
+      // Redact owner-only citations in the immediate run response for non-owner roles (same as GET latest).
+      const verdicts = redactVerdictsForRole(run.verdicts, listDocuments(ctx.db, auth.householdId), auth.role);
+      return c.json({ ...run, verdicts, previousRunId: prev ? previousRunId : null, changes: prev ? changes : [] });
     } catch (e: any) {
       console.error(JSON.stringify({ event: "drill.failed", type: e?.name ?? "Error" }));
       return c.json({ error: { code: "drill_failed", message: "The drill could not run." } }, 500);

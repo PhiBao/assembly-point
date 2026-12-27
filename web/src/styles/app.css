@@ -2082,3 +2082,12 @@ details > summary {
   vertical-align: middle;
   white-space: nowrap;
 }
+
+/* T27.5 multi-source citations */
+.evidence-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.evidence-list .evidence-chip {
+  width: 100%;
+}

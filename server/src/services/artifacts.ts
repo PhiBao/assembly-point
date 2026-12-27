@@ -37,6 +37,17 @@ function num(n: number | undefined | null): string {
 
 function evidenceLine(verdict: DrillRunResult["verdicts"][number]): string {
   const e = verdict.evidence;
+  if (e.citations && e.citations.length > 1) {
+    return e.citations
+      .map((c) => {
+        if (c.redacted) return "Owner-only document (details redacted for this view)";
+        const bits: string[] = [];
+        if (c.documentName) bits.push(`${c.documentName}${c.boxFileId ? ` (Box file ${c.boxFileId})` : ""}`);
+        if (c.quote) bits.push(`“${c.quote}”`);
+        return bits.length > 0 ? bits.join(" — ") : "source";
+      })
+      .join(" | ");
+  }
   if (e.redacted) return "Evidence verified in an owner-only document (details redacted for this view).";
   const parts: string[] = [];
   if (e.documentName) parts.push(`${e.documentName}${e.boxFileId ? ` (Box file ${e.boxFileId})` : ""}`);
