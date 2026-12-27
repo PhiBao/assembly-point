@@ -258,6 +258,11 @@ export interface DrillCatalogEntry {
   latest: { runId: number; finishedAt: string; summary: DrillRunSummaryView } | null;
 }
 
+export interface WatchSummary {
+  lastRunAt: string | null;
+  findingsCount: number | null;
+}
+
 export interface HouseholdView {
   id: number;
   name: string;
@@ -267,6 +272,63 @@ export interface HouseholdView {
   people: Array<{ id: number; name: string; role: Role; active: boolean }>;
   counts: { documents: number; facts: number; openQuestions: number };
   demoMode: boolean;
+  watch: WatchSummary;
+  degraded: Array<{ service: string; detail: string }>;
+}
+
+export interface CardSection {
+  key: string;
+  title: string;
+  lines: string[];
+  sources: string[];
+}
+
+export interface CardView {
+  householdName: string;
+  generatedAt: string;
+  viewerRole: Role;
+  viewerName: string;
+  isDemoSession: boolean;
+  scopeNote: string;
+  contacts: Array<{ name: string; phone: string; verifiedAt: string | null; fresh: boolean }>;
+  reachUs: string[];
+  sections: CardSection[];
+  askUrl: string;
+  footer: string;
+}
+
+export interface ProofMetricRow {
+  metric: string;
+  assemblyPoint: string;
+  staticBaseline: string;
+  llmBaseline: string;
+  pass: boolean | null;
+}
+
+export interface ProofView {
+  generatedAt: string;
+  commit: string;
+  connectors: Array<{ service: string; job: string; configured: boolean; statusNote: string; keyLocation: string }>;
+  metrics: ProofMetricRow[];
+  decidingTest: {
+    tuningPass: boolean;
+    heldoutPass: boolean;
+    fixflipPass: boolean;
+    overallPass: boolean;
+    checkedAt: string | null;
+    heldoutCommit: string | null;
+    missedKeys: string[];
+    historyCount: number;
+  } | null;
+  scope: { summary: string | null; leaks: number | null; attempts: number | null; passed: boolean | null };
+  zeroKeys: { forbiddenEnvVars: number; envClean: boolean; fileSummary: string | null; passed: boolean | null };
+  voice: { passed: boolean; recordedAt: string; summary: Record<string, any> } | null;
+  watch: WatchSummary;
+  pins: Record<string, string>;
+  thresholds: Record<string, number>;
+  spend: { spriteSpendLimitUsd: number; guardrailUsd: number; note: string };
+  evidenceLinks: Array<{ label: string; path: string; url: string }>;
+  sources: string[];
 }
 
 export interface MeView {

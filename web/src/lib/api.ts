@@ -1,4 +1,4 @@
-import type { ArtifactView, AskResponse, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, QuestionView, Role, Sensitivity, UploadResult } from "@shared/types";
+import type { ArtifactView, AskResponse, CardView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, ProofView, QuestionView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -81,6 +81,8 @@ export const api = {
     }
   },
   household: () => request<HouseholdView>("/api/household"),
+  proof: () => request<ProofView>("/api/proof"),
+  card: () => request<CardView>("/api/card"),
   drills: () => request<{ drills: DrillCatalogEntry[] }>("/api/drills"),
   runDrill: (key: string) => request<DrillRunView>(`/api/drills/${encodeURIComponent(key)}/run`, { method: "POST" }),
   latestRun: (key: string) => request<DrillRunView>(`/api/drills/${encodeURIComponent(key)}/latest`),

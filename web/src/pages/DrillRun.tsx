@@ -7,6 +7,7 @@ import { RequirementRow } from "../components/RequirementRow";
 import { PaperCard } from "../components/PaperCard";
 import { Stamp } from "../components/Stamp";
 import { VoiceFixPanel } from "../components/VoiceFixPanel";
+import { TopBar } from "../components/TopBar";
 
 function diffSentence(run: DrillRunView): string {
   if (!run.previousRunId) return "First run saved.";
@@ -29,6 +30,7 @@ export function DrillRun() {
   const [loaded, setLoaded] = useState(false);
   const [run, setRun] = useState<DrillRunView | null>(null);
   const [facts, setFacts] = useState<FactView[]>([]);
+  const [scenario, setScenario] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -59,6 +61,12 @@ export function DrillRun() {
       } catch (e) {
         if (e instanceof ApiError && e.status === 404) setRun(null);
         else throw e;
+      }
+      try {
+        const catalog = await api.drills();
+        setScenario(catalog.drills.find((d) => d.key === key)?.scenario ?? "");
+      } catch {
+        setScenario("");
       }
       await refreshFacts();
     } catch (e) {
@@ -226,16 +234,13 @@ export function DrillRun() {
   const summary = run?.summary;
 
   return (
-    <main className="page">
-      <div className="topbar">
-        <Link to="/" className="brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          Assembly Point
-        </Link>
-        <Link to="/house" className="eyebrow nav-link">
+    <>
+      <TopBar context={run?.title ?? key}>
+        <Link to="/house" className="quiet-link">
           ← Back to the cabinet
         </Link>
-      </div>
+      </TopBar>
+      <main id="main-content" className="page">
 
       {!loaded && <p className="muted">Loading the drill sheet…</p>}
 
@@ -295,7 +300,7 @@ export function DrillRun() {
                 <div>
                   <p className="eyebrow">Drill {run.drillKey}</p>
                   <h1>{run.title}</h1>
-                  <p className="muted">{run.startedAt === run.finishedAt ? "" : ""}</p>
+                  {scenario && <p className="drill-scenario">{scenario}</p>}
                 </div>
                 <div className="row" style={{ gap: "var(--space-3)" }}>
                   <span className="mono muted">Run #{run.runId} · {formatWhen(run.finishedAt)}</span>
@@ -338,9 +343,14 @@ export function DrillRun() {
                       both in Box <span className="mono">Drills/</span>.
                     </p>
                   </div>
-                  <button className="btn btn-secondary" disabled={reportBusy || running} onClick={() => void generateReport()}>
-                    {reportBusy ? "Filing report…" : "Generate drill report → Box"}
-                  </button>
+                  <div className="row" style={{ justifyContent: "flex-end" }}>
+                    <button className="btn btn-secondary" disabled={reportBusy || running} onClick={() => void generateReport()}>
+                      {reportBusy ? "Filing report…" : "Generate drill report → Box"}
+                    </button>
+                    <Link className="btn btn-secondary" to="/card">
+                      Open ICE card
+                    </Link>
+                  </div>
                 </div>
                 {reportNote && (
                   <p className="notice" role="status">
@@ -359,5 +369,6 @@ export function DrillRun() {
         </div>
       )}
     </main>
+    </>
   );
 }

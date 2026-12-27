@@ -24,6 +24,9 @@ import { registerFactRoutes } from "./routes/facts";
 import { registerArtifactRoutes } from "./routes/artifacts";
 import { registerVoiceRoutes } from "./routes/voice";
 import { registerAskRoutes } from "./routes/ask";
+import { registerHouseholdRoutes } from "./routes/household";
+import { registerProofRoutes } from "./routes/proof";
+import { registerCardRoutes } from "./routes/card";
 import { registerQuestionRoutes } from "./routes/questions";
 import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
@@ -111,6 +114,9 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   app.use("/auth/logout", attachAuth(ctx.auth));
 
   registerPublicRoutes(app, ctx);
+  registerHouseholdRoutes(app, ctx);
+  registerProofRoutes(app, ctx);
+  registerCardRoutes(app, ctx);
   registerAuthRoutes(app, ctx);
   registerDemoRoutes(app, ctx);
   registerPeopleRoutes(app, ctx);

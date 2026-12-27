@@ -9,7 +9,7 @@ import type { PineconeService } from "../server/src/services/pinecone";
 import type { WorkOsAuth, WorkOsIdentity } from "../server/src/auth/workos";
 import type { DeepgramService } from "../server/src/services/deepgram";
 import { DeepgramError } from "../server/src/services/deepgram";
-import { insertDocument, listDocuments } from "../server/src/services/facts";
+import { insertDocument, insertFact, listDocuments } from "../server/src/services/facts";
 import { chunkDocumentText, docChunkId } from "../server/src/services/retrieval";
 import { classifySafety, queryTokens } from "../server/src/services/ask";
 import { MAX_AUDIO_BYTES, SAFE_REFUSAL_MEDICAL_LEGAL } from "../shared/src/constants";
@@ -733,5 +733,146 @@ describe("T17 owner inbox and learning loop", () => {
     const other = await workosJar(app, fake, { id: "user_dana", email: "dana@other.example", name: "Dana Owner", org: "org_other", role: "owner" });
     expect(((await (await call(app, other, "GET", "/api/questions")).json()) as any).questions).toEqual([]);
     expect((await call(app, other, "POST", `/api/questions/${questionId}/answer`, { json: { text: "nope" } })).status).toBe(404);
+  });
+});
+
+
+describe("T18 household, proof and ICE card routes", () => {
+  function configureConnectors(ctx: AppContext) {
+    Object.assign(ctx.config, {
+      boxRootFolderId: "root",
+      pineconeConnectionId: "conn_pc",
+      typesafeConnectionId: "conn_jev",
+      openrouterConnectionId: "conn_or",
+      deepgramConnectionId: "conn_dg",
+    });
+    ctx.gateway.has = () => true;
+  }
+
+  function addCardFacts(db: Db) {
+    const now = Date.now();
+    const fresh = new Date(now - 10 * 86400000).toISOString();
+    const stale = new Date(now - 400 * 86400000).toISOString();
+    const docs = Object.fromEntries(listDocuments(db, 1).map((d) => [d.name, d]));
+    const vet = docs["vet-record-milo.md"];
+    const meds = docs["medication-list.md"];
+    const notes = docs["house-notes.md"];
+    const pp = docs["passport-maya.md"];
+    const f = (input: Parameters<typeof insertFact>[1]) => insertFact(db, input);
+    f({ householdId: 1, subject: "Rosa Alvarez", predicate: "emergency_contact", value: "(555) 010-5501", sensitivity: "household", sourceKind: "document", sourceDocumentId: vet.id, boxFileId: vet.box_file_id, quote: "Rosa", verifiedAt: fresh });
+    f({ householdId: 1, subject: "Henderson family", predicate: "emergency_contact", value: "(555) 010-6622", sensitivity: "household", sourceKind: "document", sourceDocumentId: vet.id, boxFileId: vet.box_file_id, quote: "Henderson", verifiedAt: stale });
+    f({ householdId: 1, subject: "Sam", predicate: "allergy", value: "severe peanut allergy", sensitivity: "household", sourceKind: "document", sourceDocumentId: meds.id, boxFileId: meds.box_file_id, quote: "peanut", verifiedAt: fresh });
+    f({ householdId: 1, subject: "Dev", predicate: "medication", value: "levothyroxine 50 mcg every morning", sensitivity: "family", sourceKind: "document", sourceDocumentId: meds.id, boxFileId: meds.box_file_id, quote: "Levothyroxine", verifiedAt: fresh });
+    f({ householdId: 1, subject: "House", predicate: "water_shutoff", value: "front yard, left of the porch, under the blue valve cover", sensitivity: "household", sourceKind: "document", sourceDocumentId: notes.id, boxFileId: notes.box_file_id, quote: "Water main", verifiedAt: fresh });
+    f({ householdId: 1, subject: "Maya", predicate: "passport_expiry", value: "PRIVATE-PASSPORT-VALUE", sensitivity: "owner_only", sourceKind: "document", sourceDocumentId: pp.id, boxFileId: pp.box_file_id, quote: "Expires", verifiedAt: fresh });
+  }
+
+  it("GET /api/household requires a session, scopes by role, reports watch and degraded connectors", async () => {
+    const { app, ctx } = setup();
+    expect((await call(app, new Jar(), "GET", "/api/household")).status).toBe(401);
+    configureConnectors(ctx);
+    setSetting(ctx.db, "demo.household_id", "1");
+    ctx.db.run("INSERT INTO watch_runs (household_id, started_at, findings_json) VALUES (1, ?, ?)", "2026-12-27T13:00:00.000Z", JSON.stringify([{ kind: "doc_expiring" }, { kind: "contact_stale" }]));
+
+    const owner = await demoJar(app, "owner");
+    const res = await call(app, owner, "GET", "/api/household");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body).toMatchObject({ name: "The Alvarez House", isDemo: true, viewerRole: "owner", demoMode: true });
+    expect(body.people.length).toBe(3);
+    expect(body.counts.documents).toBe(5);
+    expect(body.watch).toEqual({ lastRunAt: "2026-12-27T13:00:00.000Z", findingsCount: 2 });
+    expect(body.degraded).toEqual([]);
+
+    // A missing connector surfaces a plain-language degraded reason that says what still works.
+    (ctx.config as any).deepgramConnectionId = "";
+    const degraded = (await (await call(app, owner, "GET", "/api/household")).json()) as any;
+    expect(degraded.degraded.length).toBe(1);
+    expect(degraded.degraded[0].service).toBe("Deepgram");
+    expect(degraded.degraded[0].detail).toMatch(/Typed questions and typed answers still work/);
+
+    // Sitter gets the household name and its own role only — no people, documents or fact counts.
+    const sitter = await demoJar(app, "sitter");
+    const s = (await (await call(app, sitter, "GET", "/api/household")).json()) as any;
+    expect(s.viewerRole).toBe("sitter");
+    expect(s.people).toEqual([]);
+    expect(s.counts).toEqual({ documents: 0, facts: 0, openQuestions: 0 });
+    expect(JSON.stringify(s)).not.toContain("Maya");
+    expect(JSON.stringify(s)).not.toContain("Dev");
+  });
+
+  it("GET /api/proof is public, uses committed evidence, and never exposes connection IDs or secrets", async () => {
+    const { app, ctx } = setup();
+    Object.assign(ctx.config, {
+      boxRootFolderId: "root",
+      boxConnectionId: "conn_box_SECRET_abc",
+      pineconeConnectionId: "conn_pc_SECRET_def",
+      typesafeConnectionId: "conn_jev_SECRET_ghi",
+      openrouterConnectionId: "conn_or_SECRET_jkl",
+      deepgramConnectionId: "conn_dg_SECRET_mno",
+      workosConnectionId: "conn_workos_SECRET_pqr",
+      agentmailConnectionId: "conn_mail_SECRET_stu",
+    });
+    ctx.gateway.has = () => true;
+    const res = await call(app, new Jar(), "GET", "/api/proof");
+    expect(res.status).toBe(200);
+    const proof = (await res.json()) as any;
+    expect(proof.connectors.map((c: any) => c.service)).toEqual(["Box", "Pinecone", "TypeSafe Jev", "OpenRouter", "Deepgram", "WorkOS", "AgentMail"]);
+    expect(proof.connectors.every((c: any) => c.configured && /no key on the Sprite or in the repo/.test(c.keyLocation))).toBe(true);
+    const metricNames = proof.metrics.map((m: any) => m.metric);
+    expect(metricNames).toEqual(["False-ready", "UNMET recall", "UNKNOWN correctness", "Citation accuracy", "Fix-flip exactness", "Drill latency"]);
+    expect(proof.decidingTest).toMatchObject({ overallPass: true, heldoutPass: true, tuningPass: true, fixflipPass: true, heldoutCommit: "c431676" });
+    expect(proof.decidingTest.missedKeys).toEqual(["D4.2"]);
+    expect(proof.decidingTest.historyCount).toBeGreaterThanOrEqual(13);
+    expect(proof.metrics[0].assemblyPoint).toContain("0 held-out");
+    const raw = JSON.stringify(proof);
+    for (const secret of ["conn_box_SECRET_abc", "conn_pc_SECRET_def", "conn_jev_SECRET_ghi", "conn_or_SECRET_jkl", "conn_dg_SECRET_mno", "conn_workos_SECRET_pqr", "conn_mail_SECRET_stu"]) {
+      expect(raw).not.toContain(secret);
+    }
+    expect(raw).not.toMatch(/sk_[A-Za-z0-9]/);
+    expect(proof.evidenceLinks.some((e: any) => e.path === "evidence/deciding-test.json" && e.url.startsWith("https://github.com/PhiBao/assembly-point/blob/main/"))).toBe(true);
+    expect(proof.thresholds).toMatchObject({ jevSatisfiesMet: 0.85, contactVerifiedDays: 365 });
+    expect(proof.spend).toMatchObject({ spriteSpendLimitUsd: 15, guardrailUsd: 50 });
+  });
+
+  it("GET /api/card builds a role-scoped emergency card with verified-contact freshness", async () => {
+    const { app, ctx, fake, db } = setup();
+    expect((await call(app, new Jar(), "GET", "/api/card")).status).toBe(401);
+    addCardFacts(db);
+
+    const owner = await demoJar(app, "owner");
+    const res = await call(app, owner, "GET", "/api/card");
+    expect(res.status).toBe(200);
+    const card = (await res.json()) as any;
+    expect(card.householdName).toBe("The Alvarez House");
+    expect(card.viewerRole).toBe("owner");
+    expect(card.contacts.map((c: any) => [c.name, c.fresh])).toEqual([["Rosa Alvarez", true], ["Henderson family", false]]);
+    const keys = card.sections.map((s: any) => s.key);
+    expect(keys).toEqual(expect.arrayContaining(["allergies", "pets", "home"]));
+    expect(JSON.stringify(card.sections)).toContain("levothyroxine 50 mcg every morning");
+    expect(card.sections.find((s: any) => s.key === "allergies").lines.join(" ")).toContain("severe peanut allergy");
+    expect(card.sections.find((s: any) => s.key === "pets").lines.join(" ")).toContain("no dairy");
+    expect(card.scopeNote).toMatch(/Owner view/);
+    expect(card.askUrl).toBe(`${APP_URL}/ask`);
+
+    // Family sees family facts but not owner-only facts, and its scope note says so.
+    const family = await familyJar(app, fake);
+    const fam = (await (await call(app, family, "GET", "/api/card")).json()) as any;
+    expect(fam.viewerRole).toBe("family");
+    expect(JSON.stringify(fam)).toContain("levothyroxine 50 mcg every morning");
+    expect(JSON.stringify(fam)).not.toContain("PRIVATE-PASSPORT-VALUE");
+    expect(fam.scopeNote).toMatch(/Family view/);
+
+    // Sitter card omits family + owner-only facts and documents and states its scope plainly.
+    const sitter = await demoJar(app, "sitter");
+    const sit = (await (await call(app, sitter, "GET", "/api/card")).json()) as any;
+    expect(sit.viewerRole).toBe("sitter");
+    const sitRaw = JSON.stringify(sit);
+    expect(sitRaw).not.toContain("levothyroxine");
+    expect(sitRaw).not.toContain("PRIVATE-PASSPORT-VALUE");
+    expect(sitRaw).toContain("severe peanut allergy");
+    expect(sitRaw).toContain("no dairy");
+    expect(sit.scopeNote).toMatch(/Sitter view/);
+    expect(sit.contacts.map((c: any) => [c.name, c.fresh])).toEqual([["Rosa Alvarez", true], ["Henderson family", false]]);
   });
 });

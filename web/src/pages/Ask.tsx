@@ -5,6 +5,8 @@ import { api, ApiError } from "../lib/api";
 import { AnswerCard } from "../components/AnswerCard";
 import { MicButton } from "../components/MicButton";
 import { VoiceFixPanel } from "../components/VoiceFixPanel";
+import { TopBar } from "../components/TopBar";
+import { RoleChip } from "../components/RoleChip";
 import type { RecordingResult } from "../lib/recorder";
 
 const EXAMPLES: Record<Role, string[]> = {
@@ -161,36 +163,32 @@ export function Ask() {
   }
 
   return (
-    <main className="page">
-      <div className="topbar">
-        <Link to="/" className="brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          Assembly Point
+    <>
+      <TopBar context={me?.household.name}>
+        {me && <RoleChip name={me.person.name} role={me.role} />}
+        <Link className="quiet-link" to="/house">
+          House
         </Link>
-        <div className="topbar-right">
-          {me && (
-            <span className="role-chip">
-              {me.person.name} · {me.role}
-            </span>
-          )}
-          <Link className="nav-link" to="/house">
-            House
-          </Link>
-          {me && me.role !== "sitter" && (
-            <>
-              <Link className="nav-link" to="/vault">
-                Vault
-              </Link>
-              <Link className="nav-link" to="/people">
-                People
-              </Link>
-            </>
-          )}
+        {me && me.role !== "sitter" && (
+          <>
+            <Link className="quiet-link" to="/vault">
+              Vault
+            </Link>
+            <Link className="quiet-link" to="/people">
+              People
+            </Link>
+          </>
+        )}
+        <Link className="quiet-link" to="/card">
+          Card
+        </Link>
+        {me && (
           <button className="mini-btn" onClick={() => void signOut()}>
             Sign out
           </button>
-        </div>
-      </div>
+        )}
+      </TopBar>
+      <main id="main-content" className="page">
 
       {!loaded && <p className="muted">Opening the house's book…</p>}
 
@@ -355,5 +353,6 @@ export function Ask() {
         </div>
       )}
     </main>
+    </>
   );
 }
