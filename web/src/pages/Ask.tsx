@@ -217,7 +217,7 @@ export function Ask() {
             </p>
           )}
 
-          <div className="chip-row" aria-label="Example questions">
+          <div className="chip-row" role="group" aria-label="Example questions">
             {EXAMPLES[me.role].map((chip) => (
               <button
                 key={chip}

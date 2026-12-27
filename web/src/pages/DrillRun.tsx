@@ -280,6 +280,11 @@ export function DrillRun() {
               {notice}
             </p>
           )}
+          {running && (
+            <p className="notice" role="status" aria-live="polite">
+              Checking each requirement against the book…
+            </p>
+          )}
 
           {!run && !error && (
             <PaperCard className="stack">
@@ -327,7 +332,7 @@ export function DrillRun() {
                 </div>
               )}
 
-              <div className="requirement-sheet">
+              <div className="requirement-sheet" aria-busy={running}>
                 {run.verdicts.map((v) => (
                   <RequirementRow key={v.requirementKey} verdict={v} actions={actionsFor(v)} />
                 ))}

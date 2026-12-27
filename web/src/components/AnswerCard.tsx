@@ -59,7 +59,7 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
   if (result.status === "answered") {
     const cite = result.citation;
     return (
-      <article className="answer-card answer-answered" aria-label="Answer from the house's book">
+      <article className="answer-card answer-answered" aria-label="Answer from the house's book" aria-live="polite">
         <div className="row" style={{ alignItems: "flex-start" }}>
           <div>
             <p className="eyebrow">You asked</p>
@@ -107,7 +107,7 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
 
   const refusedKind = result.kind ?? "unknown";
   return (
-    <article className={`answer-card answer-refused answer-refused-${refusedKind}`} aria-label="Refusal card">
+    <article className={`answer-card answer-refused answer-refused-${refusedKind}`} aria-label="Refusal card" aria-live="polite">
       <div className="row" style={{ alignItems: "flex-start" }}>
         <div>
           <p className="eyebrow">You asked</p>

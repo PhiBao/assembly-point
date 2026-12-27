@@ -338,7 +338,7 @@ export function Cabinet() {
                     : "The house checks its own paperwork every day at 13:00 UTC."}
                 </p>
               </div>
-              <div className="cabinet-stats" aria-label="Household counts">
+              <div className="cabinet-stats" role="group" aria-label="Household counts">
                 <div>
                   <strong>{household?.counts.documents ?? 0}</strong>
                   <span className="muted">documents in Box</span>
@@ -364,7 +364,7 @@ export function Cabinet() {
                 </div>
               </div>
             ) : (
-              <div className="drill-grid" aria-label="Drill board">
+              <div className="drill-grid" role="group" aria-label="Drill board">
                 {drills.map((drill) => (
                   <DrillCard key={drill.key} drill={drill} onRun={(k) => void run(k)} running={running} />
                 ))}

@@ -91,7 +91,10 @@ export function VoiceFixPanel({
   }
 
   return (
-    <div className="voice-panel stack" aria-label="Fix by voice or text">
+    <div className="voice-panel stack" role="group" aria-label="Fix by voice or text">
+      <p className="sr-only" role="status" aria-live="polite">
+        {sourceKind === "voice" && text ? "Transcript ready. Check what we heard, edit it if needed, then save to the house." : ""}
+      </p>
       <div className="row" style={{ alignItems: "flex-start" }}>
         <p className="muted" style={{ flex: 1, minWidth: 200 }}>
           {prompt}

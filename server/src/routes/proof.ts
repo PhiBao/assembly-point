@@ -108,19 +108,16 @@ export function registerProofRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     // Scope evidence (written by scripts/scope-test.ts in T21).
     let leaks: number | null = null;
     let attempts: number | null = null;
+    let failures: number | null = null;
     let scopeSummary: string | null = null;
     if (scopeText) {
       const m = scopeText.match(/leaks\s*[:=]\s*(\d+)/i);
       if (m) leaks = Number(m[1]);
       const a = scopeText.match(/attempts\s*[:=]\s*(\d+)/i);
       if (a) attempts = Number(a[1]);
-      scopeSummary = scopeText
-        .split("\n")
-        .map((l) => l.trim())
-        .filter((l) => l.length > 0)
-        .slice(-3)
-        .join(" · ")
-        .slice(0, 500);
+      const f = scopeText.match(/failures\s*[:=]\s*(\d+)/i);
+      if (f) failures = Number(f[1]);
+      scopeSummary = `${leaks ?? "?"} leaks / ${attempts ?? "?"} attempts${failures !== null ? ` · ${failures} failures` : ""}`;
     }
     const scope = {
       summary: scopeSummary,

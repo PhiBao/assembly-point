@@ -604,30 +604,42 @@ p {
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.mic-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.mic-state-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-small);
+  color: var(--ink);
+  min-width: 8ch;
+}
 .mic-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 var(--space-5);
-  border-radius: 999px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
   border: 2px solid var(--ink);
-  background: var(--card);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: var(--text-button);
-  font-weight: 700;
+  background: var(--ink);
+  color: var(--card);
   cursor: pointer;
   user-select: none;
   touch-action: none;
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 .mic-btn:hover:not([disabled]) {
-  background: var(--paper-deep);
+  background: var(--signal-deep);
+  border-color: var(--signal-deep);
 }
 .mic-btn.mic-recording {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--signal);
+  border-color: var(--signal);
   color: var(--card);
 }
 .mic-btn[disabled] {
