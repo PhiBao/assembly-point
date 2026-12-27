@@ -469,3 +469,133 @@ p {
   outline: var(--focus-ring) solid var(--blue);
   outline-offset: 2px;
 }
+
+/* T15 drill sheet */
+.drill-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.summary-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.summary-stamps .stamp {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+.drill-verdict-sentence {
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+}
+.requirement-sheet {
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.requirement-row {
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+.requirement-row:last-child {
+  border-bottom: 0;
+}
+.requirement-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.requirement-title {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.requirement-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stamp-verdict {
+  font-size: 13px;
+  padding: 4px 12px;
+  flex: 0 0 auto;
+}
+.requirement-rationale {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.why summary {
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.why summary:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}
+.why-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 4px var(--space-4);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.why-grid dt {
+  color: var(--ink-soft);
+}
+.why-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.requirement-fix {
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px dashed var(--line);
+  padding-top: var(--space-3);
+}
+.requirement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.answer-fix {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.field textarea {
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  padding: 8px;
+  resize: vertical;
+  width: 100%;
+}
+.field textarea:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}
+.drill-footer {
+  margin-top: var(--space-2);
+}
+@media (max-width: 640px) {
+  .requirement-row {
+    padding: var(--space-4) var(--space-3);
+  }
+  .requirement-head {
+    flex-wrap: wrap;
+  }
+}

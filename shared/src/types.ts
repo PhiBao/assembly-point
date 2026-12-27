@@ -182,6 +182,13 @@ export interface DrillRunSummaryView {
   total: number;
 }
 
+export interface DrillChange {
+  requirementKey: string;
+  title: string;
+  from: VerdictStatus;
+  to: VerdictStatus;
+}
+
 export interface DrillRunView {
   runId: number;
   drillKey: string;
@@ -190,6 +197,18 @@ export interface DrillRunView {
   finishedAt: string;
   summary: DrillRunSummaryView;
   verdicts: VerdictView[];
+  /** Populated by the API: previous run of the same drill (null on first run) and changed verdicts. */
+  previousRunId?: number | null;
+  changes?: DrillChange[];
+}
+
+export interface ArtifactView {
+  id: number;
+  kind: "ice_card" | "drill_report";
+  name: string;
+  boxFileId: string | null;
+  createdAt: string;
+  meta: Record<string, any>;
 }
 
 export interface DrillCatalogEntry {

@@ -1,9 +1,9 @@
 import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { DRILLS, getDrill } from "../../../shared/src/drills";
-import { DrillEngineDeps, getLatestDrillRun, runDrill } from "../services/drills";
+import { DrillEngineDeps, getDrillRun, getLatestDrillRun, runDrill } from "../services/drills";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
-import type { DrillCatalogEntry } from "../../../shared/src/types";
+import type { DrillCatalogEntry, DrillChange, VerdictStatus } from "../../../shared/src/types";
 
 export function engineDeps(ctx: AppContext): DrillEngineDeps {
   return {
@@ -12,6 +12,37 @@ export function engineDeps(ctx: AppContext): DrillEngineDeps {
     decision: ctx.jev,
     namespaces: ctx.config.pineconeNamespaces,
   };
+}
+
+function runStatuses(ctx: AppContext, runId: number): Map<string, VerdictStatus> {
+  const rows = ctx.db.all<{ requirement_key: string; status: VerdictStatus }>("SELECT requirement_key, status FROM verdicts WHERE run_id = ?", runId);
+  return new Map(rows.map((r) => [r.requirement_key, r.status]));
+}
+
+/** Compare a run with the previous run of the same drill (statuses only; no evidence in the diff). */
+export function changesForRun(
+  ctx: AppContext,
+  householdId: number,
+  drillKey: string,
+  runId: number,
+): { previousRunId: number | null; changes: DrillChange[] } {
+  const prev = ctx.db.get<{ id: number }>(
+    "SELECT id FROM drill_runs WHERE household_id = ? AND drill_key = ? AND id < ? ORDER BY id DESC LIMIT 1",
+    householdId,
+    drillKey,
+    runId,
+  );
+  if (!prev) return { previousRunId: null, changes: [] };
+  const drill = getDrill(drillKey);
+  const before = runStatuses(ctx, prev.id);
+  const after = runStatuses(ctx, runId);
+  const changes: DrillChange[] = [];
+  for (const req of drill?.requirements ?? []) {
+    const a = before.get(req.key);
+    const b = after.get(req.key);
+    if (a && b && a !== b) changes.push({ requirementKey: req.key, title: req.title, from: a, to: b });
+  }
+  return { previousRunId: prev.id, changes };
 }
 
 export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
@@ -55,13 +86,19 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     const key = c.req.param("key");
     if (!getDrill(key)) return c.json({ error: { code: "unknown_drill", message: "That drill does not exist." } }, 404);
     try {
+      const prev = ctx.db.get<{ id: number }>(
+        "SELECT id FROM drill_runs WHERE household_id = ? AND drill_key = ? ORDER BY id DESC LIMIT 1",
+        auth.householdId,
+        key,
+      );
       const run = await runDrill(engineDeps(ctx), {
         householdId: auth.householdId,
         drillKey: key,
         actor: auth.displayName,
         actorRole: auth.role,
       });
-      return c.json(run);
+      const { previousRunId, changes } = changesForRun(ctx, auth.householdId, key, run.runId);
+      return c.json({ ...run, previousRunId: prev ? previousRunId : null, changes: prev ? changes : [] });
     } catch (e: any) {
       return c.json({ error: { code: "drill_failed", message: String(e?.message ?? "The drill could not run.").slice(0, 200) } }, 500);
     }
@@ -74,7 +111,8 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     if (!getDrill(key)) return c.json({ error: { code: "unknown_drill", message: "That drill does not exist." } }, 404);
     const run = getLatestDrillRun(ctx.db, auth.householdId, key, auth.role);
     if (!run) return c.json({ error: { code: "no_run", message: "This drill has not been run yet." } }, 404);
+    const { previousRunId, changes } = changesForRun(ctx, auth.householdId, key, run.runId);
     c.header("Cache-Control", "no-store");
-    return c.json(run);
+    return c.json({ ...run, previousRunId, changes });
   });
 }

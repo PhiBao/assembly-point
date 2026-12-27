@@ -131,6 +131,7 @@ const AddFactSchema = z.object({
   category: z.string().trim().min(1).max(40).regex(/^[a-z][a-z0-9_-]*$/).optional(),
   sensitivity: z.enum(["household", "family", "owner_only"]).optional(),
   expiresOn: z.string().trim().optional(),
+  sourceKind: z.enum(["text", "voice", "owner"]).optional(),
 });
 const VerifyBodySchema = z.object({ expiresOn: z.string().trim().optional() }).optional();
 const ResolveSchema = z.object({ conflictId: z.coerce.number().int().positive() });
@@ -170,6 +171,26 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
       return c.json({ error: { code: "invalid_request", message: "expiresOn must be a valid YYYY-MM-DD date." } }, 400);
     }
     const quote = parsed.data.quote ?? parsed.data.value;
+    const sourceKind = parsed.data.sourceKind ?? "text";
+    const day = new Date().toISOString().slice(0, 10);
+    const predLabel = parsed.data.predicate.replace(/_/g, " ");
+    const recordText =
+      `Fact added by ${auth.displayName} via ${sourceKind} on ${day}: ${parsed.data.subject} ${predLabel} — ${parsed.data.value}. ` +
+      `Quote: “${quote}”.`;
+    // File the Box-backed evidence record first, so a Box failure saves nothing.
+    let record;
+    try {
+      record = await createEvidenceRecord(ctx, household, {
+        namePrefix: `fact-${parsed.data.predicate}`,
+        text: recordText,
+        sensitivity,
+        category: "records",
+        actor: auth.displayName,
+      });
+    } catch {
+      return c.json({ error: { code: "box_unavailable", message: "The fact could not be filed in Box. Nothing was saved." } }, 502);
+    }
+    const now = nowIso();
     const fact = insertFact(ctx.db, {
       householdId: household.id,
       subject: parsed.data.subject,
@@ -177,11 +198,11 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
       value: parsed.data.value,
       category: parsed.data.category ?? "other",
       sensitivity,
-      sourceKind: "text",
-      sourceDocumentId: null,
-      boxFileId: null,
+      sourceKind,
+      sourceDocumentId: record.id,
+      boxFileId: record.box_file_id,
       quote,
-      verifiedAt: nowIso(),
+      verifiedAt: now,
       expiresOn: parsed.data.expiresOn ?? null,
     });
     detectConflicts(ctx.db, household.id);
@@ -197,7 +218,7 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
       actorRole: auth.role,
       action: "fact.add",
       target: String(fact.id),
-      meta: { predicate: fact.predicate, sensitivity: fact.sensitivity, sourceKind: "text" },
+      meta: { predicate: fact.predicate, sensitivity: fact.sensitivity, sourceKind, recordDocId: record.id },
     });
     const view = buildFactsView(ctx, auth);
     return c.json(

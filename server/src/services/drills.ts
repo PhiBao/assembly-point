@@ -44,10 +44,17 @@ const JEV_CONTRADICTION_CRITERIA = {
 
 /**
  * Requirements fixed by creating a generated current-state record (conflict resolution, role access,
- * contact verification). For these, a generated record near the top supersedes older source-document text.
- * Document-upload requirements stay document-backed; records never override their documents.
+ * contact verification, and voice/text answers recorded as facts). For these, a generated record near the
+ * top supersedes older source-document text. Document-upload requirements stay document-backed; records
+ * never override their documents.
  */
-const RECORD_AUTHORITATIVE_FIX_KINDS: ReadonlySet<string> = new Set(["resolve-conflict", "invite-helper", "verify-contact"]);
+const RECORD_AUTHORITATIVE_FIX_KINDS: ReadonlySet<string> = new Set([
+  "resolve-conflict",
+  "invite-helper",
+  "verify-contact",
+  "answer-voice",
+  "add-fact",
+]);
 
 export interface DrillEngineDeps {
   db: Db;

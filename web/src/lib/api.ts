@@ -1,4 +1,4 @@
-import type { ConflictView, DocumentsView, DrillCatalogEntry, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, Role, Sensitivity, UploadResult } from "@shared/types";
+import type { ArtifactView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -90,6 +90,18 @@ export const api = {
       { method: "POST", body: JSON.stringify({ view }) },
     ),
   demoExit: () => request<{ ok: true }>("/api/demo/exit", { method: "POST" }),
+  activateSitter: () =>
+    request<{ alreadyActive?: boolean; person: { id: number; name: string; role: Role; active: boolean }; record?: { documentId: number; name: string; boxFileId: string | null } }>(
+      "/api/demo/people/activate-sitter",
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+  generateDrillReport: (drillKey: string, runId?: number) =>
+    request<{ ok: true; artifact: ArtifactView; boxFiles: { markdown: { id: string; name: string }; json: { id: string; name: string } }; summary: DrillRunSummaryView }>(
+      "/api/artifacts/drill-report",
+      { method: "POST", body: JSON.stringify({ drill_key: drillKey, ...(runId ? { run_id: runId } : {}) }) },
+    ),
+  artifacts: () => request<{ artifacts: ArtifactView[] }>("/api/artifacts"),
+  artifactDownloadUrl: (id: number) => `/api/artifacts/${id}/download`,
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   documents: () => request<DocumentsView>("/api/documents"),
   uploadDocument: (form: FormData) => request<UploadResult>("/api/documents", { method: "POST", body: form }),
