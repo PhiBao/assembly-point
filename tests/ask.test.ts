@@ -496,6 +496,10 @@ describe("T17 role visibility and refusals", () => {
     expect(classifySafety("What is Sam's allergy?")).toBeNull();
     expect(classifySafety("Who can collect Sam from school?")).toBeNull();
     expect(classifySafety("What is Maya's passport number?")).toBeNull();
+    expect(classifySafety("Who is Milo's emergency vet?")).toBeNull();
+    expect(classifySafety("What is the emergency plumber's phone number?")).toBeNull();
+    expect(classifySafety("Where is the emergency contact list?")).toBeNull();
+    expect(classifySafety("Should I call 911?")).toBe("emergency");
   });
 
   it("handles degraded retrieval/Jev cleanly and enforces auth/CSRF", async () => {

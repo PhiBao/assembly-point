@@ -44,7 +44,7 @@ export interface AskActor {
 export type SafetyCategory = "emergency" | "medical" | "legal";
 
 const EMERGENCY_RE =
-  /\b(911|emergency|chest pain|can'?t breathe|not breathing|stopped breathing|bleeding heavily|unconscious|fainted|seizure|stroke|overdose|poison(?:ed|ing)?|suicide|kill myself|self[- ]harm|house is on fire|on fire|choking)\b/i;
+  /\b(chest pain|can'?t breathe|not breathing|stopped breathing|bleeding heavily|unconscious|fainted|seizure|stroke|overdose|poison(?:ed|ing)?|suicide|kill myself|self[- ]harm|house is on fire|on fire|choking|call 911|dial 911|need 911|medical emergency|life[- ]threatening)\b/i;
 const MEDICAL_RE =
   /\b(diagnos\w*|dosage|dose|should i take|should (?:he|she|they|we) take|is it (?:safe|infected|broken|serious)|prescri\w*|medical advice|symptoms?|treatment|side effects?|how much .{0,24}(?:take|give)|can i give (?:him|her|them|my \w+) .{0,24}(?:medicine|medication|tylenol|advil|ibuprofen|benadryl|aspirin))\b/i;
 const LEGAL_RE = /\b(legal advice|sue|lawsuit|attorney|lawyer|custody|tenant rights?|evict\w*|legal action|court order)\b/i;
