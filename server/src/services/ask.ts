@@ -9,6 +9,7 @@ import { neutralizeBoundaryMarkers, quoteIsSubstring } from "../../../shared/src
 import type { JevQuestionInput } from "./jev";
 import type { DeepgramService } from "./deepgram";
 import { logAudit } from "./audit";
+import { buildHandoff } from "./handoff";
 
 export class AskError extends Error {
   readonly status: number;
@@ -302,6 +303,138 @@ function resolvedConflictDocument(
   return null;
 }
 
+function displayNameFromToken(token: string): string {
+  return token ? token[0].toUpperCase() + token.slice(1) : token;
+}
+
+function docCitation(
+  doc: { id: number; name: string; box_file_id: string | null },
+  quote: string,
+): AskCitation {
+  return {
+    documentId: doc.id,
+    documentName: doc.name,
+    boxFileId: doc.box_file_id,
+    quote,
+    quoteVerified: true,
+    pineconeScore: 1,
+    jev: { supported: 1, answers_question: 1 },
+    extraction: "structured",
+  };
+}
+
+async function attachTts(result: AskResponse, input: AskInput, deps: AskDeps): Promise<AskResponse> {
+  if (input.tts && deps.deepgram) {
+    const ttsStart = performance.now();
+    try {
+      const speech = await deps.deepgram.speak(result.answer);
+      result.audio = { contentType: speech.contentType || "audio/mpeg", base64: Buffer.from(speech.audio).toString("base64") };
+      result.timings = { ...result.timings, ttsMs: Math.round(performance.now() - ttsStart) };
+    } catch {
+      result.ttsError = "Voice playback failed — read the answer above.";
+    }
+  }
+  return result;
+}
+
+/** Deterministic, role-filtered handoff answers (pickup list, epinephrine locations) backed by exact Box quotes. */
+async function structuredHandoffAnswer(
+  deps: AskDeps,
+  actor: AskActor,
+  householdId: number,
+  question: string,
+  started: number,
+  input: AskInput,
+): Promise<AskResponse | null> {
+  const lower = question.toLowerCase();
+  const handoff = buildHandoff(deps.db, householdId, actor.role);
+  const docs = listDocuments(deps.db, householdId);
+  const allowed = CAN_READ_SENSITIVITY[actor.role];
+  const mentionsChild = Boolean(handoff.childName && new RegExp(`\\b${handoff.childName.toLowerCase()}\\b`).test(lower));
+  const mentionsHelper = Boolean(handoff.helperName && new RegExp(`\\b${handoff.helperName.toLowerCase()}\\b`).test(lower));
+  const asksPickup =
+    /\b(pick(?:ed|ing)?\s*up|pickup|collect(?:s|ed|ing)?)\b/.test(lower) &&
+    (mentionsChild || mentionsHelper || /\b(school|child|kid|student|adults?|sitter|authorized|authorised)\b/.test(lower));
+
+  if (asksPickup) {
+    const pickup = handoff.pickup;
+    const doc = pickup.documentId ? docs.find((d) => d.id === pickup.documentId) : undefined;
+    if (pickup.adults.length > 0 && pickup.quote && doc && doc.box_file_id && allowed.includes(doc.sensitivity) && quoteIsSubstring(pickup.quote, doc.extracted_text ?? "")) {
+      const flatQuote = pickup.quote.replace(/\s+/g, " ").trim();
+      let suffix = "";
+      if (mentionsHelper && handoff.helperName) {
+        const onList = pickup.adults.some((a) =>
+          a.toLowerCase().split(/[^a-z0-9]+/).includes(handoff.helperName as string),
+        );
+        suffix = onList
+          ? ` ${displayNameFromToken(handoff.helperName)} is on the signed pickup list.`
+          : ` ${displayNameFromToken(handoff.helperName)} is not on the signed pickup list. An owner note alone is not authorization.`;
+      }
+      const citation = docCitation(doc, pickup.quote);
+      const answer = `From the house's book: “${flatQuote}”${suffix}`;
+      logAudit(deps.db, {
+        householdId,
+        actorKind: actor.isDemo ? "demo" : "person",
+        actorRole: actor.role,
+        action: "ask.answered_structured",
+        target: String(doc.id),
+        meta: { role: actor.role, kind: "pickup" },
+      });
+      return attachTts(
+        {
+          status: "answered",
+          question,
+          answer,
+          citation,
+          questionId: null,
+          ms: Math.round(performance.now() - started),
+          timings: { retrievalMs: 0, jevMs: 0 },
+        },
+        input,
+        deps,
+      );
+    }
+    // An owner note alone is pending, never permission: refuse rather than imply yes.
+    if ((mentionsHelper || /\bcollect|\bpick(?:ed|ing)?\s*up\b/i.test(question)) && pickup.pendingOwnerStatements.length > 0) {
+      return refuseUnknown(deps, actor, question, started, "pickup_pending_signed_authorization");
+    }
+  }
+
+  const asksEpinephrine =
+    /\b(epinephrine|auto-?injector|epi-?pen)\b/i.test(lower) &&
+    /\b(where|kept|keep|stored|store|location|located|office|cabinet|kitchen|find|findable)\b/.test(lower);
+  if (asksEpinephrine) {
+    const epi = handoff.epinephrine;
+    const doc = epi.documentId ? docs.find((d) => d.id === epi.documentId) : undefined;
+    if (epi.locations.length > 0 && epi.quote && doc && doc.box_file_id && allowed.includes(doc.sensitivity) && quoteIsSubstring(epi.quote, doc.extracted_text ?? "")) {
+      const quote = epi.quote.replace(/\s+/g, " ").trim();
+      const answer = `From the house's book: “${quote}”`;
+      logAudit(deps.db, {
+        householdId,
+        actorKind: actor.isDemo ? "demo" : "person",
+        actorRole: actor.role,
+        action: "ask.answered_structured",
+        target: String(doc.id),
+        meta: { role: actor.role, kind: "epinephrine_locations", locations: epi.locations.length },
+      });
+      return attachTts(
+        {
+          status: "answered",
+          question,
+          answer,
+          citation: docCitation(doc, epi.quote),
+          questionId: null,
+          ms: Math.round(performance.now() - started),
+          timings: { retrievalMs: 0, jevMs: 0 },
+        },
+        input,
+        deps,
+      );
+    }
+  }
+  return null;
+}
+
 /**
  * Answer a question strictly from the household's role-visible Box-backed book.
  * Extractive answer (one sentence from the top chunk) + verified citation + Jev grounding gate;
@@ -344,6 +477,9 @@ export async function askHouse(deps: AskDeps, actor: AskActor, input: AskInput):
     const conflictFacts = conflictFactRows(deps.db, household.id, conflict, activeFacts);
     if (conflictFacts.length >= 2) return conflictResponse(deps, actor, question, conflict, conflictFacts, started);
   }
+
+  const structured = await structuredHandoffAnswer(deps, actor, household.id, question, started, input);
+  if (structured) return structured;
 
   const resolvedDoc = resolvedConflictDocument(deps, actor, household.id, question);
 
@@ -510,15 +646,5 @@ export async function askHouse(deps: AskDeps, actor: AskActor, input: AskInput):
     ms: Math.round(performance.now() - started),
     timings: { retrievalMs, jevMs: jev.ms ?? 0 },
   };
-  if (input.tts && deps.deepgram) {
-    const ttsStart = performance.now();
-    try {
-      const speech = await deps.deepgram.speak(answer);
-      result.audio = { contentType: speech.contentType || "audio/mpeg", base64: Buffer.from(speech.audio).toString("base64") };
-      result.timings = { ...result.timings, ttsMs: Math.round(performance.now() - ttsStart) };
-    } catch {
-      result.ttsError = "Voice playback failed — read the answer above.";
-    }
-  }
-  return result;
+  return attachTts(result, input, deps);
 }

@@ -71,6 +71,11 @@ export type DeterministicCheck =
       docNameIncludes?: string;
       factPredicate?: string;
       onFail: "unmet" | "unknown";
+    }
+  | {
+      type: "handoffField";
+      field: "pickup_authorized" | "allergy_epinephrine";
+      onFail: "unmet" | "unknown";
     };
 
 export interface RequirementSpec {
@@ -219,6 +224,8 @@ export interface AskCitation {
   quoteVerified: boolean;
   pineconeScore: number;
   jev: { supported: number; answers_question: number };
+  /** Present for structured handoff answers (deterministic document-field extraction, no model score). */
+  extraction?: "structured";
 }
 
 export interface AskConflictOption {

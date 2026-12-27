@@ -1078,3 +1078,187 @@ describe("T27.1 conflict-aware Ask, card and D1.4", () => {
     expect(req.fixKind).toBe("resolve-conflict");
   });
 });
+
+
+describe("T27.2 role-filtered handoff — pickup adults, epinephrine locations, card and pending claims", () => {
+  function addHandoffFamily(db: Db) {
+    const pickup = insertDocument(db, {
+      householdId: 1,
+      boxFileId: "box_pickup",
+      name: "pickup-authorization.md",
+      category: "school",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_pickup",
+      extractedText:
+        "Riverbend Elementary — Authorized Pickup Form (2026–2027)\nStudent: Sam Alvarez, Grade 3\nDate signed: 2026-08-22\nAuthorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)\nOffice phone: (555) 010-8811",
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+    const allergy = insertDocument(db, {
+      householdId: 1,
+      boxFileId: "box_allergy_plan",
+      name: "allergy-action-plan.md",
+      category: "medical",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_allergy",
+      extractedText:
+        "# Sam's Allergy Action Plan (2025-03)\nCondition: severe peanut allergy.\nMedication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office.",
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+    const meds = insertDocument(db, {
+      householdId: 1,
+      boxFileId: "box_pickup_meds",
+      name: "medication-list.md",
+      category: "medical",
+      sensitivity: "family",
+      mime: "text/markdown",
+      sha256: "sha_pickup_meds",
+      extractedText: "Medication list — Dev Alvarez: levothyroxine 50 mcg every morning.",
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+    insertFact(db, {
+      householdId: 1,
+      subject: "Sam",
+      predicate: "allergy",
+      value: "severe peanut allergy",
+      category: "medical",
+      sensitivity: "household",
+      sourceKind: "document",
+      sourceDocumentId: allergy.id,
+      boxFileId: allergy.box_file_id,
+      quote: "Condition: severe peanut allergy.",
+      verifiedAt: "2026-11-18T00:00:00.000Z",
+    });
+    insertFact(db, {
+      householdId: 1,
+      subject: "Dev",
+      predicate: "medication",
+      value: "levothyroxine 50 mcg every morning",
+      category: "medical",
+      sensitivity: "family",
+      sourceKind: "document",
+      sourceDocumentId: meds.id,
+      boxFileId: meds.box_file_id,
+      quote: "levothyroxine 50 mcg every morning",
+      verifiedAt: "2026-11-18T00:00:00.000Z",
+    });
+    return { pickup, allergy, meds };
+  }
+
+  it("answers pickup questions from the signed list with exact source quote and handles helper-specific 'Can Jules collect?' without implying yes", async () => {
+    const { app, db, jev, pinecone } = setup();
+    addHandoffFamily(db);
+    const sitter = await demoJar(app, "sitter");
+    const jevBefore = jev.calls;
+    const pineBefore = pinecone.calls;
+    const res = await call(app, sitter, "POST", "/api/ask", { json: { text: "Which adults can pick up Sam at Riverbend Elementary?" } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.status).toBe("answered");
+    expect(body.answer).toContain("Maya Alvarez (mother)");
+    expect(body.answer).toContain("Dev Alvarez (father)");
+    expect(body.answer).toContain("Rosa Alvarez (grandmother)");
+    expect(body.citation).toMatchObject({ documentName: "pickup-authorization.md", quoteVerified: true, extraction: "structured" });
+    expect(body.citation.quote).toContain("Maya Alvarez");
+    expect(jev.calls).toBe(jevBefore); // deterministic handoff field, no model guess
+    expect(pinecone.calls).toBe(pineBefore);
+
+    const helper = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Jules collect Sam from school?" } })).json()) as any;
+    expect(helper.status).toBe("answered");
+    expect(helper.answer).toContain("Jules is not on the signed pickup list");
+    expect(helper.answer).not.toMatch(/Jules is authorized/i);
+    expect(helper.citation.documentName).toBe("pickup-authorization.md");
+    expect(JSON.stringify(helper)).not.toContain("Jules (sitter)");
+  });
+
+  it("answers epinephrine location questions with both locations and exact quote", async () => {
+    const { app, db } = setup();
+    addHandoffFamily(db);
+    const sitter = await demoJar(app, "sitter");
+    const res = await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the epinephrine auto-injector kept?" } });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.status).toBe("answered");
+    expect(body.answer).toContain("kitchen cabinet");
+    expect(body.answer).toContain("school health office");
+    expect(body.citation).toMatchObject({ documentName: "allergy-action-plan.md", quoteVerified: true, extraction: "structured" });
+    expect(body.citation.quote).toMatch(/Locations: kitchen cabinet and school health office/i);
+  });
+
+  it("puts the full signed pickup list and both epinephrine locations on the card, scoped by role", async () => {
+    const { app, db } = setup();
+    addHandoffFamily(db);
+    const owner = await demoJar(app, "owner");
+    const sitter = await demoJar(app, "sitter");
+    const ownerCard = (await (await call(app, owner, "GET", "/api/card")).json()) as any;
+    const pickupSec = ownerCard.sections.find((s: any) => s.key === "pickup");
+    expect(pickupSec).toBeTruthy();
+    expect(pickupSec.lines.join(" | ")).toContain("Maya Alvarez");
+    expect(pickupSec.lines.join(" | ")).toContain("Dev Alvarez");
+    expect(pickupSec.lines.join(" | ")).toContain("Rosa Alvarez");
+    expect(pickupSec.sources).toContain("pickup-authorization.md");
+    const medSec = ownerCard.sections.find((s: any) => s.key === "allergies");
+    expect(medSec.lines.join(" | ")).toContain("Sam: severe peanut allergy");
+    expect(medSec.lines.join(" | ")).toContain("Epinephrine auto-injectors: kitchen cabinet; school health office");
+    expect(medSec.lines.join(" | ")).toContain("Dev: levothyroxine");
+
+    const sitterCard = (await (await call(app, sitter, "GET", "/api/card")).json()) as any;
+    const sMed = sitterCard.sections.find((s: any) => s.key === "allergies");
+    expect(sMed.lines.join(" | ")).toContain("Sam: severe peanut allergy");
+    expect(sMed.lines.join(" | ")).toContain("kitchen cabinet");
+    expect(sMed.lines.join(" | ")).toContain("school health office");
+    expect(sMed.lines.join(" | ")).not.toContain("levothyroxine");
+    expect(sitterCard.sections.find((s: any) => s.key === "pickup").lines.join(" | ")).toContain("Rosa Alvarez");
+  });
+
+  it("keeps an owner-stated pickup claim pending: Ask refuses to imply permission until a signed form exists", async () => {
+    const { app, db } = setup();
+    const owner = await demoJar(app, "owner");
+    const sitter = await demoJar(app, "sitter");
+    // No signed pickup authorization on file yet — only an owner note recorded in the book.
+    const add = await call(app, owner, "POST", "/api/facts", {
+      json: {
+        subject: "Sam",
+        predicate: "pickup_authorized",
+        value: "Jules is authorized to collect Sam from school",
+        quote: "Jules is authorized to collect Sam from school",
+        category: "school",
+        sensitivity: "household",
+      },
+    });
+    expect(add.status, await add.clone().text()).toBe(201);
+    const before = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Jules collect Sam from school?" } })).json()) as any;
+    expect(before.status).toBe("refused");
+    expect(before.kind).toBe("unknown");
+    expect(before.answer).not.toMatch(/yes|authorized to collect/i);
+    expect(before.answer).toMatch(/won't guess/i);
+
+    // Uploading a signed authorization naming the sitter makes the helper answer explicit.
+    const form = new FormData();
+    form.set(
+      "file",
+      new File(
+        [
+          "Riverbend Elementary — Authorized Pickup Form\nDate signed: 2026-12-01\nAuthorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)\n- Jules (sitter)\n",
+        ],
+        "signed-pickup-authorization.md",
+        { type: "text/markdown" },
+      ),
+    );
+    form.set("category", "school");
+    form.set("sensitivity", "household");
+    const upload = await call(app, owner, "POST", "/api/documents", { form });
+    expect(upload.status, await upload.clone().text()).toBe(201);
+    const after = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Jules collect Sam from school?" } })).json()) as any;
+    expect(after.status).toBe("answered");
+    expect(after.answer).toContain("Jules is on the signed pickup list");
+    expect(after.citation.documentName).toBe("signed-pickup-authorization.md");
+  });
+});

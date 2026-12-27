@@ -3,6 +3,7 @@ import type { AppContext } from "../app";
 import { sessionRequired, type AppEnv } from "../auth/middleware";
 import { CAN_READ_SENSITIVITY, THRESHOLDS } from "../../../shared/src/constants";
 import { listDocuments, listFacts, listOpenConflicts, listPeople, parseConflictFactIds } from "../services/facts";
+import { buildHandoff } from "../services/handoff";
 import type { CardSection, CardView, Role } from "../../../shared/src/types";
 
 function excerpt(text: string | null, maxLines = 4, maxChars = 420): string[] {
@@ -22,19 +23,11 @@ function excerpt(text: string | null, maxLines = 4, maxChars = 420): string[] {
   return out;
 }
 
-function isFreshContact(iso: string | null, nowMs: number): boolean {
-  if (!iso) return false;
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return false;
-  const diff = (nowMs - t) / 86400000;
-  return diff >= -0.01 && diff <= THRESHOLDS.contactVerifiedDays;
-}
-
 /** Role-scoped ICE card data: only documents/facts visible to the caller's role are included. */
 export function buildCardView(ctx: AppContext, input: { role: Role; displayName: string; isDemo: boolean; householdId: number; householdName: string }): CardView {
   const now = new Date();
-  const nowMs = now.getTime();
   const allowed = CAN_READ_SENSITIVITY[input.role];
+  const handoff = buildHandoff(ctx.db, input.householdId, input.role, now);
   const docs = listDocuments(ctx.db, input.householdId).filter((d) => allowed.includes(d.sensitivity));
   const openConflicts = listOpenConflicts(ctx.db, input.householdId);
   const conflictedFactIds = new Set(openConflicts.flatMap((c) => parseConflictFactIds(c)));
@@ -42,77 +35,88 @@ export function buildCardView(ctx: AppContext, input: { role: Role; displayName:
     (f) => allowed.includes(f.sensitivity) && !conflictedFactIds.has(f.id),
   );
 
-  const contacts = facts
-    .filter((f) => f.predicate === "emergency_contact")
-    .map((f) => ({ name: f.subject, phone: f.value, verifiedAt: f.verified_at, fresh: isFreshContact(f.verified_at, nowMs) }))
-    .sort((a, b) => Number(b.fresh) - Number(a.fresh) || (b.verifiedAt ?? "").localeCompare(a.verifiedAt ?? ""));
+  const contacts = handoff.contacts;
   const reachUs = contacts.slice(0, 3).map((c, i) => `${i + 1}. ${c.name} — ${c.phone}${c.verifiedAt ? ` (${c.fresh ? "verified" : "last verified"} ${c.verifiedAt.slice(0, 10)})` : ""}`);
-
   const sections: CardSection[] = [];
 
-  const allergyLines = facts
-    .filter((f) => f.predicate === "allergy")
-    .map((f) => `${f.subject}: ${f.value}`);
-  if (allergyLines.length > 0) {
+  // Allergies, medications and epinephrine locations from the role-filtered handoff.
+  const allergyLines = handoff.allergies.map((a) => `${a.subject}: ${a.value}`);
+  const medLines = handoff.medications.map((m) => `${m.subject}: ${m.value}`);
+  const epiLines = handoff.epinephrine.locations.length > 0
+    ? [`Epinephrine auto-injectors: ${handoff.epinephrine.locations.map((l) => l.location).join("; ")}`]
+    : [];
+  if (allergyLines.length + medLines.length + epiLines.length > 0) {
+    const sources = [
+      ...new Set([
+        ...handoff.allergies.map((a) => a.documentName),
+        ...handoff.medications.map((m) => m.documentName),
+        ...(handoff.epinephrine.locations.length > 0 ? [handoff.epinephrine.documentName] : []),
+      ].filter((x): x is string => Boolean(x))),
+    ];
     sections.push({
       key: "allergies",
       title: "Allergies & medical",
-      lines: allergyLines,
-      sources: [...new Set(facts.filter((f) => f.predicate === "allergy").map((f) => docs.find((d) => d.id === f.source_document_id)?.name).filter((x): x is string => Boolean(x)))],
+      lines: [...allergyLines, ...medLines, ...epiLines],
+      sources,
     });
   }
 
-  // Family-visible medication facts only appear for owner/family (sitter never sees family-sensitivity facts).
-  const medLines = facts.filter((f) => f.predicate === "medication").map((f) => `${f.subject}: ${f.value}`);
-  if (medLines.length > 0) {
-    const sec = sections.find((s) => s.key === "allergies");
-    if (sec) {
-      sec.lines.push(...medLines);
-      sec.sources = [...new Set([...sec.sources, ...facts.filter((f) => f.predicate === "medication").map((f) => docs.find((d) => d.id === f.source_document_id)?.name).filter((x): x is string => Boolean(x))])];
-    } else {
-      sections.push({ key: "allergies", title: "Allergies & medical", lines: medLines, sources: [] });
+  // Signed school pickup authorization: never truncate before the authorized adults list.
+  if (handoff.pickup.documentName && handoff.pickup.quote) {
+    const pickupLines = [`Signed authorization on file (${handoff.pickup.documentName})`];
+    const quoteLines = handoff.pickup.quote
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^[-*•]\s*/, "").trim())
+      .filter(Boolean);
+    pickupLines.push(...quoteLines);
+    if (handoff.pickup.pendingOwnerStatements.length > 0) {
+      pickupLines.push(
+        ...handoff.pickup.pendingOwnerStatements.map((s) => `Owner note (not a signed authorization): ${s}`),
+      );
     }
+    sections.push({
+      key: "pickup",
+      title: "School pickup",
+      lines: pickupLines,
+      sources: [handoff.pickup.documentName],
+    });
   }
 
-  const pickupDoc = docs.find((d) => d.name.toLowerCase().includes("pickup-authorization"));
-  if (pickupDoc) {
-    sections.push({ key: "pickup", title: "School pickup", lines: excerpt(pickupDoc.extracted_text, 4), sources: [pickupDoc.name] });
-  }
-
-  const vetDoc = docs.find((d) => d.name.toLowerCase().includes("vet-record-milo"));
-  const petFactLines = facts.filter((f) => f.subject.toLowerCase().includes("milo")).map((f) => `${f.subject}: ${f.predicate.replace(/_/g, " ")} — ${f.value}`);
-  if (vetDoc || petFactLines.length > 0) {
-    const lines = [...excerpt(vetDoc?.extracted_text ?? null, 4), ...petFactLines];
+  const vetDoc = docs.find((d) => /vet-record-milo|vet record|animal hospital/i.test(`${d.name} ${d.extracted_text ?? ""}`));
+  const petFacts = facts.filter((f) => /milo/i.test(f.subject) && /^(diet|vet|pet_care)$/.test(f.predicate));
+  if (vetDoc || petFacts.length > 0) {
+    const lines = [...excerpt(vetDoc?.extracted_text ?? null, 8, 900), ...petFacts.map((f) => `${f.subject}: ${f.predicate.replace(/_/g, " ")} — ${f.value}`)];
     sections.push({ key: "pets", title: "Milo (dog)", lines: [...new Set(lines)], sources: vetDoc ? [vetDoc.name] : [] });
   }
 
-  const insuranceDocs = docs.filter((d) => d.category === "insurance");
-  if (insuranceDocs.length > 0) {
+  if (handoff.insuranceDocs.length > 0) {
     sections.push({
       key: "insurance",
       title: "Insurance",
-      lines: insuranceDocs.flatMap((d) => excerpt(d.extracted_text, 3)).slice(0, 6),
-      sources: insuranceDocs.map((d) => d.name),
+      lines: handoff.insuranceDocs.flatMap((d) => excerpt(d.text, 3, 300)).slice(0, 8),
+      sources: handoff.insuranceDocs.map((d) => d.name),
     });
   }
 
-  const homeFacts = facts.filter((f) => ["water_shutoff"].includes(f.predicate)).map((f) => `${f.predicate.replace(/_/g, " ")}: ${f.value}`);
-  if (homeFacts.length > 0) {
+  if (handoff.waterShutoff.length > 0) {
     sections.push({
       key: "home",
       title: "Home basics",
-      lines: homeFacts,
-      sources: [...new Set(facts.filter((f) => f.predicate === "water_shutoff").map((f) => docs.find((d) => d.id === f.source_document_id)?.name).filter((x): x is string => Boolean(x)))],
+      lines: handoff.waterShutoff.map((w) => `water shutoff: ${w.value}`),
+      sources: [...new Set(handoff.waterShutoff.map((w) => w.documentName).filter((x): x is string => Boolean(x)))],
     });
   }
 
-  // Sitter/family never get owner-only facts or documents; the scope note states it plainly.
-  const scopeNote =
+  const baseScope =
     input.role === "owner"
       ? "Owner view — every visible section is included, including owner-only facts where relevant."
       : input.role === "family"
         ? "Family view — owner-only documents and facts stay private and are not shown on this card."
         : "Sitter view — owner-only and family-only documents stay private. This card shows household-visible information only.";
+  const scopeNote =
+    handoff.omittedConflicts > 0
+      ? `${baseScope} ${handoff.omittedConflicts} conflicting record set${handoff.omittedConflicts === 1 ? "" : "s"} hidden until Maya resolves ${handoff.omittedConflicts === 1 ? "it" : "them"} in the book.`
+      : baseScope;
 
   return {
     householdName: input.householdName,
@@ -125,7 +129,8 @@ export function buildCardView(ctx: AppContext, input: { role: Role; displayName:
     reachUs,
     sections,
     askUrl: `${ctx.config.appUrl}/ask`,
-    footer: "Generated by Assembly Point from sources in Box — verify with the household. Not medical, legal or emergency advice; for an emergency call 911.",
+    footer:
+      "Generated by Assembly Point from sources in Box — verify with the household. Not medical, legal or emergency advice; for an emergency call 911.",
   };
 }
 
@@ -145,7 +150,7 @@ export function registerCardRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
   });
 }
 
-// people list kept available for future card sections (e.g., verified people row); avoids unused import.
+// kept for potential future cards sections
 export function cardPeopleCount(ctx: AppContext, householdId: number): number {
   return listPeople(ctx.db, householdId).filter((p) => p.active === 1).length;
 }

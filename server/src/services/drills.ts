@@ -28,6 +28,7 @@ import { EvidenceRetriever, SearchContext, buildJevEvidenceState, searchVisibleE
 import type { JevQuestionInput } from "./jev";
 import type { PineconeMatch } from "./pinecone";
 import { logAudit } from "./audit";
+import { buildHandoffFromParts } from "./handoff";
 
 export interface DecisionModel {
   ask(state: string, questions: Record<string, JevQuestionInput>): Promise<{ model?: string; answers: Record<string, number>; ms?: number }>;
@@ -138,6 +139,10 @@ function failMessage(check: DeterministicCheck): string {
       return `Fewer than ${check.minCount} contacts have been verified within ${check.days} days.`;
     case "knowledgeContainsAll":
       return check.onFail === "unknown" ? "Not documented in the book yet." : "A required detail is missing from the book.";
+    case "handoffField":
+      return check.field === "pickup_authorized"
+        ? "The signed pickup authorization does not name the sitter on duty."
+        : "The sitter handoff is missing allergy or epinephrine location details.";
   }
 }
 
@@ -227,6 +232,34 @@ export function evaluateDeterministicCheck(check: DeterministicCheck, ctx: Check
       const ok = containsAllKeywords(text, check.keywords);
       return ok ? { outcome: "pass", hit: `knowledgeContainsAll:${check.keywords.join("+")}:pass` } : fail(check.onFail);
     }
+    case "handoffField": {
+      // Reachability is tested through the same role-filtered handoff a sitter receives.
+      const handoff = buildHandoffFromParts(
+        { docs: ctx.docs, facts: ctx.facts, people: ctx.people, conflicts: ctx.conflicts },
+        "sitter",
+        ctx.now,
+      );
+      if (check.field === "pickup_authorized") {
+        const ok = handoff.reachability.helperPickupAuthorized;
+        return ok
+          ? { outcome: "pass", hit: "handoffField:pickup_authorized:pass" }
+          : {
+              ...fail(check.onFail),
+              failure: handoff.helperName
+                ? `The signed pickup authorization does not name ${handoff.helperName[0].toUpperCase() + handoff.helperName.slice(1)}. An owner note alone is not authorization.`
+                : "No signed pickup authorization naming the sitter was found.",
+            };
+      }
+      const ok = handoff.reachability.allergyInfo && handoff.reachability.epinephrineLocations;
+      return ok
+        ? { outcome: "pass", hit: "handoffField:allergy_epinephrine:pass" }
+        : {
+            ...fail(check.onFail),
+            failure: !handoff.reachability.allergyInfo
+              ? "The sitter handoff has no allergy information."
+              : "The sitter handoff has no epinephrine storage locations.",
+          };
+    }
   }
 }
 
@@ -277,9 +310,33 @@ export async function evaluateRequirement(
     };
   }
 
+  // Handoff pickup requirements cite the signed authorization document itself (not an older unsigned list).
+  let handoffMatch: PineconeMatch | null = null;
+  if (requirement.checks.some((c) => c.type === "handoffField" && c.field === "pickup_authorized")) {
+    const handoff = buildHandoffFromParts(ctx, "sitter", ctx.now);
+    const doc = handoff.pickup.documentId ? ctx.docs.find((d) => d.id === handoff.pickup.documentId) : undefined;
+    if (doc && (doc.extracted_text ?? "").trim()) {
+      handoffMatch = {
+        id: `handoff-doc-${doc.id}`,
+        score: 0.99,
+        text: (doc.extracted_text ?? "").trim(),
+        metadata: {
+          household_id: doc.household_id,
+          generation: searchCtx.generation,
+          sensitivity: doc.sensitivity,
+          doc_id: String(doc.id),
+          doc_name: doc.name,
+          category: doc.category,
+          kind: "doc",
+        },
+      };
+    }
+  }
   let matches: PineconeMatch[];
   try {
-    matches = await searchVisibleEvidence(deps.retriever ?? null, [deps.namespaces.docs], requirement.retrievalQuery, searchCtx, 5);
+    matches = handoffMatch
+      ? [handoffMatch]
+      : await searchVisibleEvidence(deps.retriever ?? null, [deps.namespaces.docs], requirement.retrievalQuery, searchCtx, 5);
   } catch {
     return {
       requirement,

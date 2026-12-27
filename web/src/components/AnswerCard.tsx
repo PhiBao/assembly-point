@@ -84,12 +84,21 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
             <details className="why">
               <summary>Why?</summary>
               <dl className="why-grid">
-                <dt>Jev supported</dt>
-                <dd>{cite.jev.supported.toFixed(2)}</dd>
-                <dt>Jev answers question</dt>
-                <dd>{cite.jev.answers_question.toFixed(2)}</dd>
-                <dt>Pinecone score</dt>
-                <dd>{cite.pineconeScore.toFixed(2)}</dd>
+                {cite.extraction === "structured" ? (
+                  <>
+                    <dt>Source</dt>
+                    <dd>Structured field from the Box document (exact quote)</dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>Jev supported</dt>
+                    <dd>{cite.jev.supported.toFixed(2)}</dd>
+                    <dt>Jev answers question</dt>
+                    <dd>{cite.jev.answers_question.toFixed(2)}</dd>
+                    <dt>Pinecone score</dt>
+                    <dd>{cite.pineconeScore.toFixed(2)}</dd>
+                  </>
+                )}
                 <dt>Quote</dt>
                 <dd className="mono">{cite.quote}</dd>
               </dl>

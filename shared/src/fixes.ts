@@ -10,12 +10,6 @@ export interface AnswerFixMeta {
 }
 
 export const ANSWER_FIXES: Record<string, AnswerFixMeta> = {
-  "D1.1": {
-    subject: "Sam",
-    predicate: "pickup_authorized",
-    category: "school",
-    prompt: "Who can collect Sam from school? Say their name, e.g. “Jules is authorized to collect Sam from school.”",
-  },
   "D2.1": {
     subject: "House",
     predicate: "go_bag",

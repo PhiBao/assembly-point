@@ -442,7 +442,7 @@ describe("T15 fix flows flip only the expected checks (route level, with diffs)"
     expect(d5AfterVerify.changes).toEqual([{ requirementKey: "D5.3", title: expect.any(String), from: "unmet", to: "met" }]);
     expect(d5AfterVerify.summary).toEqual({ met: 3, unmet: 1, unknown: 1, total: 5 });
 
-    // Fix 4 — text answer for D1.1 (stored as a Box-backed fact record).
+    // Fix 4a — an owner-stated pickup claim is recorded as pending and does NOT flip D1.1.
     const pickup = await call(app, owner, "POST", "/api/facts", {
       json: {
         subject: "Sam",
@@ -457,12 +457,35 @@ describe("T15 fix flows flip only the expected checks (route level, with diffs)"
     const pickupBody = (await pickup.json()) as any;
     expect(pickupBody.fact.sourceKind).toBe("text");
     expect(pickupBody.fact.documentName).toMatch(/^record-fact-pickup-authorized-/);
+    const d1AfterNote = await runDrillRoute(app, owner, "hospital-overnight");
+    expect(d1AfterNote.changes).toEqual([]);
+    const d11Pending = d1AfterNote.verdicts.find((v: any) => v.requirementKey === "D1.1");
+    expect(d11Pending.status).toBe("unmet");
+    expect(d11Pending.rationale).toMatch(/owner note alone is not authorization/i);
+
+    // Fix 4b — uploading the school's signed pickup authorization naming the sitter flips only D1.1.
+    openrouter.responder = () => ({ facts: [] });
+    const signedForm = new FormData();
+    signedForm.set(
+      "file",
+      new File(
+        [
+          "Riverbend Elementary — Authorized Pickup Form\nDate signed: 2026-12-01\nAuthorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)\n- Jules (sitter)\n",
+        ],
+        "signed-pickup-authorization.md",
+        { type: "text/markdown" },
+      ),
+    );
+    signedForm.set("category", "school");
+    signedForm.set("sensitivity", "household");
+    const uploadPickup = await call(app, owner, "POST", "/api/documents", { form: signedForm });
+    expect(uploadPickup.status, await uploadPickup.clone().text()).toBe(201);
     const d1AfterPickup = await runDrillRoute(app, owner, "hospital-overnight");
     expect(d1AfterPickup.changes).toEqual([{ requirementKey: "D1.1", title: expect.any(String), from: "unmet", to: "met" }]);
     expect(d1AfterPickup.summary).toEqual({ met: 5, unmet: 0, unknown: 0, total: 5 });
     const d11 = d1AfterPickup.verdicts.find((v: any) => v.requirementKey === "D1.1");
-    expect(d11.evidence.documentName).toBe(pickupBody.fact.documentName);
-    expect(d11.evidence.quote).toContain("Jules is authorized to collect Sam from school");
+    expect(d11.evidence.documentName).toBe("signed-pickup-authorization.md");
+    expect(d11.evidence.quote).toMatch(/Authorized adults|Maya Alvarez|Jules/i);
 
     // Fix 5 — text answer for D2.1 (go-bag).
     const gobag = await call(app, owner, "POST", "/api/facts", {

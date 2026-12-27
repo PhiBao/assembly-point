@@ -360,15 +360,15 @@ describe("golden household drill engine", () => {
       "D5.3": ["unmet", "met"],
     });
 
-    // Fix 4 (extra) — adding the pickup authorization fact flips only D1.1
-    const pickupDoc = insertDocument(db, {
+    // Fix 4a (extra) — an owner-stated pickup claim is pending and does NOT flip D1.1
+    const pickupNote = insertDocument(db, {
       householdId: HOUSEHOLD_ID,
-      boxFileId: "box-record-pickup-jules",
-      name: "record-pickup-jules.txt",
+      boxFileId: "box-record-pickup-note",
+      name: "record-pickup-note.txt",
       category: "records",
       sensitivity: "household",
       mime: "text/plain",
-      extractedText: "Pickup authorization: Jules is authorized to collect Sam from Riverbend Elementary School.",
+      extractedText: "Fact added by Maya via voice: Sam pickup_authorized — Jules is authorized to collect Sam from school.",
       source: "record",
     });
     insertFact(db, {
@@ -379,10 +379,26 @@ describe("golden household drill engine", () => {
       category: "school",
       sensitivity: "household",
       sourceKind: "voice",
-      sourceDocumentId: pickupDoc.id,
-      boxFileId: pickupDoc.box_file_id,
-      quote: "Jules is authorized to collect Sam from Riverbend Elementary School.",
+      sourceDocumentId: pickupNote.id,
+      boxFileId: pickupNote.box_file_id,
+      quote: "Jules is authorized to collect Sam from school",
       verifiedAt: NOW.toISOString(),
+    });
+    const s4a = await runAll(d);
+    expect(diffStatuses(s3, s4a)).toEqual({});
+    expect(s4a.get("D1.1")).toBe("unmet");
+
+    // Fix 4b — a signed school pickup authorization naming the sitter flips only D1.1
+    insertDocument(db, {
+      householdId: HOUSEHOLD_ID,
+      boxFileId: "box-signed-pickup",
+      name: "signed-pickup-authorization.md",
+      category: "school",
+      sensitivity: "household",
+      mime: "text/markdown",
+      extractedText:
+        "Riverbend Elementary — Authorized Pickup Form\nDate signed: 2026-12-01\nAuthorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)\n- Jules (sitter)",
+      source: "upload",
     });
     const s4 = await runAll(d);
     expect(diffStatuses(s3, s4)).toEqual({ "D1.1": ["unmet", "met"] });

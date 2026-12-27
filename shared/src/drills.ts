@@ -12,22 +12,14 @@ export const DRILLS: DrillSpec[] = [
     requirements: [
       R({
         key: "D1.1",
-        title: "The sitter on duty (Jules) is authorized to collect Sam from school.",
+        title: "The sitter on duty is authorized to collect Sam from school.",
         jevSatisfies:
-          "Does the evidence name Jules as authorized to collect Sam from school?",
-        jevContradiction: "Does the evidence show that Jules is not authorized to collect Sam from school?",
-        retrievalQuery: "Jules authorized to collect Sam from school pickup authorization",
-        checks: [
-          {
-            type: "knowledgeContainsAll",
-            keywords: ["jules"],
-            docNameIncludes: "pickup-authorization",
-            factPredicate: "pickup_authorized",
-            onFail: "unmet",
-          },
-        ],
-        fixKind: "answer-voice",
-        fixHint: "Say who can pick Sam up: “Jules is authorized to collect Sam from school.”",
+          "Does the signed pickup authorization name the sitter on duty as authorized to collect Sam from school?",
+        jevContradiction: "Does the signed pickup authorization show that the sitter on duty is not authorized to collect Sam from school?",
+        retrievalQuery: "signed pickup authorization sitter authorized to collect Sam from school",
+        checks: [{ type: "handoffField", field: "pickup_authorized", onFail: "unmet" }],
+        fixKind: "upload-document",
+        fixHint: "Upload the school's signed pickup authorization naming the sitter. An owner note alone is not authorization.",
         source: "ready.gov · Make A Plan (household needs: school-age children)",
       }),
       R({
@@ -76,21 +68,14 @@ export const DRILLS: DrillSpec[] = [
       }),
       R({
         key: "D1.5",
-        title: "Sam's allergy and epinephrine information is available to whoever is caring for him.",
+        title: "Sam's allergy and epinephrine location information is available to whoever is caring for him.",
         jevSatisfies:
-          "Does the evidence state Sam's peanut allergy and where his epinephrine auto-injectors are kept?",
-        jevContradiction: "Does the evidence show Sam's allergy information or epinephrine location is missing or contradicted?",
-        retrievalQuery: "Sam peanut allergy epinephrine auto-injector locations",
-        checks: [
-          {
-            type: "docContains",
-            nameIncludes: "allergy-action-plan",
-            contains: ["peanut", "epinephrine"],
-            onFail: "unmet",
-          },
-        ],
+          "Does the evidence state the child's allergy and where the epinephrine auto-injectors are kept?",
+        jevContradiction: "Does the evidence show the child's allergy information or epinephrine location is missing or contradicted?",
+        retrievalQuery: "child allergy epinephrine auto-injector locations where kept",
+        checks: [{ type: "handoffField", field: "allergy_epinephrine", onFail: "unmet" }],
         fixKind: "upload-document",
-        fixHint: "Add Sam's allergy action plan.",
+        fixHint: "Add the allergy action plan with the allergy and every epinephrine location.",
         source: "ready.gov · Make A Plan (household needs: medical needs)",
       }),
     ],
