@@ -234,6 +234,48 @@ export interface PersonView {
   email?: string | null;
 }
 
+export type VaultCategory = "insurance" | "medical" | "school" | "pets" | "identity" | "contacts" | "utilities" | "home" | "other";
+
+export interface DocumentView {
+  id: number;
+  name: string;
+  category: VaultCategory;
+  sensitivity: Sensitivity;
+  mime: string;
+  status: "parsed" | "needs_facts";
+  source: "fixture" | "upload" | "record";
+  uploadedBy: string | null;
+  boxFileId: string | null;
+  sha256: string | null;
+  hasText: boolean;
+  factCount: number;
+  expiresOn: string | null;
+  expiryState: "none" | "ok" | "soon" | "expired";
+  canReprocess: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentsView {
+  documents: DocumentView[];
+  categories: string[];
+  limits: { maxBytes: number; textExtensions: string[]; unparsedExtensions: string[] };
+}
+
+export interface UploadExtraction {
+  status: "extracted" | "no_facts" | "failed" | "not_text";
+  modelUsed?: string;
+  ms?: number;
+  accepted: number;
+  rejected: number;
+  warning?: string;
+}
+
+export interface UploadResult {
+  document: DocumentView;
+  extraction: UploadExtraction;
+}
+
 export interface PeopleView {
   people: PersonView[];
   roleMatrix: Array<{ role: Role; label: string; can: string[] }>;

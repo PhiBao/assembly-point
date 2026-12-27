@@ -139,9 +139,14 @@ export function Cabinet() {
             </span>
           )}
           {canSeePeople && (
-            <Link className="nav-link" to="/people">
-              People
-            </Link>
+            <>
+              <Link className="nav-link" to="/vault">
+                Vault
+              </Link>
+              <Link className="nav-link" to="/people">
+                People
+              </Link>
+            </>
           )}
           <button className="mini-btn" onClick={() => void signOut()}>
             Sign out

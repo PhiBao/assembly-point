@@ -21,6 +21,7 @@ import { registerDemoRoutes } from "./routes/demo";
 import { registerPeopleRoutes } from "./routes/people";
 import { registerDrillRoutes } from "./routes/drills";
 import { registerFixRoutes } from "./routes/fixes";
+import { registerDocumentRoutes } from "./routes/documents";
 
 export interface AppContext {
   config: AppConfig;
@@ -105,6 +106,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   registerAuthRoutes(app, ctx);
   registerDemoRoutes(app, ctx);
   registerPeopleRoutes(app, ctx);
+  registerDocumentRoutes(app, ctx);
   registerDrillRoutes(app, ctx);
   registerFixRoutes(app, ctx);
 

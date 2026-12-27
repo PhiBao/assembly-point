@@ -348,3 +348,23 @@ p {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+
+/* T13 vault */
+.vault-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+@media (min-width: 960px) {
+  .vault-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vault-doc .row {
+  align-items: flex-start;
+}
+.stamp-visibility {
+  color: var(--blue);
+  background: var(--paper-deep);
+  border-color: var(--blue);
+}

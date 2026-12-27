@@ -1,4 +1,4 @@
-import type { DrillCatalogEntry, DrillRunView, HouseholdView, MeView, PeopleView, Role } from "@shared/types";
+import type { DocumentsView, DrillCatalogEntry, DrillRunView, HouseholdView, MeView, PeopleView, Role, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -91,6 +91,10 @@ export const api = {
     ),
   demoExit: () => request<{ ok: true }>("/api/demo/exit", { method: "POST" }),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  documents: () => request<DocumentsView>("/api/documents"),
+  uploadDocument: (form: FormData) => request<UploadResult>("/api/documents", { method: "POST", body: form }),
+  reprocessDocument: (id: number) => request<UploadResult & { ok: true }>(`/api/documents/${id}/reprocess`, { method: "POST" }),
+  documentDownloadUrl: (id: number) => `/api/documents/${id}/download`,
   people: () => request<PeopleView>("/api/people"),
   invite: (email: string, role: Role) =>
     request<{ ok: true; invitation: { id: string; email: string; role: Role; state: string; expiresAt: string | null } }>(
