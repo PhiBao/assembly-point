@@ -2029,3 +2029,21 @@ details > summary {
     padding: 3px 8px;
   }
 }
+
+/* T24: touch targets ≥ 44px for top-bar controls, form inputs and native select fallbacks */
+.field input,
+.field select,
+.field textarea,
+.field-inline select {
+  min-height: 44px;
+}
+.topbar .btn {
+  min-height: 44px;
+}
+.demo-switch .mini-btn,
+.topbar .mini-btn {
+  min-height: 44px;
+}
+.topbar .quiet-link {
+  padding: 12px 0;
+}
