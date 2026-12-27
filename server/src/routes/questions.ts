@@ -3,7 +3,7 @@ import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { ownerRequired, type AppEnv } from "../auth/middleware";
 import { detectConflicts, getHousehold, insertFact, listPeople } from "../services/facts";
-import { createEvidenceRecord, upsertFactChunk } from "../services/records";
+import { createEvidenceRecord, evidenceRecordView, upsertFactChunk } from "../services/records";
 import { logAudit } from "../services/audit";
 import { nowIso } from "../db";
 import type { QuestionView } from "../../../shared/src/types";
@@ -94,10 +94,11 @@ export function registerQuestionRoutes(app: Hono<AppEnv>, ctx: AppContext): void
       expiresOn: null,
     });
     detectConflicts(ctx.db, household.id);
+    let indexed = true;
     try {
       await upsertFactChunk(ctx, household, fact);
     } catch {
-      /* the Box-backed record is indexed; fact chunk retry can happen on later edits */
+      indexed = false;
     }
     ctx.db.run(
       "UPDATE questions SET status = 'answered', answer_text = ?, answer_fact_id = ?, answered_at = ? WHERE household_id = ? AND id = ?",
@@ -130,7 +131,8 @@ export function registerQuestionRoutes(app: Hono<AppEnv>, ctx: AppContext): void
         documentName: record.name,
         boxFileId: record.box_file_id,
       },
-      record: { documentId: record.id, name: record.name, boxFileId: record.box_file_id },
+      record: evidenceRecordView(record),
+      indexed,
     });
   });
 }

@@ -302,13 +302,13 @@ export function detectConflicts(db: Db, householdId: number): ConflictRow[] {
   return listOpenConflicts(db, householdId);
 }
 
-export function resolveConflict(
+/** Validate a conflict resolution without mutating state (used before filing the Box record). */
+export function validateConflictResolution(
   db: Db,
   householdId: number,
   conflictId: number,
   winningFactId: number,
-  actor: string,
-): { conflict: ConflictRow; winningFact: FactRow; supersededIds: number[] } {
+): { conflict: ConflictRow; winningFact: FactRow } {
   const conflict = db.get<ConflictRow>("SELECT * FROM conflicts WHERE household_id = ? AND id = ?", householdId, conflictId);
   if (!conflict) throw new FactNotFoundError("conflict not found");
   if (conflict.status !== "open") throw new ConflictStateError("conflict is already resolved");
@@ -317,6 +317,17 @@ export function resolveConflict(
   if (normalizeSubjectKey(winning.subject) !== conflict.subject_key || winning.predicate !== conflict.predicate) {
     throw new ConflictStateError("winning fact does not belong to this conflict");
   }
+  return { conflict, winningFact: winning };
+}
+
+export function resolveConflict(
+  db: Db,
+  householdId: number,
+  conflictId: number,
+  winningFactId: number,
+  actor: string,
+): { conflict: ConflictRow; winningFact: FactRow; supersededIds: number[] } {
+  const { conflict, winningFact: winning } = validateConflictResolution(db, householdId, conflictId, winningFactId);
   const now = nowIso();
   const supersededIds: number[] = [];
   db.transaction(() => {

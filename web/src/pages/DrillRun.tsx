@@ -109,10 +109,17 @@ export function DrillRun() {
     setReportNote(null);
     setNotice(`${label} — saved. Re-running the drill…`);
     try {
-      await fn();
+      const saved = await fn();
       const fresh = await api.runDrill(key);
       setRun(fresh);
-      setNotice(`${label}. ${diffSentence(fresh)}`);
+      const rec = (saved as { record?: { searchable?: boolean; indexingNote?: string } } | null)?.record;
+      const indexNote =
+        rec && rec.searchable === false
+          ? ` ${rec.indexingNote ?? "Record filed in Box; search index pending — retry or reprocess."}`
+          : (saved as { indexed?: boolean } | null)?.indexed === false
+            ? " Search index update is pending — retry shortly."
+            : "";
+      setNotice(`${label}. ${diffSentence(fresh)}${indexNote}`);
       setOpenAnswer(null);
       await refreshFacts();
     } catch (e) {

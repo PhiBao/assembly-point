@@ -564,3 +564,42 @@ describe("T14 verifying and renewing facts and documents", () => {
     expect((await call(app, owner, "POST", "/api/facts/4/verify")).status).toBe(200);
   });
 });
+
+describe("T27.6 transactional conflict resolution", () => {
+  it("Box failure during conflict resolve returns 502 with conflict/facts unchanged; retry resolves once with a searchable record", async () => {
+    const { app, db, box } = setup();
+    const owner = await demoJar(app, "owner");
+    const conflict = listOpenConflicts(db, 1).find((c) => c.predicate === "pediatrician_phone")!;
+    const activeBefore = db.all<any>("SELECT id, status FROM facts WHERE household_id = 1 AND predicate = 'pediatrician_phone' ORDER BY id");
+    const docsBefore = listDocuments(db, 1).length;
+    const auditBefore = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'fact.resolve_conflict'")!.n;
+
+    box.failUpload = true;
+    const failed = await call(app, owner, "POST", "/api/facts/1/resolve-conflict", { conflictId: conflict.id });
+    expect(failed.status, await failed.clone().text()).toBe(502);
+    expect(((await failed.json()) as any).error.code).toBe("box_unavailable");
+    // Nothing changed: conflict still open, all facts still active, no record doc/audit.
+    expect(db.get<any>("SELECT status, resolved_fact_id FROM conflicts WHERE id = ?", conflict.id)).toMatchObject({ status: "open", resolved_fact_id: null });
+    expect(db.all<any>("SELECT id, status FROM facts WHERE household_id = 1 AND predicate = 'pediatrician_phone' ORDER BY id")).toEqual(activeBefore);
+    expect(listDocuments(db, 1)).toHaveLength(docsBefore);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'fact.resolve_conflict'")!.n).toBe(auditBefore);
+
+    // Retry succeeds once, creating one logical Box record and surfacing search/index status.
+    box.failUpload = false;
+    const ok = await call(app, owner, "POST", "/api/facts/1/resolve-conflict", { conflictId: conflict.id });
+    expect(ok.status, await ok.clone().text()).toBe(200);
+    const body = (await ok.json()) as any;
+    expect(body.conflict).toMatchObject({ status: "resolved", resolvedFactId: 1 });
+    expect(body.record).toMatchObject({ searchable: true, indexed: true, reused: false });
+    expect(body.indexed).toBe(true);
+    expect(listDocuments(db, 1)).toHaveLength(docsBefore + 1);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM documents WHERE household_id = 1 AND source = 'record' AND name LIKE 'record-conflict-pediatrician_phone-%'")!.n).toBe(1);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'fact.resolve_conflict'")!.n).toBe(auditBefore + 1);
+
+    // Double-submit/retry is rejected without a second record; deterministic D1.4 is resolved.
+    const again = await call(app, owner, "POST", "/api/facts/1/resolve-conflict", { conflictId: conflict.id });
+    expect(again.status).toBe(409);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM documents WHERE household_id = 1 AND source = 'record' AND name LIKE 'record-conflict-pediatrician_phone-%'")!.n).toBe(1);
+    expect(deterministicOutcomes(db)["D1.4"]).toBe("pass");
+  });
+});

@@ -98,3 +98,69 @@ describe("T11 record creation waits for Pinecone freshness", () => {
     expect(meta).toMatchObject({ docId: doc.id, category: "records", sensitivity: "household", searchable: true });
   }, 15000);
 });
+
+describe("T27.6 retry idempotency and surfaced indexing status", () => {
+  it("reuses an identical record on retry after an index failure and reports searchable/indexed/reused", async () => {
+    const db = openDb(":memory:");
+    db.run("INSERT INTO households (name, is_demo, generation, created_at) VALUES (?, 1, ?, ?)", "Test House", "gen1", "2026-12-27T00:00:00.000Z");
+    const household = db.get<HouseholdRow>("SELECT * FROM households WHERE id = 1")!;
+    setSetting(db, "box.records_id", "records-folder");
+    const uploads: string[] = [];
+    const box = {
+      uploadFile: async (_parentId: string, name: string, _bytes: Uint8Array) => {
+        uploads.push(name);
+        return { id: `box-record-${uploads.length}`, name };
+      },
+    } as unknown as BoxService;
+    let failUpserts = true;
+    let upserted: any[] = [];
+    const pinecone = {
+      upsertDocuments: async (_ns: string, records: any[]) => {
+        if (failUpserts) throw new Error("pinecone unavailable");
+        upserted = records;
+        return { upserted: records.length };
+      },
+      searchDocuments: async (_ns: string, _q: string, opts: any) => {
+        const match = {
+          id: upserted[0]?.id,
+          score: 0.99,
+          text: upserted[0]?.text,
+          metadata: { ...(upserted[0]?.metadata ?? {}) },
+        };
+        return opts?.postFilter ? [match].filter(opts.postFilter) : [match];
+      },
+    } as unknown as PineconeService;
+    const deps = { db, config: CONFIG, box, pinecone };
+    const input = {
+      namePrefix: "conflict-pediatrician_phone",
+      text: "Current record — Sam's pediatrician phone: (555) 010-2233. Owner resolved.",
+      sensitivity: "household" as const,
+      category: "records",
+      actor: "Maya",
+    };
+
+    // First attempt: Box record is filed, but the index is down → response/audit surface retry status.
+    const first = await createEvidenceRecord(deps, household, input);
+    expect(first.reused).toBe(false);
+    expect(first.indexed).toBe(false);
+    expect(first.searchable).toBe(false);
+    expect(first.indexingNote).toMatch(/pending|reprocess/i);
+    expect(uploads).toHaveLength(1);
+    const audit1 = JSON.parse(db.get<{ meta_json: string }>("SELECT meta_json FROM audit_events WHERE action = 'record.create' ORDER BY id DESC LIMIT 1")!.meta_json);
+    expect(audit1).toMatchObject({ docId: first.id, searchable: false, indexed: false, reused: false });
+
+    // Retry with index back: identical text+prefix reuses the same Box/DB record (no duplicate upload).
+    failUpserts = false;
+    const retry = await createEvidenceRecord(deps, household, input);
+    expect(retry.id).toBe(first.id);
+    expect(retry.reused).toBe(true);
+    expect(retry.indexed).toBe(true);
+    expect(retry.searchable).toBe(true);
+    expect(retry.indexingNote).toBeUndefined();
+    expect(uploads).toHaveLength(1);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM documents WHERE household_id = 1 AND source = 'record'")!.n).toBe(1);
+    expect(upserted[0].id).toBe(`doc-${first.id}-00`);
+    const audit2 = JSON.parse(db.get<{ meta_json: string }>("SELECT meta_json FROM audit_events WHERE action = 'record.reuse' ORDER BY id DESC LIMIT 1")!.meta_json);
+    expect(audit2).toMatchObject({ docId: first.id, searchable: true, indexed: true, reused: true });
+  });
+});

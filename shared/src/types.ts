@@ -158,6 +158,16 @@ export interface FixtureManifest {
 }
 
 // ---------- API/domain shapes (concrete DB schema lives in server/src/schema.sql) ----------
+export interface RecordView {
+  documentId: number;
+  name: string;
+  boxFileId: string | null;
+  searchable?: boolean;
+  indexed?: boolean;
+  reused?: boolean;
+  indexingNote?: string;
+}
+
 export interface VerdictCitation {
   documentId?: string | number;
   documentName?: string;

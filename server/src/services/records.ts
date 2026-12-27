@@ -89,37 +89,69 @@ async function waitForSearchable(
   return false;
 }
 
+export interface EvidenceRecordDoc extends DocumentRow {
+  /** True only when the record's first chunk was observed searchable in Pinecone (docs namespace). */
+  searchable: boolean;
+  /** True when the Pinecone upsert call succeeded (searchable can still be false if polling timed out). */
+  indexed: boolean;
+  /** True when an identical record already existed (retry idempotency) and was reused instead of filing a new Box copy. */
+  reused: boolean;
+  /** Present when indexing/polling was not confirmed, telling callers to retry or reprocess. */
+  indexingNote?: string;
+}
+
 /**
- * Create a Box-backed evidence record document and index it in Pinecone (docs namespace).
+ * Create (or reuse) a Box-backed evidence record document and index it in Pinecone (docs namespace).
  * Used for voice/text facts, conflict resolutions, contact verifications, and access activations.
+ *
+ * Ordering: Box upload happens before any DB insert, so a Box failure leaves state untouched. Retries with the
+ * same text + name prefix reuse the existing record instead of filing duplicates. Indexing failures do not
+ * discard the filed record: `searchable`/`indexed` are recorded in audit and returned so callers can surface retry.
  */
 export async function createEvidenceRecord(
   deps: RecordDeps,
   household: HouseholdRow,
   input: { namePrefix: string; text: string; sensitivity: Sensitivity; category?: string; actor?: string },
-): Promise<DocumentRow> {
+): Promise<EvidenceRecordDoc> {
   const text = input.text.trim();
   if (!text) throw new Error("record text is empty");
-  const recordsFolderId = getSetting(deps.db, "box.records_id");
-  if (!recordsFolderId) throw new Error("Box records folder is not initialized — run seed-demo first");
-  const stamp = nowIso().replace(/[-:.TZ]/g, "").slice(0, 14);
-  const fileName = `record-${slugify(input.namePrefix)}-${stamp}-${crypto.randomBytes(2).toString("hex")}.txt`;
-  const bytes = Buffer.from(text + "\n", "utf8");
-  const uploaded = await deps.box.uploadFile(recordsFolderId, fileName, bytes, "text/plain");
-  const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
-  const doc = insertDocument(deps.db, {
-    householdId: household.id,
-    boxFileId: uploaded.id,
-    name: fileName,
-    category: input.category ?? "records",
-    sensitivity: input.sensitivity,
-    mime: "text/plain",
-    sha256,
-    extractedText: text,
-    status: "parsed",
-    source: "record",
-    uploadedBy: input.actor ?? "system",
-  });
+  const category = input.category ?? "records";
+  const prefix = `record-${slugify(input.namePrefix)}-`;
+  const existing = deps.db.get<DocumentRow>(
+    "SELECT * FROM documents WHERE household_id = ? AND source = 'record' AND category = ? AND sensitivity = ? AND extracted_text = ? AND name LIKE ? ORDER BY id DESC LIMIT 1",
+    household.id,
+    category,
+    input.sensitivity,
+    text,
+    `${prefix}%`,
+  );
+  let doc: DocumentRow;
+  let reused = false;
+  if (existing) {
+    doc = existing;
+    reused = true;
+  } else {
+    const recordsFolderId = getSetting(deps.db, "box.records_id");
+    if (!recordsFolderId) throw new Error("Box records folder is not initialized — run seed-demo first");
+    const stamp = nowIso().replace(/[-:.TZ]/g, "").slice(0, 14);
+    const fileName = `record-${slugify(input.namePrefix)}-${stamp}-${crypto.randomBytes(2).toString("hex")}.txt`;
+    const bytes = Buffer.from(text + "\n", "utf8");
+    const uploaded = await deps.box.uploadFile(recordsFolderId, fileName, bytes, "text/plain");
+    const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    doc = insertDocument(deps.db, {
+      householdId: household.id,
+      boxFileId: uploaded.id,
+      name: fileName,
+      category,
+      sensitivity: input.sensitivity,
+      mime: "text/plain",
+      sha256,
+      extractedText: text,
+      status: "parsed",
+      source: "record",
+      uploadedBy: input.actor ?? "system",
+    });
+  }
   const chunks = chunkDocumentText(text);
   const records = chunks.map((chunk, i) => ({
     id: docChunkId(doc.id, i),
@@ -134,17 +166,36 @@ export async function createEvidenceRecord(
       kind: "record",
     }),
   }));
-  await deps.pinecone.upsertDocuments(deps.config.pineconeNamespaces.docs, records);
-  const searchable = await waitForSearchable(deps.pinecone, deps.config.pineconeNamespaces.docs, doc, records[0]?.text ?? text);
+  let indexed = false;
+  let searchable = false;
+  try {
+    await deps.pinecone.upsertDocuments(deps.config.pineconeNamespaces.docs, records);
+    indexed = true;
+    searchable = await waitForSearchable(deps.pinecone, deps.config.pineconeNamespaces.docs, doc, records[0]?.text ?? text);
+  } catch {
+    indexed = false;
+    searchable = false;
+  }
+  const indexingNote = searchable
+    ? undefined
+    : indexed
+      ? "Record filed in Box; search indexing did not confirm in time — reprocess or retry shortly."
+      : "Record filed in Box; search indexing is pending — reprocess or retry shortly.";
   logAudit(deps.db, {
     householdId: household.id,
     actorKind: "person",
     actorRole: input.actor ? "owner" : "system",
-    action: "record.create",
+    action: reused ? "record.reuse" : "record.create",
     target: doc.name,
-    meta: { docId: doc.id, category: doc.category, sensitivity: doc.sensitivity, searchable },
+    meta: { docId: doc.id, category: doc.category, sensitivity: doc.sensitivity, searchable, indexed, reused },
   });
-  return doc;
+  return {
+    ...doc,
+    searchable,
+    indexed,
+    reused,
+    ...(indexingNote ? { indexingNote } : {}),
+  };
 }
 
 /** Upsert one fact as a chunk in the facts namespace (used by fixes and seeding). */
@@ -168,4 +219,25 @@ export async function upsertFactChunk(
       },
     },
   ]);
+}
+
+/** Serialize an evidence record for API responses, including searchable/indexing retry status. */
+export function evidenceRecordView(record: EvidenceRecordDoc): {
+  documentId: number;
+  name: string;
+  boxFileId: string | null;
+  searchable: boolean;
+  indexed: boolean;
+  reused: boolean;
+  indexingNote?: string;
+} {
+  return {
+    documentId: record.id,
+    name: record.name,
+    boxFileId: record.box_file_id,
+    searchable: record.searchable,
+    indexed: record.indexed,
+    reused: record.reused,
+    ...(record.indexingNote ? { indexingNote: record.indexingNote } : {}),
+  };
 }

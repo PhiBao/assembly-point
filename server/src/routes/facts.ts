@@ -5,8 +5,8 @@ import { ownerRequired, rolesRequired, type AppEnv } from "../auth/middleware";
 import type { AuthSession } from "../auth/service";
 import { THRESHOLDS } from "../../../shared/src/constants";
 import type { ConflictView, FactView, FactsView, Sensitivity } from "../../../shared/src/types";
-import { getDocument, getFact, getHousehold, insertFact, listDocuments, listFacts, listOpenConflicts, parseConflictFactIds, detectConflicts, resolveConflict, verifyFact, updateDocument, ConflictStateError, FactNotFoundError, DocumentRow, FactRow } from "../services/facts";
-import { contactVerificationRecordText, conflictResolutionRecordText, createEvidenceRecord, upsertFactChunk } from "../services/records";
+import { getDocument, getFact, getHousehold, insertFact, listDocuments, listFacts, listOpenConflicts, parseConflictFactIds, detectConflicts, resolveConflict, validateConflictResolution, verifyFact, updateDocument, ConflictStateError, FactNotFoundError, DocumentRow, FactRow } from "../services/facts";
+import { contactVerificationRecordText, conflictResolutionRecordText, createEvidenceRecord, evidenceRecordView, upsertFactChunk } from "../services/records";
 import { expiryState, toDocumentView } from "../services/vault";
 import { logAudit } from "../services/audit";
 import { nowIso } from "../db";
@@ -226,6 +226,7 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
         ok: true,
         fact: view.facts.find((f) => f.id === fact.id) ?? null,
         conflicts: view.conflicts,
+        record: evidenceRecordView(record),
         indexed,
       },
       201,
@@ -245,27 +246,45 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
       return c.json({ error: { code: "invalid_request", message: "conflictId and winning fact id are required." } }, 400);
     }
     const conflictId = parsed.data.conflictId;
+    let pre: { conflict: any; winningFact: FactRow };
     try {
-      const res = resolveConflict(ctx.db, household.id, conflictId, factId, auth.displayName);
-      const winner = res.winningFact;
-      const recordText = conflictResolutionRecordText({
-        subject: winner.subject,
-        predicate: winner.predicate,
-        value: winner.value,
-        quote: winner.quote,
-        day: new Date().toISOString().slice(0, 10),
-      });
-      const record = await createEvidenceRecord(ctx, household, {
+      pre = validateConflictResolution(ctx.db, household.id, conflictId, factId);
+    } catch (e: any) {
+      if (e instanceof FactNotFoundError) return c.json({ error: { code: "not_found", message: e.message } }, 404);
+      if (e instanceof ConflictStateError) return c.json({ error: { code: "conflict_state", message: e.message } }, 409);
+      throw e;
+    }
+    const winner = pre.winningFact;
+    const recordText = conflictResolutionRecordText({
+      subject: winner.subject,
+      predicate: winner.predicate,
+      value: winner.value,
+      quote: winner.quote,
+      day: new Date().toISOString().slice(0, 10),
+    });
+    // File the Box-backed record before changing any conflict/fact state, so a Box failure resolves nothing.
+    let record;
+    try {
+      record = await createEvidenceRecord(ctx, household, {
         namePrefix: `conflict-${winner.predicate}`,
         text: recordText,
         sensitivity: winner.sensitivity,
         category: "records",
         actor: auth.displayName,
       });
+    } catch {
+      return c.json(
+        { error: { code: "box_unavailable", message: "The conflict was not resolved — its Box record could not be filed. Nothing was changed." } },
+        502,
+      );
+    }
+    try {
+      const res = resolveConflict(ctx.db, household.id, conflictId, factId, auth.displayName);
+      let factIndexed = true;
       try {
         await upsertFactChunk(ctx, household, winner);
       } catch {
-        /* conflict state is already saved; fact chunk retry can happen on next fact update */
+        factIndexed = false;
       }
       logAudit(ctx.db, {
         householdId: household.id,
@@ -273,13 +292,14 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
         actorRole: "owner",
         action: "fact.resolve_conflict",
         target: `${conflictId}->${factId}`,
-        meta: { superseded: res.supersededIds.length },
+        meta: { superseded: res.supersededIds.length, recordDocId: record.id, searchable: record.searchable },
       });
       return c.json({
         conflict: { id: res.conflict.id, status: res.conflict.status, resolvedFactId: res.conflict.resolved_fact_id },
         winningFact: { id: winner.id, subject: winner.subject, predicate: winner.predicate, value: winner.value },
         supersededIds: res.supersededIds,
-        record: { documentId: record.id, name: record.name, boxFileId: record.box_file_id },
+        record: evidenceRecordView(record),
+        indexed: factIndexed,
       });
     } catch (e: any) {
       if (e instanceof FactNotFoundError) return c.json({ error: { code: "not_found", message: e.message } }, 404);
@@ -349,18 +369,24 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
         }
       }
       const updated = getFact(ctx.db, household.id, fact.id)!;
-      await upsertFactChunk(ctx, household, updated);
+      let indexed = true;
+      try {
+        await upsertFactChunk(ctx, household, updated);
+      } catch {
+        indexed = false;
+      }
       logAudit(ctx.db, {
         householdId: household.id,
         actorKind: auth.isDemo ? "demo" : "person",
         actorRole: "owner",
         action: "fact.verify",
         target: String(updated.id),
-        meta: { recordDocId: record.id, ...(expiresOn ? { expiresOn } : {}) },
+        meta: { recordDocId: record.id, indexed, ...(expiresOn ? { expiresOn } : {}) },
       });
       return c.json({
         fact: { id: updated.id, subject: updated.subject, predicate: updated.predicate, value: updated.value, verifiedAt: updated.verified_at, expiresOn: updated.expires_on },
-        record: { documentId: record.id, name: record.name, boxFileId: record.box_file_id },
+        record: evidenceRecordView(record),
+        indexed,
       });
     } catch (e: any) {
       if (e instanceof FactNotFoundError) return c.json({ error: { code: "not_found", message: e.message } }, 404);
@@ -427,7 +453,7 @@ export function registerFactRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     return c.json({
       ok: true,
       document: toDocumentView(updated, Number(factCount)),
-      record: { documentId: record.id, name: record.name, boxFileId: record.box_file_id },
+      record: evidenceRecordView(record),
     });
   });
 }

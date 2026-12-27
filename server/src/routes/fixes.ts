@@ -3,7 +3,7 @@ import type { AppContext } from "../app";
 import { ACCESS_RECORD_TEXT } from "../../../shared/src/constants";
 import { ownerRequired, type AppEnv } from "../auth/middleware";
 import { getHousehold } from "../services/facts";
-import { createEvidenceRecord } from "../services/records";
+import { createEvidenceRecord, evidenceRecordView } from "../services/records";
 import { logAudit } from "../services/audit";
 
 /**
@@ -26,27 +26,36 @@ export function registerFixRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     if (sitter.active === 1) {
       return c.json({ alreadyActive: true, person: { id: sitter.id, name: sitter.display_name, role: "sitter", active: true } });
     }
+    // File the Box-backed access record before activating the sitter, so a Box failure activates nobody.
+    let record;
+    try {
+      record = await createEvidenceRecord(ctx, household, {
+        namePrefix: "access-sitter-jules",
+        text: ACCESS_RECORD_TEXT,
+        sensitivity: "household",
+        category: "records",
+        actor: auth.displayName,
+      });
+    } catch {
+      return c.json(
+        { error: { code: "box_unavailable", message: "The sitter was not activated — the Box access record could not be filed. Nothing was changed." } },
+        502,
+      );
+    }
     const now = new Date().toISOString();
     ctx.db.run("UPDATE people SET active = 1, verified_at = ? WHERE household_id = ? AND id = ?", now, household.id, sitter.id);
-    const record = await createEvidenceRecord(ctx, household, {
-      namePrefix: "access-sitter-jules",
-      text: ACCESS_RECORD_TEXT,
-      sensitivity: "household",
-      category: "records",
-      actor: auth.displayName,
-    });
     logAudit(ctx.db, {
       householdId: household.id,
       actorKind: auth.isDemo ? "demo" : "person",
       actorRole: "owner",
       action: "person.activate_sitter",
       target: String(sitter.id),
-      meta: { recordDocId: record.id },
+      meta: { recordDocId: record.id, searchable: record.searchable },
     });
     return c.json({
       alreadyActive: false,
       person: { id: sitter.id, name: sitter.display_name, role: "sitter", active: true, verifiedAt: now },
-      record: { documentId: record.id, name: record.name, boxFileId: record.box_file_id },
+      record: evidenceRecordView(record),
     });
   });
 }

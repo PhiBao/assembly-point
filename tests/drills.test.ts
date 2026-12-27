@@ -1103,3 +1103,41 @@ describe("T27.5 field-complete D2.1 and multi-source citations", () => {
     }
   });
 });
+
+describe("T27.6 transactional sitter activation and fix retry", () => {
+  it("Box failure during activate-sitter leaves the sitter inactive and creates no record; retry activates once", async () => {
+    const { app, db, box } = setup();
+    const owner = await demoJar(app, "owner");
+    const sitter = () => db.get<any>("SELECT id, active, verified_at FROM people WHERE household_id = 1 AND role = 'sitter'")!;
+    const docsBefore = listDocuments(db, 1).length;
+    expect(sitter().active).toBe(0);
+
+    box.failUpload = true;
+    const failed = await call(app, owner, "POST", "/api/demo/people/activate-sitter", { json: {} });
+    expect(failed.status, await failed.clone().text()).toBe(502);
+    expect(((await failed.json()) as any).error.code).toBe("box_unavailable");
+    expect(sitter()).toMatchObject({ active: 0, verified_at: null });
+    expect(listDocuments(db, 1)).toHaveLength(docsBefore);
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM audit_events WHERE action = 'person.activate_sitter'")!.n).toBe(0);
+
+    box.failUpload = false;
+    const ok = await call(app, owner, "POST", "/api/demo/people/activate-sitter", { json: {} });
+    expect(ok.status, await ok.clone().text()).toBe(200);
+    const body = (await ok.json()) as any;
+    expect(body.alreadyActive).toBe(false);
+    expect(body.person.active).toBe(true);
+    expect(body.record).toMatchObject({ searchable: true, indexed: true, reused: false });
+    expect(sitter().active).toBe(1);
+    expect(listDocuments(db, 1)).toHaveLength(docsBefore + 1);
+    const records = () => db.get<{ n: number }>("SELECT COUNT(*) AS n FROM documents WHERE household_id = 1 AND source = 'record' AND name LIKE 'record-access-sitter-jules-%'")!.n;
+    expect(records()).toBe(1);
+    const uploadsAfterFirst = box.uploads.length;
+
+    // Repeat call reports already active and files nothing new.
+    const repeat = await call(app, owner, "POST", "/api/demo/people/activate-sitter", { json: {} });
+    expect(repeat.status).toBe(200);
+    expect(((await repeat.json()) as any).alreadyActive).toBe(true);
+    expect(records()).toBe(1);
+    expect(box.uploads.length).toBe(uploadsAfterFirst);
+  });
+});

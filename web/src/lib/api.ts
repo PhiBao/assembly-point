@@ -1,4 +1,4 @@
-import type { ArtifactView, AskResponse, CardView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, ProofView, QuestionView, Role, Sensitivity, UploadResult } from "@shared/types";
+import type { ArtifactView, AskResponse, CardView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, ProofView, QuestionView, RecordView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -93,7 +93,7 @@ export const api = {
     ),
   demoExit: () => request<{ ok: true }>("/api/demo/exit", { method: "POST" }),
   activateSitter: () =>
-    request<{ alreadyActive?: boolean; person: { id: number; name: string; role: Role; active: boolean }; record?: { documentId: number; name: string; boxFileId: string | null } }>(
+    request<{ alreadyActive?: boolean; person: { id: number; name: string; role: Role; active: boolean }; record?: RecordView }>(
       "/api/demo/people/activate-sitter",
       { method: "POST", body: JSON.stringify({}) },
     ),
@@ -117,7 +117,8 @@ export const api = {
       ok: true;
       question: QuestionView;
       fact: { id: number; subject: string; predicate: string; value: string; sensitivity: Sensitivity; verifiedAt: string; documentName: string; boxFileId: string | null };
-      record: { documentId: number; name: string; boxFileId: string | null };
+      record: RecordView;
+      indexed?: boolean;
     }>(`/api/questions/${id}/answer`, { method: "POST", body: JSON.stringify(input) }),
   answerArtifactUrl: (id: number) => `/api/artifacts/${id}/download`,
   transcribeAudio: (blob: Blob, durationMs: number) => {
@@ -170,7 +171,7 @@ export const api = {
     expiresOn?: string;
     sourceKind?: "text" | "voice" | "owner";
   }) =>
-    request<{ ok: true; fact: FactView | null; conflicts: ConflictView[]; indexed: boolean }>("/api/facts", {
+    request<{ ok: true; fact: FactView | null; conflicts: ConflictView[]; record?: RecordView; indexed: boolean }>("/api/facts", {
       method: "POST",
       body: JSON.stringify(input),
     }),
@@ -179,15 +180,16 @@ export const api = {
       conflict: { id: number; status: string; resolvedFactId: number | null };
       winningFact: { id: number; subject: string; predicate: string; value: string };
       supersededIds: number[];
-      record: { documentId: number; name: string; boxFileId: string | null };
+      record: RecordView;
+      indexed?: boolean;
     }>(`/api/facts/${factId}/resolve-conflict`, { method: "POST", body: JSON.stringify({ conflictId }) }),
   verifyFact: (factId: number, expiresOn?: string) =>
-    request<{ fact: { id: number; subject: string; predicate: string; value: string; verifiedAt: string; expiresOn: string | null }; record: { documentId: number; name: string; boxFileId: string | null } }>(
+    request<{ fact: { id: number; subject: string; predicate: string; value: string; verifiedAt: string; expiresOn: string | null }; record: RecordView; indexed?: boolean }>(
       `/api/facts/${factId}/verify`,
       { method: "POST", body: JSON.stringify(expiresOn ? { expiresOn } : {}) },
     ),
   verifyDocument: (docId: number, expiresOn?: string) =>
-    request<{ ok: true; document: { id: number; name: string; expiresOn: string | null }; record: { documentId: number; name: string; boxFileId: string | null } }>(
+    request<{ ok: true; document: { id: number; name: string; expiresOn: string | null }; record: RecordView }>(
       `/api/documents/${docId}/verify`,
       { method: "POST", body: JSON.stringify(expiresOn ? { expiresOn } : {}) },
     ),
