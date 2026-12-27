@@ -1,6 +1,6 @@
 {
   "version": "ask-loop-v1",
-  "recordedAt": "2026-12-27T00:59:21.385Z",
+  "recordedAt": "2026-12-27T01:01:48.183Z",
   "appBase": "https://assembly-point-hl3m.sprites.app",
   "checks": {
     "sitterMilo": {
@@ -8,16 +8,16 @@
       "answered": true,
       "card": {
         "cls": "answer-card answer-answered",
-        "text": "YOU ASKED | Can Milo have cheese? | FROM THE HOUSE'S BOOK | From the house's book: “Diet: no dairy.” | Box · vet-record-milo.md · quote verified · 228 ms | Play | Why?",
-        "source": "Box · vet-record-milo.md · quote verified · 228 ms"
+        "text": "YOU ASKED | Can Milo have cheese? | FROM THE HOUSE'S BOOK | From the house's book: “Diet: no dairy.” | Box · vet-record-milo.md · quote verified · 233 ms | Play | Why?",
+        "source": "Box · vet-record-milo.md · quote verified · 233 ms"
       }
     },
     "answerTts": {
       "playClicked": true,
       "speak": {
         "url": "/api/voice/speak",
-        "durationMs": 2252,
-        "transferSize": 18588,
+        "durationMs": 1962,
+        "transferSize": 17724,
         "responseStatus": 200
       },
       "fallbackNote": "",
@@ -33,55 +33,55 @@
     "ownerInbox": {
       "open": 1,
       "question": {
-        "id": 1,
+        "id": 2,
         "text": "Where are the extra baby gates?",
         "askedByRole": "sitter",
         "askedByName": "Jules",
         "status": "open",
         "answerText": null,
         "answerFactId": null,
-        "createdAt": "2026-12-27T00:59:32.465Z",
+        "createdAt": "2026-12-27T01:02:00.570Z",
         "answeredAt": null
       }
     },
     "ownerVoiceAnswer": {
-      "questionId": 1,
+      "questionId": 2,
       "recorded": true,
       "rawTranscript": "The extra baby gates are in the garage behind the bikes. The extra baby",
       "corrected": false,
       "savedAnswerText": "The extra baby gates are in the garage behind the bikes. The extra baby",
-      "saved": false,
+      "saved": true,
       "question": {
-        "id": 1,
+        "id": 2,
         "status": "answered",
         "answerText": "The extra baby gates are in the garage behind the bikes. The extra baby",
-        "answerFactId": 186
+        "answerFactId": 199
       },
       "fact": {
-        "id": 186,
-        "predicate": "answer_q1",
+        "id": 199,
+        "predicate": "answer_q2",
         "value": "The extra baby gates are in the garage behind the bikes. The extra baby",
         "quote": "The extra baby gates are in the garage behind the bikes. The extra baby",
         "sourceKind": "owner",
-        "documentName": "record-answer-q1-20261227010003-fd99.txt",
+        "documentName": "record-answer-q2-20261227010231-7aee.txt",
         "sensitivity": "household"
       }
     },
     "ownerReAsk": {
       "answered": true,
       "card": {
-        "text": "YOU ASKED | Where are the extra baby gates? | FROM THE HOUSE'S BOOK | From the house's book: “The extra baby gates are in the garage behind the bikes.” | Box · record-answer-q1-20261227010003-fd99.txt · quote verified · 426 ms | Play | Why?",
-        "source": "Box · record-answer-q1-20261227010003-fd99.txt · quote verified · 426 ms"
+        "text": "YOU ASKED | Where are the extra baby gates? | FROM THE HOUSE'S BOOK | From the house's book: “The extra baby gates are in the garage behind the bikes.” | Box · record-answer-q2-20261227010231-7aee.txt · quote verified · 224 ms | Play | Why?",
+        "source": "Box · record-answer-q2-20261227010231-7aee.txt · quote verified · 224 ms"
       }
     },
     "sitterReAsk": {
       "answered": true,
       "card": {
-        "text": "YOU ASKED | Where are the extra baby gates? | FROM THE HOUSE'S BOOK | From the house's book: “The extra baby gates are in the garage behind the bikes.” | Box · record-answer-q1-20261227010003-fd99.txt · quote verified · 324 ms | Play | Why?",
-        "source": "Box · record-answer-q1-20261227010003-fd99.txt · quote verified · 324 ms"
+        "text": "YOU ASKED | Where are the extra baby gates? | FROM THE HOUSE'S BOOK | From the house's book: “The extra baby gates are in the garage behind the bikes.” | Box · record-answer-q2-20261227010231-7aee.txt · quote verified · 195 ms | Play | Why?",
+        "source": "Box · record-answer-q2-20261227010231-7aee.txt · quote verified · 195 ms"
       }
     }
   },
-  "commit": "2a0fe0d",
-  "passed": false
+  "commit": "25e7c98",
+  "passed": true
 }
