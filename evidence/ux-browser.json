@@ -1,0 +1,167 @@
+{
+  "version": "ux-browser-v1",
+  "recordedAt": "2026-12-27T01:18:42.095Z",
+  "appBase": "https://assembly-point-hl3m.sprites.app",
+  "commit": "80b9a05",
+  "widths": [
+    390,
+    768,
+    1440
+  ],
+  "screens": [
+    "landing",
+    "cabinet",
+    "drill",
+    "ask",
+    "people",
+    "vault",
+    "proof",
+    "card"
+  ],
+  "checks": {
+    "enteredOwnerDemoFromLoggedOutLanding": true,
+    "loggedOutLandingDemoButtons": [
+      "Enter as Maya (owner)",
+      "Enter as Jules (sitter)"
+    ],
+    "noHorizontalOverflowAtAnyWidth": true,
+    "overflowChecks": {
+      "landing-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "landing-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "cabinet-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "drill-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "ask-1440": {
+        "scrollW": 1440,
+        "innerW": 1440
+      },
+      "people-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "vault-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "proof-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "card-1440": {
+        "scrollW": 1425,
+        "innerW": 1440
+      },
+      "landing-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "cabinet-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "drill-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "ask-768": {
+        "scrollW": 768,
+        "innerW": 768
+      },
+      "people-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "vault-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "proof-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "card-768": {
+        "scrollW": 753,
+        "innerW": 768
+      },
+      "cabinet-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "drill-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "ask-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "people-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "vault-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "proof-390": {
+        "scrollW": 375,
+        "innerW": 390
+      },
+      "card-390": {
+        "scrollW": 375,
+        "innerW": 390
+      }
+    },
+    "ask": {
+      "answer": "YOU ASKED Can Milo have cheese? FROM THE HOUSE'S BOOK From the house's book: \u201cDiet: no dairy.\u201d Box \u00b7 vet-record-milo.md \u00b7 quote verified \u00b7 435 ms Play Why?",
+      "formReset": {
+        "label": "Ask the house",
+        "disabled": true,
+        "status": false
+      }
+    },
+    "proof": {
+      "tables": 2,
+      "rows": [
+        7,
+        8
+      ],
+      "hasZeroKeys": true,
+      "hasVoice": true,
+      "mentionsSecret": false
+    },
+    "sitter": {
+      "switched": true,
+      "scope": "ASSEMBLY POINT \u00b7 EMERGENCY CARD THE ALVAREZ HOUSE \u2014 EMERGENCY CARD Updated 2026-12-27 Jules \u00b7 sitter view Sitter view \u2014 owner-only and family-only documents stay private. This card shows household-visible information only. If you can't reac",
+      "hasLevothyroxine": false,
+      "hasPassport": false,
+      "hasPeanut": true,
+      "hasRosa": true
+    },
+    "sitterVaultBlocked": true,
+    "sitterCabinetDrillCards": 0,
+    "reducedMotion": {
+      "tiltTransform": "none",
+      "anyAnim": "none-element",
+      "htmlScroll": "auto"
+    },
+    "skipLinkFirstTabStop": {
+      "tag": "A",
+      "cls": "skip-link",
+      "text": "Skip to content"
+    },
+    "consoleErrors": []
+  },
+  "passed": true
+}
