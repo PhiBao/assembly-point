@@ -53,15 +53,25 @@ if [ -z "$SPRITE_BAD" ]; then
   exit 2
 fi
 
-REPO_BAD=$((TRACKED_ENV_COUNT + PATTERN_COUNT + ASSIGN_COUNT))
-TOTAL=$((REPO_BAD + LOCAL_ENV_BAD + SPRITE_BAD))
+# 5. Git history scan (T30): no tracked .env history except .env.example, and no real provider-secret
+#    token/assignment patterns in historical diffs (synthetic tests/docs/evidence/fixtures excluded).
+HISTORY_ENV_COUNT="$(git log --all --name-only --pretty=format: | sort -u | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' | grep -c . || true)"
+HISTORY_PATTERN_COUNT="$(git log --all -p -- . ':(exclude)tests/**' ':(exclude)docs/**' ':(exclude)evidence/**' ':(exclude)fixtures/**' 2>/dev/null | grep -cE "$SECRET_TOKEN_RE" || true)"
+HISTORY_ASSIGN_COUNT="$(git log --all -p -- . ':(exclude)tests/**' ':(exclude)docs/**' ':(exclude)evidence/**' ':(exclude)fixtures/**' 2>/dev/null | grep -E "$ASSIGN_RE" | grep -vE "(SESSION_SECRET|WORKOS_COOKIE_PASSWORD|WATCH_TOKEN)[[:space:]]*=" | grep -c . || true)"
 
-echo "zero-key scan (D6 / T21)"
+REPO_BAD=$((TRACKED_ENV_COUNT + PATTERN_COUNT + ASSIGN_COUNT))
+HISTORY_BAD=$((HISTORY_ENV_COUNT + HISTORY_PATTERN_COUNT + HISTORY_ASSIGN_COUNT))
+TOTAL=$((REPO_BAD + LOCAL_ENV_BAD + SPRITE_BAD + HISTORY_BAD))
+
+echo "zero-key scan (D6 / T21 + T30 history scan)"
 echo "root: $ROOT"
 echo "tracked files scanned (excluding tests/ synthetic placeholders, fixtures, evidence, screenshots): $FILE_COUNT"
 echo "tracked env files: $TRACKED_ENV_COUNT"
 echo "repo secret-pattern hits: $PATTERN_COUNT"
 echo "repo forbidden env assignments: $ASSIGN_COUNT"
+echo "history tracked env files (excluding .env.example): $HISTORY_ENV_COUNT"
+echo "history secret-pattern hits (excluding tests/docs/evidence/fixtures): $HISTORY_PATTERN_COUNT"
+echo "history forbidden env assignments: $HISTORY_ASSIGN_COUNT"
 echo "local .env forbidden provider vars: $LOCAL_ENV_BAD"
 echo "sprite forbidden provider vars: $SPRITE_BAD"
 echo "forbidden provider keys: $TOTAL"

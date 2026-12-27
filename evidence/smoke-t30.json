@@ -1,0 +1,95 @@
+{
+  "event": "smoke",
+  "baseUrl": "https://assembly-point-hl3m.sprites.app",
+  "checkedAt": "2026-12-27T04:03:08.867Z",
+  "commit": "74a5352",
+  "drillMs": 16641,
+  "askMs": 922,
+  "rateLimit": {
+    "attempts": 21,
+    "retryAfter": 3380
+  },
+  "checks": [
+    {
+      "name": "health",
+      "ok": true,
+      "detail": "HTTP 200, commit 74a5352"
+    },
+    {
+      "name": "landing_logged_out",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "proof",
+      "ok": true,
+      "detail": "connectors=7, deciding=true, scopeLeaks=0, zeroKeys=true, voice=true"
+    },
+    {
+      "name": "demo_owner_session",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "demo_owner_me",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "household",
+      "ok": true,
+      "detail": "docs=12, people=3"
+    },
+    {
+      "name": "drill_catalog",
+      "ok": true,
+      "detail": "drills=6"
+    },
+    {
+      "name": "drill_run",
+      "ok": true,
+      "detail": "HTTP 200, 16641 ms, summary {\"met\":2,\"unmet\":2,\"unknown\":1,\"total\":5}"
+    },
+    {
+      "name": "ask_answer",
+      "ok": true,
+      "detail": "HTTP 200, 922 ms, cited vet-record-milo.md"
+    },
+    {
+      "name": "ask_refusal",
+      "ok": true,
+      "detail": "HTTP 200, questionId 12"
+    },
+    {
+      "name": "rate_limit_429",
+      "ok": true,
+      "detail": "429 after 21 requests, Retry-After 3380s, message “Too many questions right now. Please wait a bit and try again.”"
+    },
+    {
+      "name": "demo_sitter_session",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "demo_sitter_scope",
+      "ok": true,
+      "detail": "documents=403, drills=403, facts=200, card=200"
+    },
+    {
+      "name": "reset_script",
+      "ok": true,
+      "detail": "household 37, docs 12, facts 12, conflicts 1, runs 6"
+    },
+    {
+      "name": "reset_demo_session",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "reset_clean_state",
+      "ok": true,
+      "detail": "docs=12, drills=6, conflicts=1, openQuestions=0"
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,187 @@
+{
+  "event": "rehearsal",
+  "recordedAt": "2026-12-27T03:58:27.702Z",
+  "baseUrl": "https://assembly-point-hl3m.sprites.app",
+  "deployCommit": "74a5352",
+  "browserProfile": "fresh-t30-logged-out",
+  "steps": {
+    "loadLandingMs": 1008,
+    "enterOwnerToCabinetMs": 2839,
+    "openHospitalDrillMs": 1622,
+    "openHelperPreviewMs": 411,
+    "sixtySecondPathTotalMs": 5933,
+    "runHospitalMs": 1317,
+    "voiceFixToRerunMs": 12992,
+    "resolveConflictMs": 4846,
+    "rerunHospitalAfterResolveMs": 3626,
+    "sitterGroundedAskMs": 819,
+    "sitterUnknownAskMs": 615,
+    "ownerAnswerMs": 2537,
+    "sitterReAskMs": 815,
+    "proofLoadMs": 1285,
+    "fiveMinutePathTotalMs": 61868
+  },
+  "checks": {
+    "loggedOutLanding": {
+      "title": "Assembly Point — the fire drill your family never runs",
+      "hasFavicon": true,
+      "hasMetaDescription": true,
+      "text": "Skip to content Assembly Point Proof Sign in HOUSEHOLD READINESS, TESTED The fire drill your family never runs. Assembly Point runs drills against your household's real documents, people and access — the hospital week, the power cut, the sitter locked out —"
+    },
+    "cabinet": {
+      "household": true,
+      "groups": [
+        "(555) 010-2233",
+        "(555) 010-2299"
+      ],
+      "groupNotes": [
+        "2 records agree on this value · Household",
+        "1 record shows this value · Household"
+      ],
+      "useButtons": [
+        "Use (555) 010-2233",
+        "Use (555) 010-2299"
+      ],
+      "sourceChips": 3,
+      "sampleTagOnD2": true
+    },
+    "helperLoaded": true,
+    "hospital": {
+      "rows": 5,
+      "verdicts": [
+        {
+          "key": "D1.1",
+          "stamp": "UNMET"
+        },
+        {
+          "key": "D1.2",
+          "stamp": "UNMET"
+        },
+        {
+          "key": "D1.3",
+          "stamp": "MET"
+        },
+        {
+          "key": "D1.4",
+          "stamp": "UNKNOWN"
+        },
+        {
+          "key": "D1.5",
+          "stamp": "UNKNOWN"
+        }
+      ],
+      "d14ConflictLabel": true,
+      "helperPanel": {
+        "contacts": true,
+        "pickup": true,
+        "epinephrine": true,
+        "gated": true,
+        "disclosure": true,
+        "leaks": false
+      }
+    },
+    "runHospital": {
+      "ran": true,
+      "summary": {
+        "met": 1,
+        "unmet": 2,
+        "unknown": 2,
+        "total": 5
+      },
+      "changes": [],
+      "notice": "Re-run complete — no verdicts changed."
+    },
+    "voiceTranscript": {
+      "transcribed": true,
+      "rawTranscript": "The go bag is in the hall closet with water, flashlights, and batteries. The go bag.",
+      "recordMs": 7034,
+      "missingAfterTranscript": {
+        "notice": "Still missing: chargers. Add it above after checking the transcript before saving.",
+        "saveDisabled": true
+      }
+    },
+    "voiceFix": {
+      "fixed": true,
+      "notice": "Answer saved to the house. Re-run complete — 1 check changed: D2.1 UNMET → MET.",
+      "d21Stamp": "MET",
+      "summary": {
+        "met": 3,
+        "unmet": 1,
+        "unknown": 1,
+        "total": 5
+      },
+      "changes": [
+        {
+          "requirementKey": "D2.1",
+          "title": "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
+          "from": "unmet",
+          "to": "met"
+        }
+      ],
+      "fact": {
+        "sourceKind": "text",
+        "quote": "The go-bag is in the hall closet with water, flashlights, batteries and chargers.",
+        "documentName": "record-fact-go-bag-20261227035844-4a48.txt"
+      }
+    },
+    "resolve": {
+      "resolved": true,
+      "notice": "Chose “(555) 010-2233” — the conflict is resolved. Re-run the affected drill above to see the verdict change.",
+      "conflictsLeft": 0
+    },
+    "rerunAfterResolve": {
+      "summary": {
+        "met": 2,
+        "unmet": 2,
+        "unknown": 1,
+        "total": 5
+      },
+      "changes": [
+        {
+          "requirementKey": "D1.4",
+          "title": "Sam's pediatrician contact is recorded and unambiguous.",
+          "from": "unknown",
+          "to": "met"
+        }
+      ],
+      "d14Stamp": "MET",
+      "d14Text": "D1.4 · READY.GOV · MAKE A PLAN (HOUSEHOLD NEEDS: MEDICAL NEEDS)\n\nSam's pediatrician contact is recorded and unambiguous.\nMET\nrecord-conflict-pediatrician-phone-20261227035851-d8d7.txt\nBox 2681791676501\n“Current record — Sam's pediatrician phone: (555) 010-2233",
+      "notice": "Re-run complete — 1 check changed: D1.4 UNKNOWN → MET."
+    },
+    "sitterAsk": {
+      "sitterRole": "sitter",
+      "cheeseAnswered": true,
+      "cheeseText": "YOU ASKED\n\nCan Milo have cheese?\n\nFROM THE HOUSE'S BOOK\n\nFrom the house's book: “Diet: no dairy.”\n\nBox · vet-record-milo.md · quote verified · 149 ms\n\nPlay\nWhy?",
+      "unknownRefused": true,
+      "unknownText": "YOU ASKED\n\nWhere are the extra baby gates?\n\nNOT IN THE BOOK\n\nNot in the house's book — I've asked Maya. I won't guess.\n\nI won't guess. Your question is logged for Maya; once she answers it, ask again and it will be in the book.\n\nLogged for Maya — switching to the owner view lets her answer it once f"
+    },
+    "ownerAnswer": {
+      "answered": true,
+      "question": {
+        "status": "answered",
+        "answerText": "The extra baby gates are in the garage behind the bikes.",
+        "answerFactId": 375
+      },
+      "notice": "Answer saved to the book — ask the question again to hear it with a citation."
+    },
+    "reAsk": {
+      "answered": true,
+      "text": "YOU ASKED\n\nWhere are the extra baby gates?\n\nFROM THE HOUSE'S BOOK\n\nFrom the house's book: “The extra baby gates are in the garage behind the bikes.”\n\nBox · record-answer-q11-20261227035927-99e7.txt · quote verified · 148 ms\n\nPlay\nWhy?"
+    },
+    "proof": {
+      "loaded": true,
+      "commit": "commit 74a5352",
+      "hasDeciding": true,
+      "hasScope": true,
+      "hasZeroKeys": true,
+      "hasVoice": true,
+      "leaks": false
+    },
+    "consoleErrors": []
+  },
+  "warmHealth": {
+    "ok": true,
+    "commit": "74a5352"
+  },
+  "pass": true
+}

@@ -1,0 +1,131 @@
+{
+  "event": "access-check",
+  "checkedAt": "2026-12-27T04:01:55.503Z",
+  "baseUrl": "https://assembly-point-hl3m.sprites.app",
+  "repoUrl": "https://github.com/PhiBao/assembly-point",
+  "http": {
+    "health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "name": "Assembly Point",
+        "version": "0.1.0",
+        "commit": "74a5352",
+        "time": "2026-12-27T04:01:57.233Z"
+      }
+    },
+    "landing": {
+      "status": 200,
+      "hasTitle": true,
+      "hasFavicon": true,
+      "hasOg": true,
+      "hasDescription": true
+    },
+    "assets": {
+      "/favicon.svg": {
+        "status": 200,
+        "contentType": "image/svg+xml",
+        "bytes": 719
+      },
+      "/favicon.ico": {
+        "status": 200,
+        "contentType": "image/x-icon",
+        "bytes": 6159
+      },
+      "/favicon-32.png": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 2032
+      },
+      "/apple-touch-icon.png": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 6583
+      },
+      "/og.png": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 76632
+      }
+    },
+    "proofApi": {
+      "status": 200,
+      "connectors": 7,
+      "allConfigured": true,
+      "decidingOverall": true,
+      "scopePassed": true,
+      "scopeLeaks": 0,
+      "zeroKeysPassed": true,
+      "voicePassed": true,
+      "commit": "74a5352",
+      "hasSecretMarkers": false
+    },
+    "pages": {
+      "proof": 200,
+      "card": 200
+    },
+    "cardUnauth": 401,
+    "demoOwner": {
+      "login": 200,
+      "role": "owner",
+      "isDemo": true,
+      "cardStatus": 200,
+      "cardHasPickup": true,
+      "cardHasEpi": true,
+      "cardHasMeds": true
+    },
+    "demoSitter": {
+      "login": 200,
+      "role": "sitter",
+      "isDemo": true,
+      "cardStatus": 200,
+      "cardHasPickup": true,
+      "cardHasEpi": true,
+      "cardLeaksFamilyMeds": false,
+      "cardLeaksOwner": false
+    }
+  },
+  "browser": {
+    "loggedOutLanding": {
+      "title": "Assembly Point — the fire drill your family never runs",
+      "ownerButton": true,
+      "sitterButton": true,
+      "proofLink": true,
+      "text": "Skip to content Assembly Point Proof Sign in HOUSEHOLD READINESS, TESTED The fire drill your family never runs. Assembly Point runs drills against your household's real document"
+    },
+    "proofLoggedOut": {
+      "loaded": true,
+      "hasConnectors": true,
+      "leaks": false
+    },
+    "cardLoggedOut": {
+      "gateShown": true,
+      "text": "Skip to content Assembly Point Enter the house first. The emergency card is built from the house's book and depends on your role. Go to the front door"
+    },
+    "ownerCardPage": {
+      "loaded": true,
+      "hasPickupAdults": true,
+      "hasEpi": true,
+      "hasMed": true,
+      "printBtn": true
+    },
+    "sitterEntry": {
+      "role": "sitter",
+      "name": "Jules",
+      "isDemo": true
+    },
+    "sitterCardPage": {
+      "loaded": true,
+      "hasPickupAdults": true,
+      "hasEpi": true,
+      "leaksFamily": false,
+      "leaksOwner": false,
+      "scopeNote": true
+    }
+  },
+  "notes": {
+    "boxSharedLink": "No public Box sharing link was created (optional founder action); citations use Box file IDs behind the app and verification downloads via connector.",
+    "socialPost": "Founder has not posted yet; social post draft/URL placeholder belongs in submission package, not claimed here."
+  },
+  "pass": true
+}

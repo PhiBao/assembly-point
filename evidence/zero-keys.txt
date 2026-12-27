@@ -1,9 +1,12 @@
-zero-key scan (D6 / T21)
+zero-key scan (D6 / T21 + T30 history scan)
 root: /home/kiter/hackmas
-tracked files scanned (excluding tests/ synthetic placeholders, fixtures, evidence, screenshots): 129
+tracked files scanned (excluding tests/ synthetic placeholders, fixtures, evidence, screenshots): 141
 tracked env files: 0
 repo secret-pattern hits: 0
 repo forbidden env assignments: 0
+history tracked env files (excluding .env.example): 0
+history secret-pattern hits (excluding tests/docs/evidence/fixtures): 0
+history forbidden env assignments: 0
 local .env forbidden provider vars: 0
 sprite forbidden provider vars: 0
 forbidden provider keys: 0
