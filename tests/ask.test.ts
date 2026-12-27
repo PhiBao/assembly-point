@@ -781,7 +781,20 @@ describe("T18 household, proof and ICE card routes", () => {
     expect(body).toMatchObject({ name: "The Alvarez House", isDemo: true, viewerRole: "owner", demoMode: true });
     expect(body.people.length).toBe(3);
     expect(body.counts.documents).toBe(5);
-    expect(body.watch).toEqual({ lastRunAt: "2026-12-27T13:00:00.000Z", findingsCount: 2 });
+    expect(body.watch).toMatchObject({ lastRunAt: "2026-12-27T13:00:00.000Z", findingsCount: 0, lastError: null });
+    // Proper watch findings are returned to the owner (malformed legacy JSON is ignored safely).
+    ctx.db.run("DELETE FROM watch_runs WHERE household_id = 1");
+    ctx.db.run(
+      "INSERT INTO watch_runs (household_id, started_at, findings_json) VALUES (1, ?, ?)",
+      "2026-12-27T13:00:00.000Z",
+      JSON.stringify([
+        { id: "document:1", kind: "document_expiring", severity: "warning", title: "Expires in 10 days", detail: "renters-insurance.md · expires 2027-01-06", refId: 1, daysLeft: 10 },
+        { id: "contact:2", kind: "contact_stale", severity: "warning", title: "Emergency contact needs re-verification", detail: "Henderson family · last verified 2024-09-10", refId: 2, daysStale: 400 },
+      ]),
+    );
+    const withFindings = (await (await call(app, owner, "GET", "/api/household")).json()) as any;
+    expect(withFindings.watch).toMatchObject({ lastRunAt: "2026-12-27T13:00:00.000Z", findingsCount: 2, lastError: null });
+    expect(withFindings.watch.findings.map((f: any) => f.id)).toEqual(["document:1", "contact:2"]);
     expect(body.degraded).toEqual([]);
 
     // A missing connector surfaces a plain-language degraded reason that says what still works.

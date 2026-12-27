@@ -28,6 +28,8 @@ import { registerHouseholdRoutes } from "./routes/household";
 import { registerProofRoutes } from "./routes/proof";
 import { registerCardRoutes } from "./routes/card";
 import { registerQuestionRoutes } from "./routes/questions";
+import { registerWatchRoutes } from "./routes/watch";
+import { watchTokenGate } from "./middleware/watch-token";
 import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
 import { registerDocumentRoutes } from "./routes/documents";
@@ -105,6 +107,9 @@ const MIME: Record<string, string> = {
 export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
+  // Loopback watch token gate runs before the browser CSRF/origin guards (browser owner requests skip it).
+  app.use("/api/watch/run", watchTokenGate(ctx.config));
+
   // Cross-site protections on state-changing requests, then session resolution for API + logout.
   app.use("/api/*", originGuard(ctx.config));
   app.use("/auth/logout", originGuard(ctx.config));
@@ -128,6 +133,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   registerVoiceRoutes(app, ctx);
   registerAskRoutes(app, ctx);
   registerQuestionRoutes(app, ctx);
+  registerWatchRoutes(app, ctx);
 
   app.all("/api/*", (c) => c.json({ error: { code: "not_found", message: "API route not found." } }, 404));
 

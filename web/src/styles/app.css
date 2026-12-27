@@ -1975,3 +1975,30 @@ details > summary {
   flex: 0 0 auto;
   display: block;
 }
+
+/* T20 readiness watch strip */
+.watch-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.watch-findings li {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.watch-finding-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.watch-finding-head strong {
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.watch-findings .muted {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}

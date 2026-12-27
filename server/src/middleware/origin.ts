@@ -1,13 +1,15 @@
 import type { MiddlewareHandler } from "hono";
+import type { AppEnv } from "../auth/middleware";
 import type { AppConfig } from "../config";
 
 /**
  * Same-origin check for state-changing requests: the Origin header must equal APP_URL.
  * Applies to /api/* and /auth/logout (GET/HEAD/OPTIONS are never state-changing).
  */
-export function originGuard(config: AppConfig): MiddlewareHandler {
+export function originGuard(config: AppConfig): MiddlewareHandler<AppEnv> {
   const expected = config.appUrl;
   return async (c, next) => {
+    if (c.get("watchInternal")) return next();
     const method = c.req.method.toUpperCase();
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
     const path = c.req.path;

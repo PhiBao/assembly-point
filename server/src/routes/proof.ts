@@ -6,7 +6,7 @@ import type { AppEnv } from "../auth/middleware";
 import { readCommit } from "./public";
 import { findForbiddenProviderEnv } from "../config";
 import { MAX_AUDIO_BYTES, THRESHOLDS } from "../../../shared/src/constants";
-import { latestWatchSummary } from "./household";
+import { latestWatchSummary, emptyWatchSummary } from "../services/watch";
 import { getDemoHousehold } from "../services/facts";
 import type { ProofMetricRow, ProofView } from "../../../shared/src/types";
 
@@ -172,7 +172,8 @@ export function registerProofRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     }));
 
     const demo = getDemoHousehold(ctx.db);
-    const watch = demo ? latestWatchSummary(ctx, demo.id) : { lastRunAt: null, findingsCount: null };
+    const watchSummary = demo ? latestWatchSummary(ctx.db, demo.id) : emptyWatchSummary();
+    const watch = { lastRunAt: watchSummary.lastRunAt, findingsCount: watchSummary.findingsCount };
 
     const evidenceLinks = [
       ["Deciding test summary", "evidence/deciding-test.md"],

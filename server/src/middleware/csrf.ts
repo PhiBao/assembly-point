@@ -3,6 +3,7 @@ import { doubleCsrf } from "csrf-csrf";
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { AppConfig } from "../config";
+import type { AppEnv } from "../auth/middleware";
 import { CID_COOKIE, CSRF_COOKIE, CSRF_HEADER } from "../auth/cookies";
 import { randomId } from "../auth/tokens";
 
@@ -85,8 +86,9 @@ export function createCsrf(config: AppConfig): CsrfProtection {
 }
 
 /** Enforce CSRF validation on state-changing API calls and logout. */
-export function csrfGuard(csrf: CsrfProtection): MiddlewareHandler {
+export function csrfGuard(csrf: CsrfProtection): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
+    if (c.get("watchInternal")) return next();
     const method = c.req.method.toUpperCase();
     if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
     const path = c.req.path;

@@ -8,6 +8,7 @@ export interface AppEnv {
   Variables: {
     auth: AuthSession | null;
     authError: string | null;
+    watchInternal: boolean;
   };
 }
 

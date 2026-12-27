@@ -2,23 +2,8 @@ import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { getHousehold, listFacts, listPeople } from "../services/facts";
 import { sessionRequired, type AppEnv } from "../auth/middleware";
-import type { HouseholdView, WatchSummary } from "../../../shared/src/types";
-
-export function latestWatchSummary(ctx: AppContext, householdId: number): WatchSummary {
-  const row = ctx.db.get<{ started_at: string; findings_json: string | null }>(
-    "SELECT started_at, findings_json FROM watch_runs WHERE household_id = ? ORDER BY id DESC LIMIT 1",
-    householdId,
-  );
-  if (!row) return { lastRunAt: null, findingsCount: null };
-  let count: number | null = null;
-  try {
-    const parsed = row.findings_json ? JSON.parse(row.findings_json) : null;
-    if (Array.isArray(parsed)) count = parsed.length;
-  } catch {
-    count = null;
-  }
-  return { lastRunAt: row.started_at, findingsCount: count };
-}
+import type { HouseholdView } from "../../../shared/src/types";
+import { emptyWatchSummary, latestWatchSummary } from "../services/watch";
 
 export function registerHouseholdRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
   // Household overview for the signed-in role (sitter: name only, no counts or people).
@@ -69,7 +54,8 @@ export function registerHouseholdRoutes(app: Hono<AppEnv>, ctx: AppContext): voi
       people: people.map((p) => ({ id: p.id, name: p.display_name, role: p.role, active: p.active === 1 })),
       counts: { documents, facts: factsCount, openQuestions },
       demoMode: ctx.config.demoMode,
-      watch: latestWatchSummary(ctx, household.id),
+      // Watch details (findings, last run, errors) are owner-only; family and sitter get an empty summary.
+      watch: auth.role === "owner" ? latestWatchSummary(ctx.db, household.id) : emptyWatchSummary(),
       degraded,
     };
     c.header("Cache-Control", "no-store");

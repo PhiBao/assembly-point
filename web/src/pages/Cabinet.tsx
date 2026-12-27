@@ -406,12 +406,40 @@ export function Cabinet() {
 
                   <div className="stack owner-side">
                     <section className="card stack watch-strip" aria-label="Readiness watch">
-                      <p className="eyebrow">Watch</p>
-                      <h3>{household?.watch.lastRunAt ? `${household.watch.findingsCount ?? "?"} findings` : "No watch run yet"}</h3>
-                      <p className="muted">
+                      <div className="row">
+                        <p className="eyebrow">Watch</p>
+                        <span className="mono muted">Daily · 13:00 UTC</span>
+                      </div>
+                      <h3>
                         {household?.watch.lastRunAt
-                          ? `Last watch ${formatShort(household.watch.lastRunAt)}.`
-                          : "The house checks its own paperwork every day at 13:00 UTC."}
+                          ? household.watch.findingsCount === 0
+                            ? "No findings"
+                            : `${household.watch.findingsCount} finding${household.watch.findingsCount === 1 ? "" : "s"}`
+                          : "No watch run yet"}
+                      </h3>
+                      {household?.watch.lastError && (
+                        <p className="field-error" role="status">
+                          {household.watch.lastError.message} Last failed attempt {formatShort(household.watch.lastError.startedAt)}.
+                        </p>
+                      )}
+                      {household && household.watch.findings.length > 0 && (
+                        <ul className="watch-findings">
+                          {household.watch.findings.map((f) => (
+                            <li key={f.id}>
+                              <div className="watch-finding-head">
+                                <strong>{f.title}</strong>
+                                <span className={`stamp ${f.severity === "urgent" ? "stamp-unmet" : "stamp-unknown"}`}>
+                                  {f.severity === "urgent" ? "Urgent" : "Watch"}
+                                </span>
+                              </div>
+                              <p className="muted">{f.detail}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="muted">
+                        {household?.watch.lastRunAt ? `Last watch ${formatShort(household.watch.lastRunAt)}. ` : ""}
+                        The house checks its own paperwork every day at 13:00 UTC.
                       </p>
                     </section>
                     <section className="card stack people-mini" aria-label="People and access">

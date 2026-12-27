@@ -258,9 +258,42 @@ export interface DrillCatalogEntry {
   latest: { runId: number; finishedAt: string; summary: DrillRunSummaryView } | null;
 }
 
+export type WatchFindingKind = "document_expiring" | "passport_expiry" | "contact_stale" | "open_conflict" | "open_question";
+export type WatchSeverity = "urgent" | "warning";
+
+export interface WatchFinding {
+  id: string;
+  kind: WatchFindingKind;
+  severity: WatchSeverity;
+  title: string;
+  detail: string;
+  refId: number;
+  daysLeft?: number;
+  daysStale?: number;
+  hoursOpen?: number;
+}
+
 export interface WatchSummary {
   lastRunAt: string | null;
   findingsCount: number | null;
+  findings: WatchFinding[];
+  lastError: { startedAt: string; message: string } | null;
+}
+
+export interface WatchRunView {
+  id: number;
+  startedAt: string;
+  findings: WatchFinding[];
+  findingsCount: number;
+  emailed: boolean;
+  error: string | null;
+}
+
+export interface WatchView {
+  householdId: number;
+  schedule: { cron: string; timezone: string; description: string };
+  latest: WatchSummary;
+  runs: WatchRunView[];
 }
 
 export interface HouseholdView {
@@ -323,7 +356,7 @@ export interface ProofView {
   scope: { summary: string | null; leaks: number | null; attempts: number | null; passed: boolean | null };
   zeroKeys: { forbiddenEnvVars: number; envClean: boolean; fileSummary: string | null; passed: boolean | null };
   voice: { passed: boolean; recordedAt: string; summary: Record<string, any> } | null;
-  watch: WatchSummary;
+  watch: { lastRunAt: string | null; findingsCount: number | null };
   pins: Record<string, string>;
   thresholds: Record<string, number>;
   spend: { spriteSpendLimitUsd: number; guardrailUsd: number; note: string };
