@@ -1,11 +1,11 @@
 {
   "version": "deciding-test-v1",
-  "updatedAt": "2026-12-27T00:02:49.863Z",
+  "updatedAt": "2026-12-27T00:09:46.700Z",
   "latest": {
     "tuning": {
-      "file": "evidence/runs/deciding-2026-12-27T00-02-49-862Z-tuning.json",
-      "runAt": "2026-12-27T00:02:49.862Z",
-      "commit": "a7d2560",
+      "file": "evidence/runs/deciding-2026-12-27T00-09-23-602Z-tuning.json",
+      "runAt": "2026-12-27T00:09:23.603Z",
+      "commit": "c431676",
       "pass": true,
       "criteria": [
         {
@@ -30,13 +30,13 @@
           "id": "citation-accuracy",
           "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
           "pass": true,
-          "detail": "verified=4/4"
+          "detail": "verified=5/5"
         },
         {
           "id": "drill-performance",
           "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
           "pass": true,
-          "detail": "median=296 ms, max=348 ms"
+          "detail": "median=336 ms, max=374 ms"
         }
       ],
       "metrics": {
@@ -47,13 +47,13 @@
           "unknown": 3
         },
         "actual": {
-          "met": 4,
+          "met": 5,
           "unmet": 6,
-          "unknown": 4,
+          "unknown": 3,
           "error": 0
         },
-        "matches": 13,
-        "accuracy": 0.9285714285714286,
+        "matches": 14,
+        "accuracy": 1,
         "falseReady": 0,
         "falseReadyKeys": [],
         "unmetTotal": 6,
@@ -65,15 +65,13 @@
         "unknownCorrect": 1,
         "unknownMissedKeys": [],
         "metTotal": 5,
-        "metHits": 4,
-        "metRecall": 0.8,
-        "actualMetTotal": 4,
-        "citationVerifiedCount": 4,
+        "metHits": 5,
+        "metRecall": 1,
+        "actualMetTotal": 5,
+        "citationVerifiedCount": 5,
         "citationAccuracy": 1,
         "citationFailures": [],
-        "missedKeys": [
-          "D1.3"
-        ],
+        "missedKeys": [],
         "unexpectedKeys": []
       },
       "baselineMetrics": {
@@ -129,24 +127,24 @@
         "unexpectedKeys": []
       },
       "perf": {
-        "medianMs": 296,
-        "maxMs": 348,
+        "medianMs": 336,
+        "maxMs": 374,
         "perDrillMs": {
-          "hospital-overnight": 348,
-          "power-cut": 296,
-          "sitter-locked-out": 151
+          "hospital-overnight": 374,
+          "power-cut": 336,
+          "sitter-locked-out": 161
         },
         "wallMs": [
-          382,
-          309,
-          165
+          415,
+          358,
+          184
         ]
       }
     },
     "heldout": {
-      "file": "evidence/runs/deciding-2026-12-26T23-03-27-831Z-heldout.json",
-      "runAt": "2026-12-26T23:03:27.831Z",
-      "commit": "15d940c",
+      "file": "evidence/runs/deciding-2026-12-27T00-09-27-762Z-heldout.json",
+      "runAt": "2026-12-27T00:09:27.762Z",
+      "commit": "c431676",
       "pass": true,
       "criteria": [
         {
@@ -177,7 +175,7 @@
           "id": "drill-performance",
           "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
           "pass": true,
-          "detail": "median=209 ms, max=367 ms"
+          "detail": "median=203 ms, max=356 ms"
         }
       ],
       "metrics": {
@@ -264,103 +262,90 @@
         "unexpectedKeys": []
       },
       "perf": {
-        "medianMs": 209,
-        "maxMs": 367,
+        "medianMs": 203,
+        "maxMs": 356,
         "perDrillMs": {
-          "phone-stolen": 209,
-          "pipe-burst": 367,
-          "storm-evacuation": 196
+          "phone-stolen": 203,
+          "pipe-burst": 356,
+          "storm-evacuation": 189
         },
         "wallMs": [
-          236,
-          383,
-          209
+          238,
+          379,
+          213
         ]
       }
     },
     "fixflip": {
-      "file": "evidence/runs/deciding-2026-12-26T23-04-00-282Z-fixflip.json",
-      "runAt": "2026-12-26T23:04:00.282Z",
-      "commit": "15d940c",
-      "pass": false,
+      "file": "evidence/runs/deciding-2026-12-27T00-09-46-694Z-fixflip.json",
+      "runAt": "2026-12-27T00:09:46.694Z",
+      "commit": "c431676",
+      "pass": true,
       "steps": [
         {
           "id": "fix1",
-          "exact": false,
+          "exact": true,
           "diff": {
             "D1.4": {
               "from": "unknown",
-              "to": "unmet"
+              "to": "met"
             }
           },
-          "missing": [
-            "D1.4"
-          ],
-          "unexpected": [
-            "D1.4"
-          ],
+          "missing": [],
+          "unexpected": [],
           "regressions": [],
           "changedCitationsVerified": true
         },
         {
           "id": "fix2",
-          "exact": false,
-          "diff": {
-            "D1.4": {
-              "from": "unmet",
-              "to": "unknown"
-            },
-            "D3.2": {
-              "from": "unmet",
-              "to": "met"
-            }
-          },
-          "missing": [
-            "D1.2",
-            "D6.5"
-          ],
-          "unexpected": [
-            "D1.4"
-          ],
-          "regressions": [],
-          "changedCitationsVerified": false
-        },
-        {
-          "id": "fix3",
-          "exact": false,
+          "exact": true,
           "diff": {
             "D1.2": {
               "from": "unmet",
               "to": "met"
             },
+            "D3.2": {
+              "from": "unmet",
+              "to": "met"
+            },
+            "D6.5": {
+              "from": "unmet",
+              "to": "met"
+            }
+          },
+          "missing": [],
+          "unexpected": [],
+          "regressions": [],
+          "changedCitationsVerified": true
+        },
+        {
+          "id": "fix3",
+          "exact": true,
+          "diff": {
             "D2.4": {
               "from": "unmet",
-              "to": "unknown"
+              "to": "met"
             },
             "D3.1": {
               "from": "unmet",
-              "to": "unknown"
+              "to": "met"
+            },
+            "D5.3": {
+              "from": "unmet",
+              "to": "met"
             }
           },
-          "missing": [
-            "D2.4",
-            "D3.1",
-            "D5.3"
-          ],
-          "unexpected": [
-            "D1.2",
-            "D2.4",
-            "D3.1"
-          ],
+          "missing": [],
+          "unexpected": [],
           "regressions": [],
-          "changedCitationsVerified": false
+          "changedCitationsVerified": true
         }
       ],
       "preFixMatchesTruth": false,
-      "newlyMetCitationsVerified": false,
+      "newlyMetCitationsVerified": true,
       "perf": {
-        "medianMs": 301,
-        "maxMs": 676,
+        "medianMs": 262,
+        "maxMs": 568,
         "count": 24
       }
     }
@@ -392,19 +377,91 @@
     },
     {
       "kind": "tuning",
+      "runAt": "2026-12-27T00:01:01.035Z",
+      "commit": "67e4918",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-01-01-034Z-tuning.json",
+      "rerunReason": "founder-approved rule fixes on new build (records authoritative, freshness poll, wording)"
+    },
+    {
+      "kind": "heldout",
+      "runAt": "2026-12-27T00:01:07.823Z",
+      "commit": "67e4918",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-01-07-823Z-heldout.json",
+      "rerunReason": "founder-approved rule fixes on new build (records authoritative, freshness poll, wording)"
+    },
+    {
+      "kind": "fixflip",
+      "runAt": "2026-12-27T00:01:26.249Z",
+      "commit": "67e4918",
+      "pass": false,
+      "file": "evidence/runs/deciding-2026-12-27T00-01-26-248Z-fixflip.json",
+      "rerunReason": "founder-approved rule fixes on new build (records authoritative, freshness poll, wording)"
+    },
+    {
+      "kind": "tuning",
       "runAt": "2026-12-27T00:02:49.862Z",
       "commit": "a7d2560",
       "pass": true,
       "file": "evidence/runs/deciding-2026-12-27T00-02-49-862Z-tuning.json",
       "rerunReason": "founder-approved rule fix build 3 (record authority scoped to record-based fix kinds)"
+    },
+    {
+      "kind": "tuning",
+      "runAt": "2026-12-27T00:06:02.616Z",
+      "commit": "7e7a917",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-06-02-615Z-tuning.json",
+      "rerunReason": "founder-approved rule fix build 4 (record-authority scope + stable wording; new build after scoped fix)"
+    },
+    {
+      "kind": "heldout",
+      "runAt": "2026-12-27T00:06:10.034Z",
+      "commit": "7e7a917",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-06-10-034Z-heldout.json",
+      "rerunReason": "founder-approved rule fix build 4 (record-authority scope + stable wording; new build after scoped fix)"
+    },
+    {
+      "kind": "fixflip",
+      "runAt": "2026-12-27T00:06:28.797Z",
+      "commit": "7e7a917",
+      "pass": false,
+      "file": "evidence/runs/deciding-2026-12-27T00-06-28-797Z-fixflip.json",
+      "rerunReason": "founder-approved rule fix build 4 (record-authority scope + stable wording; new build after scoped fix)"
+    },
+    {
+      "kind": "tuning",
+      "runAt": "2026-12-27T00:09:23.603Z",
+      "commit": "c431676",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-09-23-602Z-tuning.json",
+      "rerunReason": "founder-approved rule fix build 5 (records filtered before floor; stable D3.1/D5.3 wording)"
+    },
+    {
+      "kind": "heldout",
+      "runAt": "2026-12-27T00:09:27.762Z",
+      "commit": "c431676",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-09-27-762Z-heldout.json",
+      "rerunReason": "founder-approved rule fix build 5 (records filtered before floor; stable D3.1/D5.3 wording)"
+    },
+    {
+      "kind": "fixflip",
+      "runAt": "2026-12-27T00:09:46.694Z",
+      "commit": "c431676",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-09-46-694Z-fixflip.json",
+      "rerunReason": "founder-approved rule fix build 5 (records filtered before floor; stable D3.1/D5.3 wording)"
     }
   ],
   "overall": {
-    "decidingTestPass": false,
-    "checkedAt": "2026-12-27T00:02:49.863Z",
+    "decidingTestPass": true,
+    "checkedAt": "2026-12-27T00:09:46.700Z",
     "tuningPass": true,
     "heldoutPass": true,
-    "fixflipPass": false,
+    "fixflipPass": true,
     "falseReadyAnywhere": true,
     "separateCriteria": [
       {
