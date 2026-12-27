@@ -1,0 +1,81 @@
+{
+  "event": "isolation-live",
+  "at": "2026-12-27T03:16:36.888Z",
+  "landed": true,
+  "landedPath": "/house",
+  "meStatus": 200,
+  "me": {
+    "kind": "workos",
+    "role": "owner",
+    "isDemo": false,
+    "household": {
+      "id": 27,
+      "name": "Alvarez House",
+      "isDemo": false
+    },
+    "personLinked": true
+  },
+  "householdStatus": 200,
+  "household": {
+    "name": "Alvarez House",
+    "viewerRole": "owner",
+    "isDemoSession": false,
+    "counts": {
+      "documents": 0,
+      "facts": 0,
+      "openQuestions": 0
+    },
+    "peopleCount": 1
+  },
+  "cardStatus": 200,
+  "card": {
+    "householdName": "Alvarez House",
+    "viewerRole": "owner",
+    "isDemoSession": false,
+    "sources": []
+  },
+  "housePage": "Skip to content Assembly Point Waking the house…",
+  "logout": {
+    "logoutStatus": 200,
+    "meAfter": 401
+  },
+  "demo": {
+    "demoStatus": 200,
+    "me": {
+      "kind": "demo",
+      "isDemo": true,
+      "role": "owner",
+      "household": {
+        "id": 26,
+        "name": "The Alvarez House"
+      }
+    },
+    "card": {
+      "householdName": "The Alvarez House",
+      "isDemoSession": true,
+      "sources": [
+        "pediatric-record-2026.md",
+        "medication-list.md",
+        "pickup-authorization.md",
+        "vet-record-milo.md",
+        "health-insurance-card.md",
+        "renters-insurance.md",
+        "house-notes.md"
+      ]
+    }
+  },
+  "demoLanding": true,
+  "distinctHouseholds": true,
+  "realHouseholdSources": [],
+  "demoSources": [
+    "pediatric-record-2026.md",
+    "medication-list.md",
+    "pickup-authorization.md",
+    "vet-record-milo.md",
+    "health-insurance-card.md",
+    "renters-insurance.md",
+    "house-notes.md"
+  ],
+  "sourcesDisjoint": true,
+  "pass": true
+}
