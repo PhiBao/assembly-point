@@ -834,9 +834,15 @@ describe("T18 household, proof and ICE card routes", () => {
     expect(proof.connectors.every((c: any) => c.configured && /no key on the Sprite or in the repo/.test(c.keyLocation))).toBe(true);
     const metricNames = proof.metrics.map((m: any) => m.metric);
     expect(metricNames).toEqual(["False-ready", "UNMET recall", "UNKNOWN correctness", "Citation accuracy", "Fix-flip exactness", "Drill latency"]);
-    expect(proof.decidingTest).toMatchObject({ overallPass: true, heldoutPass: true, tuningPass: true, fixflipPass: true, heldoutCommit: "c431676" });
+    expect(proof.decidingTest).toMatchObject({
+      overallPass: true,
+      heldoutPass: true,
+      tuningPass: true,
+      fixflipPass: true,
+      heldoutCommit: expect.stringMatching(/^[0-9a-f]{7,}$/),
+    });
     expect(proof.decidingTest.missedKeys).toEqual(["D4.2"]);
-    expect(proof.decidingTest.historyCount).toBeGreaterThanOrEqual(13);
+    expect(proof.decidingTest.historyCount).toBeGreaterThanOrEqual(16);
     expect(proof.metrics[0].assemblyPoint).toContain("0 held-out");
     const raw = JSON.stringify(proof);
     for (const secret of ["conn_box_SECRET_abc", "conn_pc_SECRET_def", "conn_jev_SECRET_ghi", "conn_or_SECRET_jkl", "conn_dg_SECRET_mno", "conn_workos_SECRET_pqr", "conn_mail_SECRET_stu"]) {

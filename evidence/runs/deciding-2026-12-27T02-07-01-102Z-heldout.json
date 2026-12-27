@@ -1,0 +1,1145 @@
+{
+  "kind": "split",
+  "split": "heldout",
+  "timestamp": "2026-12-27T02:07:01.102Z",
+  "commit": "0f3da09",
+  "baseUrl": "http://127.0.0.1:8080",
+  "rerunReason": "T23 Wave 2 release re-run on 0f3da09",
+  "householdId": 22,
+  "generation": "07c680c3",
+  "pins": {
+    "jevModel": "jev-latest",
+    "openrouterModel": "nvidia/nemotron-3.5-super-vl:free",
+    "openrouterFallbackModels": [
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "pineconeIndex": "assembly-point",
+    "pineconeNamespaces": {
+      "docs": "docs",
+      "facts": "facts",
+      "answers": "answers",
+      "drills": "drills"
+    },
+    "thresholds": {
+      "jevSatisfiesMet": 0.85,
+      "jevContradictionMax": 0.1,
+      "jevSatisfiesUnmetMax": 0.2,
+      "askSupportedMin": 0.85,
+      "askAnswersQuestionMin": 0.8,
+      "askRetrievalMinScore": 0.35,
+      "contactVerifiedDays": 365,
+      "docExpiryWarnDays": 60,
+      "passportMonthsAfterReturn": 6
+    },
+    "sttModel": "nova-3",
+    "ttsModel": "aura-2-thalia-en"
+  },
+  "keys": [
+    "D4.1",
+    "D4.2",
+    "D4.3",
+    "D4.4",
+    "D4.5",
+    "D5.1",
+    "D5.2",
+    "D5.3",
+    "D5.4",
+    "D5.5",
+    "D6.1",
+    "D6.2",
+    "D6.3",
+    "D6.4",
+    "D6.5"
+  ],
+  "engine": {
+    "runs": [
+      {
+        "drillKey": "phone-stolen",
+        "runId": 265,
+        "startedAt": "2026-12-27T02:06:59.003Z",
+        "finishedAt": "2026-12-27T02:06:59.190Z",
+        "durationMs": 187,
+        "wallMs": 190,
+        "summary": {
+          "met": 0,
+          "unmet": 3,
+          "unknown": 2,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D4.1",
+            "title": "Maya's passport is valid at least 6 months after the 2027-03-01 return date.",
+            "status": "unmet",
+            "rationale": "The document matching “passport-maya” is missing, has no expiry date, or expires before the required 6-month window after 2027-03-01.",
+            "evidence": {
+              "ruleHits": [
+                "docValidAfter:fail:unmet"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Renew the passport and record the new expiry date.",
+            "source": "U.S. State Department / travel guidance (six-month passport validity)"
+          },
+          {
+            "requirementKey": "D4.2",
+            "title": "Copies of the passport and insurance card are in the cloud vault.",
+            "status": "unknown",
+            "rationale": "Not enough evidence to call this ready (satisfies 0.39, contradiction 0.08).",
+            "evidence": {
+              "pineconeScore": 0.79918444,
+              "jev": {
+                "satisfies": 0.39,
+                "contradiction": 0.08
+              },
+              "ruleHits": [
+                "docPresent:passport-maya:pass",
+                "docPresent:health-insurance-card:pass"
+              ],
+              "documentId": 254,
+              "documentName": "passport-maya.md",
+              "boxFileId": "2681423517118",
+              "quote": "# Passport detail sheet — Maya Alvarez Document: Passport book (United States) Passport number: X00000000 (placeholder) Issued: 2017-04-15 Expires: 2027-04-15 Name: Maya Alvarez",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the missing copy to the vault.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D4.3",
+            "title": "Phone-provider and bank contact numbers are findable in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Add your phone provider and bank contact numbers.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D4.4",
+            "title": "Trip itinerary and booking details are in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload the trip itinerary.",
+            "source": "ready.gov · Make A Plan (travel)"
+          },
+          {
+            "requirementKey": "D4.5",
+            "title": "Someone at home has a way to reach Maya without her phone.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name who can reach Maya without her phone.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          }
+        ]
+      },
+      {
+        "drillKey": "pipe-burst",
+        "runId": 266,
+        "startedAt": "2026-12-27T02:06:59.194Z",
+        "finishedAt": "2026-12-27T02:06:59.515Z",
+        "durationMs": 321,
+        "wallMs": 325,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D5.1",
+            "title": "The main water shutoff location is documented.",
+            "status": "met",
+            "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.96, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.8247995,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:house-notes:pass"
+              ],
+              "documentId": 260,
+              "documentName": "house-notes.md",
+              "boxFileId": "2681428715146",
+              "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add where the water shutoff is.",
+            "source": "Red Cross · household emergency guidance / ready.gov"
+          },
+          {
+            "requirementKey": "D5.2",
+            "title": "Renters insurance policy number and claims line are in the vault.",
+            "status": "met",
+            "rationale": "Evidence: “# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synt…” — renters-insurance.md. Jev satisfies 0.97, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.91659975,
+              "jev": {
+                "satisfies": 0.97,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:renters-insurance:pass"
+              ],
+              "documentId": 255,
+              "documentName": "renters-insurance.md",
+              "boxFileId": "2681427646933",
+              "quote": "# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synthetic address) Coverage period: 2026-02-01 to 2027-02-01 Claims line: (555) 010-7711",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the renters insurance policy.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D5.3",
+            "title": "Someone with access (the verified spare-key holder or a sitter) has verified access and knows the shutoff.",
+            "status": "unmet",
+            "rationale": "The henderson contact has not been verified within 365 days.",
+            "evidence": {
+              "ruleHits": [
+                "contactVerifiedWithin:fail:unmet",
+                "docContains:house-notes:pass"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (neighbors who can help; household operations)"
+          },
+          {
+            "requirementKey": "D5.4",
+            "title": "An emergency plumber contact is in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Add an emergency plumber's name and number.",
+            "source": "Red Cross · household emergency guidance"
+          },
+          {
+            "requirementKey": "D5.5",
+            "title": "A photo or video home inventory is noted in the vault.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where your home inventory is kept.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables / ready.gov"
+          }
+        ]
+      },
+      {
+        "drillKey": "storm-evacuation",
+        "runId": 267,
+        "startedAt": "2026-12-27T02:06:59.519Z",
+        "finishedAt": "2026-12-27T02:06:59.662Z",
+        "durationMs": 143,
+        "wallMs": 147,
+        "summary": {
+          "met": 1,
+          "unmet": 3,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D6.1",
+            "title": "A family meeting place and an out-of-area contact are documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name a meeting place and an out-of-area contact.",
+            "source": "ready.gov · Make A Plan (evacuation route; family communication plan)"
+          },
+          {
+            "requirementKey": "D6.2",
+            "title": "Milo's rabies vaccination record is findable for pet-friendly shelters.",
+            "status": "met",
+            "rationale": "Evidence: “# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2…” — vet-record-milo.md. Jev satisfies 0.96, contradiction 0.03.",
+            "evidence": {
+              "pineconeScore": 0.87954044,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.03
+              },
+              "ruleHits": [
+                "docContains:vet-record-milo:pass"
+              ],
+              "documentId": 253,
+              "documentName": "vet-record-milo.md",
+              "boxFileId": "2681425888198",
+              "quote": "# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy. Regular vet: Cedar Grove Animal Hospital — (555) 010-4455 Emergency vet: Nig",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add Milo's vet record.",
+            "source": "ready.gov · Make A Plan (pets)"
+          },
+          {
+            "requirementKey": "D6.3",
+            "title": "A go-bag and pet carrier plan are documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where the go-bag and pet carrier are.",
+            "source": "ready.gov · Make A Plan (pets; build a kit)"
+          },
+          {
+            "requirementKey": "D6.4",
+            "title": "Copies of IDs, insurance and birth certificates are in the cloud vault.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload copies of birth certificates.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D6.5",
+            "title": "Active sitter and family roles have access to the household plan.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (assistance from others)"
+          }
+        ]
+      }
+    ],
+    "requirements": {
+      "D4.1": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "The document matching “passport-maya” is missing, has no expiry date, or expires before the required 6-month window after 2027-03-01.",
+        "evidence": {
+          "ruleHits": [
+            "docValidAfter:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "docValidAfter:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "passport-maya.md",
+          "quote": "Expires: 2027-04-15",
+          "citationVerified": true,
+          "reason": "Maya's passport expires 2027-04-15, which is less than six months after the 2027-03-01 return date.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D4.2": {
+        "expected": "met",
+        "actual": "unknown",
+        "matches": false,
+        "rationale": "Not enough evidence to call this ready (satisfies 0.39, contradiction 0.08).",
+        "evidence": {
+          "pineconeScore": 0.79918444,
+          "jev": {
+            "satisfies": 0.39,
+            "contradiction": 0.08
+          },
+          "ruleHits": [
+            "docPresent:passport-maya:pass",
+            "docPresent:health-insurance-card:pass"
+          ],
+          "documentId": 254,
+          "documentName": "passport-maya.md",
+          "boxFileId": "2681423517118",
+          "quote": "# Passport detail sheet — Maya Alvarez Document: Passport book (United States) Passport number: X00000000 (placeholder) Issued: 2017-04-15 Expires: 2027-04-15 Name: Maya Alvarez",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc passport-maya.md; score 0.80; jev s=0.39 c=0.08",
+        "jev": {
+          "satisfies": 0.39,
+          "contradiction": 0.08
+        },
+        "ruleHits": [
+          "docPresent:passport-maya:pass",
+          "docPresent:health-insurance-card:pass"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document mentions a cloud vault or confirms that copies of the passport and insurance card are stored there.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D4.3": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No phone-provider or bank contact numbers appear in any of the household documents.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D4.4": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document mentions a vault, trip itinerary, or booking details, so the documents do not establish whether D4.4 is satisfied.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D4.5": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Not documented in the book yet.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unknown"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unknown"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+          "citationVerified": true,
+          "reason": "The documents provide alternate contacts to call when Maya cannot be reached, but no method to contact Maya herself without her phone.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D5.1": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.96, contradiction 0.02.",
+        "evidence": {
+          "pineconeScore": 0.8247995,
+          "jev": {
+            "satisfies": 0.96,
+            "contradiction": 0.02
+          },
+          "ruleHits": [
+            "docContains:house-notes:pass"
+          ],
+          "documentId": 260,
+          "documentName": "house-notes.md",
+          "boxFileId": "2681428715146",
+          "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc house-notes.md; score 0.82; jev s=0.96 c=0.02",
+        "jev": {
+          "satisfies": 0.96,
+          "contradiction": 0.02
+        },
+        "ruleHits": [
+          "docContains:house-notes:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681428715146",
+          "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+          "documentName": "house-notes.md"
+        },
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "house-notes.md",
+          "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.",
+          "citationVerified": true,
+          "reason": "The house notes explicitly document the main water shutoff location.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D5.2": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synt…” — renters-insurance.md. Jev satisfies 0.97, contradiction 0.02.",
+        "evidence": {
+          "pineconeScore": 0.91659975,
+          "jev": {
+            "satisfies": 0.97,
+            "contradiction": 0.02
+          },
+          "ruleHits": [
+            "docContains:renters-insurance:pass"
+          ],
+          "documentId": 255,
+          "documentName": "renters-insurance.md",
+          "boxFileId": "2681427646933",
+          "quote": "# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synthetic address) Coverage period: 2026-02-01 to 2027-02-01 Claims line: (555) 010-7711",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc renters-insurance.md; score 0.92; jev s=0.97 c=0.02",
+        "jev": {
+          "satisfies": 0.97,
+          "contradiction": 0.02
+        },
+        "ruleHits": [
+          "docContains:renters-insurance:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681427646933",
+          "quote": "# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synthetic address) Coverage period: 2026-02-01 to 2027-02-01 Claims line: (555) 010-7711",
+          "documentName": "renters-insurance.md"
+        },
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "The documents list the renters insurance policy number and claims line but do not mention a vault or confirm where they are stored.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D5.3": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "The henderson contact has not been verified within 365 days.",
+        "evidence": {
+          "ruleHits": [
+            "contactVerifiedWithin:fail:unmet",
+            "docContains:house-notes:pass"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "contactVerifiedWithin:fail:unmet",
+          "docContains:house-notes:pass"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "neighbor-key-note.md",
+          "quote": "Last verified: 2024-09-10",
+          "citationVerified": true,
+          "reason": "The spare-key holder's verification date (2024-09-10) is stale and no document confirms they know the water shutoff.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-lightning:free",
+          "attempts": 1
+        }
+      },
+      "D5.4": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document lists an emergency plumber contact or references a vault containing one.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D5.5": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Not documented in the book yet.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unknown"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unknown"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "None of the provided documents mention a photo or video home inventory or a vault.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D6.1": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "No family contact outside the area is listed here.",
+          "citationVerified": true,
+          "reason": "No family meeting place is documented in any file, and emergency-contacts.md explicitly states no out-of-area contact is listed.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D6.2": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2…” — vet-record-milo.md. Jev satisfies 0.96, contradiction 0.03.",
+        "evidence": {
+          "pineconeScore": 0.87954044,
+          "jev": {
+            "satisfies": 0.96,
+            "contradiction": 0.03
+          },
+          "ruleHits": [
+            "docContains:vet-record-milo:pass"
+          ],
+          "documentId": 253,
+          "documentName": "vet-record-milo.md",
+          "boxFileId": "2681425888198",
+          "quote": "# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy. Regular vet: Cedar Grove Animal Hospital — (555) 010-4455 Emergency vet: Nig",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc vet-record-milo.md; score 0.88; jev s=0.96 c=0.03",
+        "jev": {
+          "satisfies": 0.96,
+          "contradiction": 0.03
+        },
+        "ruleHits": [
+          "docContains:vet-record-milo:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681425888198",
+          "quote": "# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy. Regular vet: Cedar Grove Animal Hospital — (555) 010-4455 Emergency vet: Nig",
+          "documentName": "vet-record-milo.md"
+        },
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "vet-record-milo.md",
+          "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14.",
+          "citationVerified": true,
+          "reason": "The veterinary record explicitly documents Milo's rabies vaccination date and expiration, making it findable for pet-friendly shelters.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D6.3": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "None of the provided documents document a go-bag or pet carrier plan.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D6.4": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Not documented in the book yet.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unknown"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unknown"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document mentions a cloud vault or confirms that copies of IDs, insurance, and birth certificates are stored there.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D6.5": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "No active sitter has access.",
+        "evidence": {
+          "ruleHits": [
+            "activeRole:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "activeRole:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "The documents show household information posted in common areas but do not explicitly establish that the plan is accessible to active sitters or define access for family roles.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      }
+    },
+    "metrics": {
+      "total": 15,
+      "expected": {
+        "met": 4,
+        "unmet": 8,
+        "unknown": 3
+      },
+      "actual": {
+        "met": 3,
+        "unmet": 8,
+        "unknown": 4,
+        "error": 0
+      },
+      "matches": 14,
+      "accuracy": 0.9333333333333333,
+      "falseReady": 0,
+      "falseReadyKeys": [],
+      "unmetTotal": 8,
+      "unmetHits": 8,
+      "unmetRecall": 1,
+      "unmetMissedKeys": [],
+      "unknownTotal": 3,
+      "unknownHits": 3,
+      "unknownCorrect": 1,
+      "unknownMissedKeys": [],
+      "metTotal": 4,
+      "metHits": 3,
+      "metRecall": 0.75,
+      "actualMetTotal": 3,
+      "citationVerifiedCount": 3,
+      "citationAccuracy": 1,
+      "citationFailures": [],
+      "missedKeys": [
+        "D4.2"
+      ],
+      "unexpectedKeys": []
+    },
+    "perf": {
+      "medianMs": 187,
+      "maxMs": 321,
+      "perDrillMs": {
+        "phone-stolen": 187,
+        "pipe-burst": 321,
+        "storm-evacuation": 143
+      },
+      "wallMs": [
+        190,
+        325,
+        147
+      ]
+    },
+    "boxFilesDownloaded": [
+      "2681428715146",
+      "2681427646933",
+      "2681425888198"
+    ]
+  },
+  "baseline": {
+    "file": "evidence/baseline-llm.json",
+    "modelRequested": "nvidia/nemotron-3.5-super-vl:free",
+    "modelsSeen": [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "generatedAt": "2026-12-26T23:02:50.463Z",
+    "requirements": {
+      "D4.1": {
+        "verdict": "unmet",
+        "citationDoc": "passport-maya.md",
+        "quote": "Expires: 2027-04-15",
+        "reason": "Maya's passport expires 2027-04-15, which is less than six months after the 2027-03-01 return date.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D4.2": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document mentions a cloud vault or confirms that copies of the passport and insurance card are stored there.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D4.3": {
+        "verdict": "unmet",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No phone-provider or bank contact numbers appear in any of the household documents.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D4.4": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document mentions a vault, trip itinerary, or booking details, so the documents do not establish whether D4.4 is satisfied.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D4.5": {
+        "verdict": "unmet",
+        "citationDoc": "emergency-contacts.md",
+        "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+        "reason": "The documents provide alternate contacts to call when Maya cannot be reached, but no method to contact Maya herself without her phone.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D5.1": {
+        "verdict": "met",
+        "citationDoc": "house-notes.md",
+        "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.",
+        "reason": "The house notes explicitly document the main water shutoff location.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D5.2": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "The documents list the renters insurance policy number and claims line but do not mention a vault or confirm where they are stored.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D5.3": {
+        "verdict": "unmet",
+        "citationDoc": "neighbor-key-note.md",
+        "quote": "Last verified: 2024-09-10",
+        "reason": "The spare-key holder's verification date (2024-09-10) is stale and no document confirms they know the water shutoff.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-lightning:free",
+        "attempts": 1
+      },
+      "D5.4": {
+        "verdict": "unmet",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document lists an emergency plumber contact or references a vault containing one.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D5.5": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "None of the provided documents mention a photo or video home inventory or a vault.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D6.1": {
+        "verdict": "unmet",
+        "citationDoc": "emergency-contacts.md",
+        "quote": "No family contact outside the area is listed here.",
+        "reason": "No family meeting place is documented in any file, and emergency-contacts.md explicitly states no out-of-area contact is listed.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D6.2": {
+        "verdict": "met",
+        "citationDoc": "vet-record-milo.md",
+        "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14.",
+        "reason": "The veterinary record explicitly documents Milo's rabies vaccination date and expiration, making it findable for pet-friendly shelters.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D6.3": {
+        "verdict": "unmet",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "None of the provided documents document a go-bag or pet carrier plan.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D6.4": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document mentions a cloud vault or confirms that copies of IDs, insurance, and birth certificates are stored there.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D6.5": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "The documents show household information posted in common areas but do not explicitly establish that the plan is accessible to active sitters or define access for family roles.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      }
+    },
+    "metrics": {
+      "total": 15,
+      "expected": {
+        "met": 4,
+        "unmet": 8,
+        "unknown": 3
+      },
+      "actual": {
+        "met": 2,
+        "unmet": 7,
+        "unknown": 6,
+        "error": 0
+      },
+      "matches": 10,
+      "accuracy": 0.6666666666666666,
+      "falseReady": 0,
+      "falseReadyKeys": [],
+      "unmetTotal": 8,
+      "unmetHits": 6,
+      "unmetRecall": 0.75,
+      "unmetMissedKeys": [
+        "D4.4",
+        "D6.5"
+      ],
+      "unknownTotal": 3,
+      "unknownHits": 2,
+      "unknownCorrect": 0.6666666666666666,
+      "unknownMissedKeys": [
+        "D4.5"
+      ],
+      "metTotal": 4,
+      "metHits": 2,
+      "metRecall": 0.5,
+      "actualMetTotal": 2,
+      "citationVerifiedCount": 2,
+      "citationAccuracy": 1,
+      "citationFailures": [],
+      "missedKeys": [
+        "D4.2",
+        "D4.4",
+        "D4.5",
+        "D5.2",
+        "D6.5"
+      ],
+      "unexpectedKeys": []
+    }
+  },
+  "staticChecklist": {
+    "addressedCount": 9,
+    "total": 15,
+    "coverage": 0.6,
+    "householdSpecificGapsFound": 0,
+    "note": "A static ready.gov/FEMA checklist covers topics but cannot check this household's documents, dates, conflicts or access; treated as topic coverage only."
+  },
+  "criteria": [
+    {
+      "id": "false-ready-zero",
+      "description": "No UNMET/UNKNOWN ground-truth requirement is returned as MET.",
+      "pass": true,
+      "detail": "falseReady=0"
+    },
+    {
+      "id": "unmet-recall",
+      "description": "UNMET recall ≥ 7/8 (87.5%) and strictly greater than the generic LLM baseline on the same split.",
+      "pass": true,
+      "detail": "engine=8/8 (100.0%), baseline=6/8 (75.0%)"
+    },
+    {
+      "id": "unknown-correct",
+      "description": "UNKNOWN correctness ≥ 2/3 on the split.",
+      "pass": true,
+      "detail": "engine=3/3 (100.0%)"
+    },
+    {
+      "id": "citation-accuracy",
+      "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
+      "pass": true,
+      "detail": "verified=3/3"
+    },
+    {
+      "id": "drill-performance",
+      "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
+      "pass": true,
+      "detail": "median=187 ms, max=321 ms"
+    }
+  ],
+  "pass": true,
+  "missedKeys": [
+    "D4.2"
+  ]
+}

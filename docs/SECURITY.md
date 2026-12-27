@@ -140,7 +140,7 @@ send email (watch digest is always skipped for the demo household), exceed uploa
 another household. `scripts/reset-demo.ts` restores the seeded house; the Sprite spend limit is $15
 and there are no always-on background loops.
 
-## 8. Egress lockdown (T21 live test)
+## 8. Egress lockdown (T21/T23 live test)
 
 Policy tested on the live Sprite (via `fly sprites network-policy set`):
 
@@ -151,23 +151,30 @@ Policy tested on the live Sprite (via `fly sprites network-policy set`):
    cookie, but `/api/me` returned 401 because the WorkOS SDK verifies the sealed session's access
    token with `jose` `createRemoteJWKSet`, which uses the global fetch to
    `https://api.workos.com/sso/jwks/<clientId>` instead of the gateway-routed SDK fetch.
-2. **Final minimum policy** — `{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*","action":"deny"}]}`
-   (exact allow beats wildcard deny; everything else is denied). Re-verified live on commit
-   `8f81abc`:
+2. **WorkOS-only policy** — allow `api.workos.com`, deny `*`. WorkOS login and drills/Ask/voice
+   worked, but T23's demo reset then failed with Box `Gateway HTTP 500 (box)` and sanitized gateway
+   detail `oauth_unreachable`: the Box connector's OAuth access token had expired and its refresh
+   call needs outbound HTTPS to `api.box.com`; that domain was blocked by the deny-all catch-all.
+3. **Final minimum policy** — `{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"*","action":"deny"}]}`
+   (exact allows beat the wildcard deny; everything else is denied). Re-verified live:
    - direct external egress blocked (same test);
-   - drill run via UI: `2 MET · 2 UNMET · 1 UNKNOWN` (Pinecone + Jev through gateway);
-   - Ask “Can Milo have cheese?” answered `Diet: no dairy.` citing `vet-record-milo.md` in ~550 ms;
-   - Deepgram TTS `POST /api/voice/speak` → 200 `audio/mpeg` (11.8 KB); STT `POST
-     /api/voice/transcribe` → 200 with expected words;
+   - Box through the gateway: folder list 200, upload + download probe round-tripped 19 bytes,
+     `scripts/reset-demo.ts` completed (household re-seeded, 12 documents/facts, 6 runs);
+   - drill run via UI/API: `2 MET · 2 UNMET · 1 UNKNOWN` (Pinecone + Jev through gateway);
+   - Ask “Can Milo have cheese?” answered `Diet: no dairy.` citing `vet-record-milo.md`;
+   - Deepgram TTS `POST /api/voice/speak` → 200 `audio/mpeg`; STT `POST /api/voice/transcribe` →
+     200 with expected words; 5-question voice round-trip passed (`evidence/voice-roundtrip.json`);
    - `/api/proof` shows all seven connectors configured;
    - WorkOS hosted AuthKit sign-in (email + password) → `/house`, `/api/me` 200 `kind: "workos"`,
      `role: "owner"`;
-   - `readiness-watch` automation run → exit code 0; loopback script unaffected.
+   - `readiness-watch` automation run → exit code 0; loopback script unaffected;
+   - `scripts/scope-test.ts --api` live probes passed (114 attempts, 0 leaks, 0 failures).
 
-Only `api.workos.com` is allowed outbound, and only its public JWKS is fetched there (no credential
-is sent; API calls still go through the gateway). This is the single residual external dependency
-found by the deny-all test; it is documented here and in `evidence/egress.txt`. If WorkOS later
-exposes a JWKS-only gateway path or SDK fetch hook, the domain rule can be removed.
+Only `api.workos.com` (public JWKS, no credential) and `api.box.com` (OAuth refresh/API for the
+gateway Box connector, no credential in the Sprite) are allowed outbound; all other egress is denied.
+These are the only external domains found necessary by the live deny-all tests; they are documented
+here and in `evidence/egress.txt`. If the gateway/SDK later removes the direct JWKS/refresh fetches,
+those rules can be dropped.
 
 ## 9. Error hygiene and logging
 

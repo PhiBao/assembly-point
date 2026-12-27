@@ -4,13 +4,14 @@ commit: 8f81abc
 sprite: assembly-point (org kiter)
 
 policy (final):
-{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*","action":"deny"}]}
+{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"*","action":"deny"}]}
 
 deny-all attempt:
 policy: {"rules":[{"domain":"*","action":"deny"}]}
 direct egress from sprite: BLOCKED (fetch https://example.com -> EAI_AGAIN)
 drills/ask/voice/proof/automation via sprite.internal gateway: PASS
 WorkOS login under deny-all: FAIL - callback issued cookie but /api/me 401; WorkOS SDK jose JWKS fetch goes directly to api.workos.com (not via gateway)
+Box under WorkOS-only policy: FAIL - gateway HTTP 500 (box) oauth_unreachable when Box OAuth access token refresh needed api.box.com
 
 final minimum policy:
 direct egress from sprite: BLOCKED (EAI_AGAIN)
@@ -20,7 +21,9 @@ tts: PASS (HTTP 200 audio/mpeg 12384 bytes)
 stt: PASS (HTTP 200 transcript length 72)
 proof connectors configured: Box=yes, Pinecone=yes, TypeSafe Jev=yes, OpenRouter=yes, Deepgram=yes, WorkOS=yes, AgentMail=yes
 workos_authkit_login: PASS (kind=workos, role=owner, /api/me=200)
+Box OAuth refresh (T23 reset) under final policy: PASS - folder list 200; upload+download probe round-tripped 19 bytes; reset-demo re-seeded household 24 (12 docs/facts, 6 runs)
+T23 release re-run commit 0f3da09: tuning 14/14; held-out 14/15 (D4.2 UNKNOWN, 0 false-ready); fix-flip 3/3 exact; scope --api 114 probes 0 leaks; voice round-trip passed (median 149 ms); zero-key scan 0
 readiness-watch automation run under final policy: exit 0 (last_error null)
 
-result: PASS - only api.workos.com allowed outbound (public JWKS only, no credential); all other egress denied; provider calls use the internal connector gateway
+result: PASS - only api.workos.com (public JWKS) and api.box.com (Box OAuth refresh/API via gateway) allowed outbound; no credential leaves the gateway; all other egress denied; provider calls use the internal connector gateway
 passed: true

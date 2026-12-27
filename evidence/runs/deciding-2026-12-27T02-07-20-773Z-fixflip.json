@@ -1,0 +1,1346 @@
+{
+  "kind": "fixflip",
+  "timestamp": "2026-12-27T02:07:20.774Z",
+  "commit": "0f3da09",
+  "baseUrl": "http://127.0.0.1:8080",
+  "rerunReason": "T23 Wave 2 release fix-flip on 0f3da09",
+  "householdId": 22,
+  "generation": "07c680c3",
+  "pins": {
+    "jevModel": "jev-latest",
+    "pineconeIndex": "assembly-point",
+    "pineconeNamespaces": {
+      "docs": "docs",
+      "facts": "facts",
+      "answers": "answers",
+      "drills": "drills"
+    },
+    "thresholds": {
+      "jevSatisfiesMet": 0.85,
+      "jevContradictionMax": 0.1,
+      "jevSatisfiesUnmetMax": 0.2,
+      "askSupportedMin": 0.85,
+      "askAnswersQuestionMin": 0.8,
+      "askRetrievalMinScore": 0.35,
+      "contactVerifiedDays": 365,
+      "docExpiryWarnDays": 60,
+      "passportMonthsAfterReturn": 6
+    }
+  },
+  "preFix": {
+    "runs": [
+      {
+        "drillKey": "hospital-overnight",
+        "runId": 268,
+        "startedAt": "2026-12-27T02:07:07.205Z",
+        "finishedAt": "2026-12-27T02:07:07.491Z",
+        "durationMs": 286,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D1.1",
+            "title": "The sitter on duty (Jules) is authorized to collect Sam from school.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say who can pick Sam up: “Jules is authorized to collect Sam from school.”",
+            "source": "ready.gov · Make A Plan (household needs: school-age children)"
+          },
+          {
+            "requirementKey": "D1.2",
+            "title": "A helper with the sitter role has active access to the house plan and emergency card.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (who will care for dependents or pets)"
+          },
+          {
+            "requirementKey": "D1.3",
+            "title": "Sam's health insurance card with his member ID is in the vault and findable.",
+            "status": "met",
+            "rationale": "Evidence: “# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (c…” — health-insurance-card.md. Jev satisfies 0.97, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.8831519,
+              "jev": {
+                "satisfies": 0.97,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:health-insurance-card:pass"
+              ],
+              "documentId": 250,
+              "documentName": "health-insurance-card.md",
+              "boxFileId": "2681423110941",
+              "quote": "# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (child) Member ID: AP-8842-01 PCP: Dr. Priya Shah — (555) 010-2233 Effective through: 2027-12-31 Member s",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload Sam's health insurance card.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D1.4",
+            "title": "Sam's pediatrician contact is recorded and unambiguous.",
+            "status": "unknown",
+            "rationale": "Two records conflict for pediatrician_phone and need an owner decision.",
+            "evidence": {
+              "ruleHits": [
+                "noOpenConflict:pediatrician_phone:fail:unknown",
+                "factValue:pediatrician_phone:pass"
+              ]
+            },
+            "fixKind": "resolve-conflict",
+            "fixHint": "Choose the correct pediatrician number.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          },
+          {
+            "requirementKey": "D1.5",
+            "title": "Sam's allergy and epinephrine information is available to whoever is caring for him.",
+            "status": "met",
+            "rationale": "Evidence: “# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medica…” — allergy-action-plan.md. Jev satisfies 0.96, contradiction 0.08.",
+            "evidence": {
+              "pineconeScore": 0.8977197,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.08
+              },
+              "ruleHits": [
+                "docContains:allergy-action-plan:pass"
+              ],
+              "documentId": 258,
+              "documentName": "allergy-action-plan.md",
+              "boxFileId": "2681425422708",
+              "quote": "# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office. Contact",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add Sam's allergy action plan.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          }
+        ]
+      },
+      {
+        "drillKey": "power-cut",
+        "runId": 269,
+        "startedAt": "2026-12-27T02:07:07.495Z",
+        "finishedAt": "2026-12-27T02:07:07.781Z",
+        "durationMs": 286,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D2.1",
+            "title": "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where the go-bag is and what is in it.",
+            "source": "ready.gov · Make A Plan / build a kit"
+          },
+          {
+            "requirementKey": "D2.2",
+            "title": "The utility account number and outage line are findable.",
+            "status": "met",
+            "rationale": "Evidence: “# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3…” — utility-bill.md. Jev satisfies 0.98, contradiction 0.01.",
+            "evidence": {
+              "pineconeScore": 0.92087513,
+              "jev": {
+                "satisfies": 0.98,
+                "contradiction": 0.01
+              },
+              "ruleHits": [
+                "docContains:utility-bill:pass"
+              ],
+              "documentId": 257,
+              "documentName": "utility-bill.md",
+              "boxFileId": "2681426922269",
+              "quote": "# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3300 Customer service: (555) 010-3301",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add a utility bill.",
+            "source": "ready.gov · Make A Plan (alerts and warnings)"
+          },
+          {
+            "requirementKey": "D2.3",
+            "title": "A plan for Milo exists if the house has no heat for 24 hours (carrier, blankets, place to stay).",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where Milo would stay if the heat went out.",
+            "source": "ready.gov · Make A Plan (household needs: pets)"
+          },
+          {
+            "requirementKey": "D2.4",
+            "title": "At least two emergency contacts are recorded and verified within the last 12 months.",
+            "status": "unmet",
+            "rationale": "Only 1 contact(s) verified within 365 days (need 2).",
+            "evidence": {
+              "ruleHits": [
+                "contactsVerifiedCount:1:fail:unmet"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          },
+          {
+            "requirementKey": "D2.5",
+            "title": "The medication list is findable and says whether refrigeration is needed.",
+            "status": "met",
+            "rationale": "Evidence: “# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration nee…” — medication-list.md. Jev satisfies 0.94, contradiction 0.04.",
+            "evidence": {
+              "pineconeScore": 0.9150465,
+              "jev": {
+                "satisfies": 0.94,
+                "contradiction": 0.04
+              },
+              "ruleHits": [
+                "docContains:medication-list:pass"
+              ],
+              "documentId": 259,
+              "documentName": "medication-list.md",
+              "boxFileId": "2681429108477",
+              "quote": "# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration needed. Pharmacy: Oak Pharmacy — (555) 010-3344",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the medication list.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          }
+        ]
+      },
+      {
+        "drillKey": "sitter-locked-out",
+        "runId": 270,
+        "startedAt": "2026-12-27T02:07:07.785Z",
+        "finishedAt": "2026-12-27T02:07:07.937Z",
+        "durationMs": 152,
+        "summary": {
+          "met": 1,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 4
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D3.1",
+            "title": "The spare-key holder's contact is verified within the last 12 months.",
+            "status": "unmet",
+            "rationale": "The henderson contact has not been verified within 365 days.",
+            "evidence": {
+              "ruleHits": [
+                "contactVerifiedWithin:fail:unmet"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (neighbors who can help)"
+          },
+          {
+            "requirementKey": "D3.2",
+            "title": "Jules has active access to the house plan and can ask the house questions.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (assistance from others)"
+          },
+          {
+            "requirementKey": "D3.3",
+            "title": "Wi-Fi, alarm, and shutoff instructions are in the vault.",
+            "status": "met",
+            "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.94, contradiction 0.03.",
+            "evidence": {
+              "pineconeScore": 0.8963287,
+              "jev": {
+                "satisfies": 0.94,
+                "contradiction": 0.03
+              },
+              "ruleHits": [
+                "docContains:house-notes:pass"
+              ],
+              "documentId": 260,
+              "documentName": "house-notes.md",
+              "boxFileId": "2681428715146",
+              "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload house notes.",
+            "source": "ready.gov · Make A Plan (household operations)"
+          },
+          {
+            "requirementKey": "D3.4",
+            "title": "A second way exists to reach Maya or a backup if the sitter's phone can't reach her.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name a backup person or way to reach Maya.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          }
+        ]
+      },
+      {
+        "drillKey": "phone-stolen",
+        "runId": 271,
+        "startedAt": "2026-12-27T02:07:07.940Z",
+        "finishedAt": "2026-12-27T02:07:08.058Z",
+        "durationMs": 118,
+        "summary": {
+          "met": 0,
+          "unmet": 3,
+          "unknown": 2,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D4.1",
+            "title": "Maya's passport is valid at least 6 months after the 2027-03-01 return date.",
+            "status": "unmet",
+            "rationale": "The document matching “passport-maya” is missing, has no expiry date, or expires before the required 6-month window after 2027-03-01.",
+            "evidence": {
+              "ruleHits": [
+                "docValidAfter:fail:unmet"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Renew the passport and record the new expiry date.",
+            "source": "U.S. State Department / travel guidance (six-month passport validity)"
+          },
+          {
+            "requirementKey": "D4.2",
+            "title": "Copies of the passport and insurance card are in the cloud vault.",
+            "status": "unknown",
+            "rationale": "Not enough evidence to call this ready (satisfies 0.40, contradiction 0.04).",
+            "evidence": {
+              "pineconeScore": 0.79918444,
+              "jev": {
+                "satisfies": 0.4,
+                "contradiction": 0.04
+              },
+              "ruleHits": [
+                "docPresent:passport-maya:pass",
+                "docPresent:health-insurance-card:pass"
+              ],
+              "documentId": 254,
+              "documentName": "passport-maya.md",
+              "boxFileId": "2681423517118",
+              "quote": "# Passport detail sheet — Maya Alvarez Document: Passport book (United States) Passport number: X00000000 (placeholder) Issued: 2017-04-15 Expires: 2027-04-15 Name: Maya Alvarez",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the missing copy to the vault.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D4.3",
+            "title": "Phone-provider and bank contact numbers are findable in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Add your phone provider and bank contact numbers.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D4.4",
+            "title": "Trip itinerary and booking details are in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload the trip itinerary.",
+            "source": "ready.gov · Make A Plan (travel)"
+          },
+          {
+            "requirementKey": "D4.5",
+            "title": "Someone at home has a way to reach Maya without her phone.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name who can reach Maya without her phone.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          }
+        ]
+      },
+      {
+        "drillKey": "pipe-burst",
+        "runId": 272,
+        "startedAt": "2026-12-27T02:07:08.061Z",
+        "finishedAt": "2026-12-27T02:07:08.366Z",
+        "durationMs": 305,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D5.1",
+            "title": "The main water shutoff location is documented.",
+            "status": "met",
+            "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.96, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.8247995,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:house-notes:pass"
+              ],
+              "documentId": 260,
+              "documentName": "house-notes.md",
+              "boxFileId": "2681428715146",
+              "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add where the water shutoff is.",
+            "source": "Red Cross · household emergency guidance / ready.gov"
+          },
+          {
+            "requirementKey": "D5.2",
+            "title": "Renters insurance policy number and claims line are in the vault.",
+            "status": "met",
+            "rationale": "Evidence: “# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synt…” — renters-insurance.md. Jev satisfies 0.97, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.91659975,
+              "jev": {
+                "satisfies": 0.97,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:renters-insurance:pass"
+              ],
+              "documentId": 255,
+              "documentName": "renters-insurance.md",
+              "boxFileId": "2681427646933",
+              "quote": "# Pinewood Renters — Declarations Summary Policy number: PR-2299-1 Insured: Maya and Dev Alvarez Property: 42 Juniper Street, Apt 3 (synthetic address) Coverage period: 2026-02-01 to 2027-02-01 Claims line: (555) 010-7711",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the renters insurance policy.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D5.3",
+            "title": "Someone with access (the verified spare-key holder or a sitter) has verified access and knows the shutoff.",
+            "status": "unmet",
+            "rationale": "The henderson contact has not been verified within 365 days.",
+            "evidence": {
+              "ruleHits": [
+                "contactVerifiedWithin:fail:unmet",
+                "docContains:house-notes:pass"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (neighbors who can help; household operations)"
+          },
+          {
+            "requirementKey": "D5.4",
+            "title": "An emergency plumber contact is in the vault.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Add an emergency plumber's name and number.",
+            "source": "Red Cross · household emergency guidance"
+          },
+          {
+            "requirementKey": "D5.5",
+            "title": "A photo or video home inventory is noted in the vault.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where your home inventory is kept.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables / ready.gov"
+          }
+        ]
+      },
+      {
+        "drillKey": "storm-evacuation",
+        "runId": 273,
+        "startedAt": "2026-12-27T02:07:08.370Z",
+        "finishedAt": "2026-12-27T02:07:08.515Z",
+        "durationMs": 145,
+        "summary": {
+          "met": 1,
+          "unmet": 3,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D6.1",
+            "title": "A family meeting place and an out-of-area contact are documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name a meeting place and an out-of-area contact.",
+            "source": "ready.gov · Make A Plan (evacuation route; family communication plan)"
+          },
+          {
+            "requirementKey": "D6.2",
+            "title": "Milo's rabies vaccination record is findable for pet-friendly shelters.",
+            "status": "met",
+            "rationale": "Evidence: “# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2…” — vet-record-milo.md. Jev satisfies 0.96, contradiction 0.03.",
+            "evidence": {
+              "pineconeScore": 0.87954044,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.03
+              },
+              "ruleHits": [
+                "docContains:vet-record-milo:pass"
+              ],
+              "documentId": 253,
+              "documentName": "vet-record-milo.md",
+              "boxFileId": "2681425888198",
+              "quote": "# Cedar Grove Animal Hospital — Patient Record Patient: Milo Alvarez (dog) Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy. Regular vet: Cedar Grove Animal Hospital — (555) 010-4455 Emergency vet: Nig",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add Milo's vet record.",
+            "source": "ready.gov · Make A Plan (pets)"
+          },
+          {
+            "requirementKey": "D6.3",
+            "title": "A go-bag and pet carrier plan are documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where the go-bag and pet carrier are.",
+            "source": "ready.gov · Make A Plan (pets; build a kit)"
+          },
+          {
+            "requirementKey": "D6.4",
+            "title": "Copies of IDs, insurance and birth certificates are in the cloud vault.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload copies of birth certificates.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D6.5",
+            "title": "Active sitter and family roles have access to the household plan.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (assistance from others)"
+          }
+        ]
+      }
+    ],
+    "statuses": {
+      "D1.1": "unmet",
+      "D1.2": "unmet",
+      "D1.3": "met",
+      "D1.4": "unknown",
+      "D1.5": "met",
+      "D2.1": "unmet",
+      "D2.2": "met",
+      "D2.3": "unknown",
+      "D2.4": "unmet",
+      "D2.5": "met",
+      "D3.1": "unmet",
+      "D3.2": "unmet",
+      "D3.3": "met",
+      "D3.4": "unknown",
+      "D4.1": "unmet",
+      "D4.2": "unknown",
+      "D4.3": "unmet",
+      "D4.4": "unmet",
+      "D4.5": "unknown",
+      "D5.1": "met",
+      "D5.2": "met",
+      "D5.3": "unmet",
+      "D5.4": "unmet",
+      "D5.5": "unknown",
+      "D6.1": "unmet",
+      "D6.2": "met",
+      "D6.3": "unmet",
+      "D6.4": "unknown",
+      "D6.5": "unmet"
+    },
+    "matchesTruth": false,
+    "missedKeys": [
+      "D4.2"
+    ]
+  },
+  "steps": [
+    {
+      "id": "fix1",
+      "label": "Resolve pediatrician conflict in favor of (555) 010-2233",
+      "request": {
+        "method": "POST",
+        "path": "/api/facts/238/resolve-conflict",
+        "body": {
+          "conflictId": 20
+        }
+      },
+      "apiResponse": {
+        "conflict": {
+          "id": 20,
+          "status": "resolved",
+          "resolvedFactId": 238
+        },
+        "winningFact": {
+          "id": 238,
+          "subject": "Sam",
+          "predicate": "pediatrician_phone",
+          "value": "(555) 010-2233"
+        },
+        "supersededIds": [
+          239,
+          240
+        ],
+        "record": {
+          "documentId": 262,
+          "name": "record-conflict-pediatrician-phone-20261227020708-ca0c.txt",
+          "boxFileId": "2681660723467"
+        }
+      },
+      "runs": [
+        {
+          "drillKey": "hospital-overnight",
+          "runId": 274,
+          "startedAt": "2026-12-27T02:07:10.788Z",
+          "finishedAt": "2026-12-27T02:07:11.142Z",
+          "durationMs": 354,
+          "summary": {
+            "met": 3,
+            "unmet": 2,
+            "unknown": 0,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "power-cut",
+          "runId": 275,
+          "startedAt": "2026-12-27T02:07:11.145Z",
+          "finishedAt": "2026-12-27T02:07:11.449Z",
+          "durationMs": 304,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "sitter-locked-out",
+          "runId": 276,
+          "startedAt": "2026-12-27T02:07:11.452Z",
+          "finishedAt": "2026-12-27T02:07:11.549Z",
+          "durationMs": 97,
+          "summary": {
+            "met": 1,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 4
+          }
+        },
+        {
+          "drillKey": "phone-stolen",
+          "runId": 277,
+          "startedAt": "2026-12-27T02:07:11.552Z",
+          "finishedAt": "2026-12-27T02:07:11.675Z",
+          "durationMs": 123,
+          "summary": {
+            "met": 0,
+            "unmet": 3,
+            "unknown": 2,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "pipe-burst",
+          "runId": 278,
+          "startedAt": "2026-12-27T02:07:11.678Z",
+          "finishedAt": "2026-12-27T02:07:11.974Z",
+          "durationMs": 296,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "storm-evacuation",
+          "runId": 279,
+          "startedAt": "2026-12-27T02:07:11.978Z",
+          "finishedAt": "2026-12-27T02:07:12.102Z",
+          "durationMs": 124,
+          "summary": {
+            "met": 1,
+            "unmet": 3,
+            "unknown": 1,
+            "total": 5
+          }
+        }
+      ],
+      "statuses": {
+        "D1.1": "unmet",
+        "D1.2": "unmet",
+        "D1.3": "met",
+        "D1.4": "met",
+        "D1.5": "met",
+        "D2.1": "unmet",
+        "D2.2": "met",
+        "D2.3": "unknown",
+        "D2.4": "unmet",
+        "D2.5": "met",
+        "D3.1": "unmet",
+        "D3.2": "unmet",
+        "D3.3": "met",
+        "D3.4": "unknown",
+        "D4.1": "unmet",
+        "D4.2": "unknown",
+        "D4.3": "unmet",
+        "D4.4": "unmet",
+        "D4.5": "unknown",
+        "D5.1": "met",
+        "D5.2": "met",
+        "D5.3": "unmet",
+        "D5.4": "unmet",
+        "D5.5": "unknown",
+        "D6.1": "unmet",
+        "D6.2": "met",
+        "D6.3": "unmet",
+        "D6.4": "unknown",
+        "D6.5": "unmet"
+      },
+      "diff": {
+        "D1.4": {
+          "from": "unknown",
+          "to": "met"
+        }
+      },
+      "expected": {
+        "D1.4": {
+          "from": "unknown",
+          "to": "met"
+        }
+      },
+      "expectedChanged": [
+        "D1.4 unknown→met"
+      ],
+      "exact": true,
+      "missing": [],
+      "unexpected": [],
+      "regressions": [],
+      "changedVerdicts": {
+        "D1.4": {
+          "status": "met",
+          "rationale": "Evidence: “Current record — Sam's pediatrician phone: (555) 010-2233. The owner resolved the conflicting records on 2026-12-27 and confirmed this is…” — record-conflict-pediatrician-phone-20261227020708-ca0c.txt. Jev satisfies 0.98, contradiction 0.01.",
+          "evidence": {
+            "pineconeScore": 0.9391046,
+            "jev": {
+              "satisfies": 0.98,
+              "contradiction": 0.01
+            },
+            "ruleHits": [
+              "noOpenConflict:pediatrician_phone:pass",
+              "factValue:pediatrician_phone:pass"
+            ],
+            "documentId": 262,
+            "documentName": "record-conflict-pediatrician-phone-20261227020708-ca0c.txt",
+            "boxFileId": "2681660723467",
+            "quote": "Current record — Sam's pediatrician phone: (555) 010-2233. The owner resolved the conflicting records on 2026-12-27 and confirmed this is the single current pediatrician phone for Sam. Source line: PCP: Dr. Priya Shah — (555) 010-2233.",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        }
+      },
+      "changedCitationsVerified": true
+    },
+    {
+      "id": "fix2",
+      "label": "Activate/invite sitter role (Jules)",
+      "request": {
+        "method": "POST",
+        "path": "/api/demo/people/activate-sitter",
+        "body": {}
+      },
+      "apiResponse": {
+        "alreadyActive": false,
+        "person": {
+          "id": 66,
+          "name": "Jules",
+          "role": "sitter",
+          "active": true,
+          "verifiedAt": "2026-12-27T02:07:12.541Z"
+        },
+        "record": {
+          "documentId": 263,
+          "name": "record-access-sitter-jules-20261227020712-c03f.txt",
+          "boxFileId": "2681658162324"
+        }
+      },
+      "runs": [
+        {
+          "drillKey": "hospital-overnight",
+          "runId": 280,
+          "startedAt": "2026-12-27T02:07:13.687Z",
+          "finishedAt": "2026-12-27T02:07:14.358Z",
+          "durationMs": 671,
+          "summary": {
+            "met": 4,
+            "unmet": 1,
+            "unknown": 0,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "power-cut",
+          "runId": 281,
+          "startedAt": "2026-12-27T02:07:14.362Z",
+          "finishedAt": "2026-12-27T02:07:14.574Z",
+          "durationMs": 212,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "sitter-locked-out",
+          "runId": 282,
+          "startedAt": "2026-12-27T02:07:14.578Z",
+          "finishedAt": "2026-12-27T02:07:14.840Z",
+          "durationMs": 262,
+          "summary": {
+            "met": 2,
+            "unmet": 1,
+            "unknown": 1,
+            "total": 4
+          }
+        },
+        {
+          "drillKey": "phone-stolen",
+          "runId": 283,
+          "startedAt": "2026-12-27T02:07:14.845Z",
+          "finishedAt": "2026-12-27T02:07:14.988Z",
+          "durationMs": 143,
+          "summary": {
+            "met": 0,
+            "unmet": 3,
+            "unknown": 2,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "pipe-burst",
+          "runId": 284,
+          "startedAt": "2026-12-27T02:07:14.992Z",
+          "finishedAt": "2026-12-27T02:07:15.309Z",
+          "durationMs": 317,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "storm-evacuation",
+          "runId": 285,
+          "startedAt": "2026-12-27T02:07:15.312Z",
+          "finishedAt": "2026-12-27T02:07:15.607Z",
+          "durationMs": 295,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        }
+      ],
+      "statuses": {
+        "D1.1": "unmet",
+        "D1.2": "met",
+        "D1.3": "met",
+        "D1.4": "met",
+        "D1.5": "met",
+        "D2.1": "unmet",
+        "D2.2": "met",
+        "D2.3": "unknown",
+        "D2.4": "unmet",
+        "D2.5": "met",
+        "D3.1": "unmet",
+        "D3.2": "met",
+        "D3.3": "met",
+        "D3.4": "unknown",
+        "D4.1": "unmet",
+        "D4.2": "unknown",
+        "D4.3": "unmet",
+        "D4.4": "unmet",
+        "D4.5": "unknown",
+        "D5.1": "met",
+        "D5.2": "met",
+        "D5.3": "unmet",
+        "D5.4": "unmet",
+        "D5.5": "unknown",
+        "D6.1": "unmet",
+        "D6.2": "met",
+        "D6.3": "unmet",
+        "D6.4": "unknown",
+        "D6.5": "met"
+      },
+      "diff": {
+        "D1.2": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D3.2": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D6.5": {
+          "from": "unmet",
+          "to": "met"
+        }
+      },
+      "expected": {
+        "D1.2": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D3.2": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D6.5": {
+          "from": "unmet",
+          "to": "met"
+        }
+      },
+      "expectedChanged": [
+        "D1.2 unmet→met",
+        "D3.2 unmet→met",
+        "D6.5 unmet→met"
+      ],
+      "exact": true,
+      "missing": [],
+      "unexpected": [],
+      "regressions": [],
+      "changedVerdicts": {
+        "D1.2": {
+          "status": "met",
+          "rationale": "Evidence: “Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency c…” — record-access-sitter-jules-20261227020712-c03f.txt. Jev satisfies 0.97, contradiction 0.01.",
+          "evidence": {
+            "pineconeScore": 0.9034702,
+            "jev": {
+              "satisfies": 0.97,
+              "contradiction": 0.01
+            },
+            "ruleHits": [
+              "activeRole:sitter:pass"
+            ],
+            "documentId": 263,
+            "documentName": "record-access-sitter-jules-20261227020712-c03f.txt",
+            "boxFileId": "2681658162324",
+            "quote": "Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency card, and can ask the house questions about the home, pets and emergency information. Dev has active fam",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        },
+        "D3.2": {
+          "status": "met",
+          "rationale": "Evidence: “Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency c…” — record-access-sitter-jules-20261227020712-c03f.txt. Jev satisfies 0.97, contradiction 0.01.",
+          "evidence": {
+            "pineconeScore": 0.8954641,
+            "jev": {
+              "satisfies": 0.97,
+              "contradiction": 0.01
+            },
+            "ruleHits": [
+              "activeRole:sitter:pass"
+            ],
+            "documentId": 263,
+            "documentName": "record-access-sitter-jules-20261227020712-c03f.txt",
+            "boxFileId": "2681658162324",
+            "quote": "Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency card, and can ask the house questions about the home, pets and emergency information. Dev has active fam",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        },
+        "D6.5": {
+          "status": "met",
+          "rationale": "Evidence: “Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency c…” — record-access-sitter-jules-20261227020712-c03f.txt. Jev satisfies 0.96, contradiction 0.01.",
+          "evidence": {
+            "pineconeScore": 0.89464635,
+            "jev": {
+              "satisfies": 0.96,
+              "contradiction": 0.01
+            },
+            "ruleHits": [
+              "activeRole:sitter:pass"
+            ],
+            "documentId": 263,
+            "documentName": "record-access-sitter-jules-20261227020712-c03f.txt",
+            "boxFileId": "2681658162324",
+            "quote": "Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency card, and can ask the house questions about the home, pets and emergency information. Dev has active fam",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        }
+      },
+      "changedCitationsVerified": true
+    },
+    {
+      "id": "fix3",
+      "label": "Verify Henderson family contact",
+      "request": {
+        "method": "POST",
+        "path": "/api/facts/242/verify",
+        "body": {}
+      },
+      "apiResponse": {
+        "fact": {
+          "id": 242,
+          "subject": "Henderson family",
+          "predicate": "emergency_contact",
+          "value": "(555) 010-6622",
+          "verifiedAt": "2026-12-27T02:07:17.949Z",
+          "expiresOn": null
+        },
+        "record": {
+          "documentId": 264,
+          "name": "record-verify-henderson-family-20261227020716-6f53.txt",
+          "boxFileId": "2681661124130"
+        }
+      },
+      "runs": [
+        {
+          "drillKey": "hospital-overnight",
+          "runId": 286,
+          "startedAt": "2026-12-27T02:07:18.155Z",
+          "finishedAt": "2026-12-27T02:07:18.707Z",
+          "durationMs": 552,
+          "summary": {
+            "met": 4,
+            "unmet": 1,
+            "unknown": 0,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "power-cut",
+          "runId": 287,
+          "startedAt": "2026-12-27T02:07:18.710Z",
+          "finishedAt": "2026-12-27T02:07:19.129Z",
+          "durationMs": 419,
+          "summary": {
+            "met": 3,
+            "unmet": 1,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "sitter-locked-out",
+          "runId": 288,
+          "startedAt": "2026-12-27T02:07:19.132Z",
+          "finishedAt": "2026-12-27T02:07:19.540Z",
+          "durationMs": 408,
+          "summary": {
+            "met": 3,
+            "unmet": 0,
+            "unknown": 1,
+            "total": 4
+          }
+        },
+        {
+          "drillKey": "phone-stolen",
+          "runId": 289,
+          "startedAt": "2026-12-27T02:07:19.542Z",
+          "finishedAt": "2026-12-27T02:07:19.656Z",
+          "durationMs": 114,
+          "summary": {
+            "met": 0,
+            "unmet": 3,
+            "unknown": 2,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "pipe-burst",
+          "runId": 290,
+          "startedAt": "2026-12-27T02:07:19.658Z",
+          "finishedAt": "2026-12-27T02:07:20.042Z",
+          "durationMs": 384,
+          "summary": {
+            "met": 3,
+            "unmet": 1,
+            "unknown": 1,
+            "total": 5
+          }
+        },
+        {
+          "drillKey": "storm-evacuation",
+          "runId": 291,
+          "startedAt": "2026-12-27T02:07:20.047Z",
+          "finishedAt": "2026-12-27T02:07:20.298Z",
+          "durationMs": 251,
+          "summary": {
+            "met": 2,
+            "unmet": 2,
+            "unknown": 1,
+            "total": 5
+          }
+        }
+      ],
+      "statuses": {
+        "D1.1": "unmet",
+        "D1.2": "met",
+        "D1.3": "met",
+        "D1.4": "met",
+        "D1.5": "met",
+        "D2.1": "unmet",
+        "D2.2": "met",
+        "D2.3": "unknown",
+        "D2.4": "met",
+        "D2.5": "met",
+        "D3.1": "met",
+        "D3.2": "met",
+        "D3.3": "met",
+        "D3.4": "unknown",
+        "D4.1": "unmet",
+        "D4.2": "unknown",
+        "D4.3": "unmet",
+        "D4.4": "unmet",
+        "D4.5": "unknown",
+        "D5.1": "met",
+        "D5.2": "met",
+        "D5.3": "met",
+        "D5.4": "unmet",
+        "D5.5": "unknown",
+        "D6.1": "unmet",
+        "D6.2": "met",
+        "D6.3": "unmet",
+        "D6.4": "unknown",
+        "D6.5": "met"
+      },
+      "diff": {
+        "D2.4": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D3.1": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D5.3": {
+          "from": "unmet",
+          "to": "met"
+        }
+      },
+      "expected": {
+        "D3.1": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D5.3": {
+          "from": "unmet",
+          "to": "met"
+        },
+        "D2.4": {
+          "from": "unmet",
+          "to": "met"
+        }
+      },
+      "expectedChanged": [
+        "D3.1 unmet→met",
+        "D5.3 unmet→met",
+        "D2.4 unmet→met"
+      ],
+      "exact": true,
+      "missing": [],
+      "unexpected": [],
+      "regressions": [],
+      "changedVerdicts": {
+        "D2.4": {
+          "status": "met",
+          "rationale": "Evidence: “Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts v…” — record-verify-henderson-family-20261227020716-6f53.txt. Jev satisfies 0.98, contradiction 0.05.",
+          "evidence": {
+            "pineconeScore": 0.9195701,
+            "jev": {
+              "satisfies": 0.98,
+              "contradiction": 0.05
+            },
+            "ruleHits": [
+              "contactsVerifiedCount:2:pass"
+            ],
+            "documentId": 264,
+            "documentName": "record-verify-henderson-family-20261227020716-6f53.txt",
+            "boxFileId": "2681661124130",
+            "quote": "Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts verified within the last 12 months: 2 total. Rosa Alvarez — (555) 010-5501 (verified 2026-11-30); Hender",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        },
+        "D3.1": {
+          "status": "met",
+          "rationale": "Evidence: “Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts v…” — record-verify-henderson-family-20261227020716-6f53.txt. Jev satisfies 0.98, contradiction 0.03.",
+          "evidence": {
+            "pineconeScore": 0.84535325,
+            "jev": {
+              "satisfies": 0.98,
+              "contradiction": 0.03
+            },
+            "ruleHits": [
+              "contactVerifiedWithin:henderson:pass"
+            ],
+            "documentId": 264,
+            "documentName": "record-verify-henderson-family-20261227020716-6f53.txt",
+            "boxFileId": "2681661124130",
+            "quote": "Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts verified within the last 12 months: 2 total. Rosa Alvarez — (555) 010-5501 (verified 2026-11-30); Hender",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        },
+        "D5.3": {
+          "status": "met",
+          "rationale": "Evidence: “Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts v…” — record-verify-henderson-family-20261227020716-6f53.txt. Jev satisfies 0.99, contradiction 0.02.",
+          "evidence": {
+            "pineconeScore": 0.8135334,
+            "jev": {
+              "satisfies": 0.99,
+              "contradiction": 0.02
+            },
+            "ruleHits": [
+              "contactVerifiedWithin:henderson:pass",
+              "docContains:house-notes:pass"
+            ],
+            "documentId": 264,
+            "documentName": "record-verify-henderson-family-20261227020716-6f53.txt",
+            "boxFileId": "2681661124130",
+            "quote": "Contact verification record. On 2026-12-27 the owner verified Henderson family (emergency_contact) — (555) 010-6622. Emergency contacts verified within the last 12 months: 2 total. Rosa Alvarez — (555) 010-5501 (verified 2026-11-30); Hender",
+            "quoteVerified": true
+          },
+          "citation": {
+            "verified": true,
+            "reason": "box_download_sha_match_and_quote_substring"
+          }
+        }
+      },
+      "changedCitationsVerified": true
+    }
+  ],
+  "newlyMetCitationsVerified": true,
+  "perf": {
+    "medianMs": 286,
+    "maxMs": 671,
+    "count": 24
+  },
+  "pass": true
+}

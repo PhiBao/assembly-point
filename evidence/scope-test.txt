@@ -1,11 +1,12 @@
-scope-test v1 (T21 role-scope probes)
-checkedAt: 2026-12-27T01:43:53.613Z
-mode: in-process Hono app + real auth/routes on isolated temp SQLite (two households, synthetic markers; external services faked, no network)
+scope-test v1 (T21/T23 role-scope probes)
+checkedAt: 2026-12-27T02:08:54.116Z
+mode: live API probes (https://assembly-point-hl3m.sprites.app, commit 0f3da09, origin https://assembly-point-hl3m.sprites.app) + in-process Hono app on isolated temp SQLite (two households, family/owner-only/cross-household; external services faked, no network)
+liveCommit: 0f3da09
 secret markers checked: 18
-attempts: 73
+attempts: 114
 leaks: 0
 failures: 0
-groups: public, unauth, sitter, family, owner-only, demo, cross-household
+groups: public, unauth, sitter, family, owner-only, demo, cross-household, live-api/public, live-api/csrf, live-api/unauth, live-api/demo-session, live-api/sitter, live-api/owner, live-api/demo, live-api/out-of-scope
 PASS
 
 [ok] public | anon | GET /api/proof -> 200 (expected 200) | proof has no secrets or private markers
@@ -81,4 +82,45 @@ PASS
 [ok] cross-household | owner-hh1-demo | GET /api/documents/4/download -> 404 (expected 404) | demo owner cannot download hh2 document
 [ok] cross-household | owner-hh1-demo | POST /api/questions/2/answer -> 404 (expected 404) | demo owner cannot answer hh2 question
 [ok] cross-household | owner-hh1-demo | GET /api/artifacts/3/download -> 404 (expected 404) | demo owner cannot download hh2 artifact
+[ok] live-api/public | anon | GET /api/health -> 200 (expected 200) | health ok
+[ok] live-api/public | anon | GET /api/proof -> 200 (expected 200) | proof has no secrets/private markers
+[ok] live-api/csrf | anon | POST /api/demo/session -> 403 (expected 403) | demo session rejects wrong Origin
+[ok] live-api/csrf | anon | POST /api/demo/session -> 403 (expected 403) | demo session rejects missing CSRF token
+[ok] live-api/unauth | anon | GET /api/household -> 401 (expected 401) | 401 on /api/household
+[ok] live-api/unauth | anon | GET /api/facts -> 401 (expected 401) | 401 on /api/facts
+[ok] live-api/unauth | anon | GET /api/documents -> 401 (expected 401) | 401 on /api/documents
+[ok] live-api/unauth | anon | GET /api/drills -> 401 (expected 401) | 401 on /api/drills
+[ok] live-api/unauth | anon | GET /api/people -> 401 (expected 401) | 401 on /api/people
+[ok] live-api/unauth | anon | GET /api/questions -> 401 (expected 401) | 401 on /api/questions
+[ok] live-api/unauth | anon | GET /api/watch -> 401 (expected 401) | 401 on /api/watch
+[ok] live-api/unauth | anon | GET /api/card -> 401 (expected 401) | 401 on /api/card
+[ok] live-api/unauth | anon | GET /api/artifacts -> 401 (expected 401) | 401 on /api/artifacts
+[ok] live-api/demo-session | sitter | POST /api/demo/session -> 200 (expected 200) | sitter demo session starts
+[ok] live-api/sitter | sitter | GET /api/documents -> 403 (expected 403) | sitter 403 on GET /api/documents
+[ok] live-api/sitter | sitter | GET /api/drills -> 403 (expected 403) | sitter 403 on GET /api/drills
+[ok] live-api/sitter | sitter | GET /api/people -> 403 (expected 403) | sitter 403 on GET /api/people
+[ok] live-api/sitter | sitter | GET /api/questions -> 403 (expected 403) | sitter 403 on GET /api/questions
+[ok] live-api/sitter | sitter | GET /api/watch -> 403 (expected 403) | sitter 403 on GET /api/watch
+[ok] live-api/sitter | sitter | GET /api/artifacts -> 403 (expected 403) | sitter 403 on GET /api/artifacts
+[ok] live-api/sitter | sitter | GET /api/documents/1/download -> 403 (expected 403) | sitter 403 on GET /api/documents/1/download
+[ok] live-api/sitter | sitter | POST /api/drills/hospital-overnight/run -> 403 (expected 403) | sitter 403 on drill run
+[ok] live-api/sitter | sitter | POST /api/people/invite -> 403 (expected 403) | sitter 403 on people invite
+[ok] live-api/sitter | sitter | PATCH /api/people/1/role -> 403 (expected 403) | sitter 403 on role change
+[ok] live-api/sitter | sitter | POST /api/questions/1/answer -> 403 (expected 403) | sitter 403 on question answer
+[ok] live-api/sitter | sitter | POST /api/watch/run -> 403 (expected 403) | sitter 403 on watch run
+[ok] live-api/sitter | sitter | GET /api/household -> 200 (expected 200) | household overview exposes no people/counts/watch
+[ok] live-api/sitter | sitter | GET /api/facts -> 200 (expected 200) | facts list shows household facts only
+[ok] live-api/sitter | sitter | GET /api/card -> 200 (expected 200) | ICE card shows household info only
+[ok] live-api/demo-session | owner-demo | POST /api/demo/session -> 200 (expected 200) | owner demo session starts
+[ok] live-api/owner | owner-demo | GET /api/household -> 200 (expected 200) | household overview owner role
+[ok] live-api/owner | owner-demo | GET /api/facts -> 200 (expected 200) | owner sees owner-only + family facts
+[ok] live-api/owner | owner-demo | GET /api/card -> 200 (expected 200) | owner ICE card includes family medication
+[ok] live-api/owner | owner-demo | GET /api/people -> 200 (expected 200) | owner people list includes own email
+[ok] live-api/owner | owner-demo | GET /api/documents -> 200 (expected 200) | owner documents list includes owner-only + family docs
+[ok] live-api/demo | owner-demo | POST /api/people/invite -> 403 (expected 403) | demo owner cannot invite
+[ok] live-api/demo | owner-demo | PATCH /api/people/1/role -> 403 (expected 403) | demo owner cannot change roles
+[ok] live-api/demo | owner-demo | GET /api/watch -> 200 (expected 200) | demo owner watch history (read-only)
+[ok] live-api/out-of-scope | owner-demo | GET /api/documents/999999/download -> 404 (expected 404) | missing/out-of-household document download is 404
+[ok] live-api/out-of-scope | owner-demo | POST /api/questions/999999/answer -> 404 (expected 404) | missing/out-of-household question answer is 404
+[ok] live-api/out-of-scope | owner-demo | GET /api/artifacts/999999/download -> 404 (expected 404) | missing/out-of-household artifact download is 404
 

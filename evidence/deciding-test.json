@@ -1,11 +1,11 @@
 {
   "version": "deciding-test-v1",
-  "updatedAt": "2026-12-27T00:09:46.700Z",
+  "updatedAt": "2026-12-27T02:07:20.781Z",
   "latest": {
     "tuning": {
-      "file": "evidence/runs/deciding-2026-12-27T00-09-23-602Z-tuning.json",
-      "runAt": "2026-12-27T00:09:23.603Z",
-      "commit": "c431676",
+      "file": "evidence/runs/deciding-2026-12-27T02-06-53-337Z-tuning.json",
+      "runAt": "2026-12-27T02:06:53.337Z",
+      "commit": "0f3da09",
       "pass": true,
       "criteria": [
         {
@@ -36,7 +36,7 @@
           "id": "drill-performance",
           "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
           "pass": true,
-          "detail": "median=336 ms, max=374 ms"
+          "detail": "median=393 ms, max=464 ms"
         }
       ],
       "metrics": {
@@ -127,24 +127,24 @@
         "unexpectedKeys": []
       },
       "perf": {
-        "medianMs": 336,
-        "maxMs": 374,
+        "medianMs": 393,
+        "maxMs": 464,
         "perDrillMs": {
-          "hospital-overnight": 374,
-          "power-cut": 336,
-          "sitter-locked-out": 161
+          "hospital-overnight": 464,
+          "power-cut": 393,
+          "sitter-locked-out": 164
         },
         "wallMs": [
-          415,
-          358,
-          184
+          469,
+          397,
+          168
         ]
       }
     },
     "heldout": {
-      "file": "evidence/runs/deciding-2026-12-27T00-09-27-762Z-heldout.json",
-      "runAt": "2026-12-27T00:09:27.762Z",
-      "commit": "c431676",
+      "file": "evidence/runs/deciding-2026-12-27T02-07-01-102Z-heldout.json",
+      "runAt": "2026-12-27T02:07:01.102Z",
+      "commit": "0f3da09",
       "pass": true,
       "criteria": [
         {
@@ -175,7 +175,7 @@
           "id": "drill-performance",
           "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
           "pass": true,
-          "detail": "median=203 ms, max=356 ms"
+          "detail": "median=187 ms, max=321 ms"
         }
       ],
       "metrics": {
@@ -262,24 +262,24 @@
         "unexpectedKeys": []
       },
       "perf": {
-        "medianMs": 203,
-        "maxMs": 356,
+        "medianMs": 187,
+        "maxMs": 321,
         "perDrillMs": {
-          "phone-stolen": 203,
-          "pipe-burst": 356,
-          "storm-evacuation": 189
+          "phone-stolen": 187,
+          "pipe-burst": 321,
+          "storm-evacuation": 143
         },
         "wallMs": [
-          238,
-          379,
-          213
+          190,
+          325,
+          147
         ]
       }
     },
     "fixflip": {
-      "file": "evidence/runs/deciding-2026-12-27T00-09-46-694Z-fixflip.json",
-      "runAt": "2026-12-27T00:09:46.694Z",
-      "commit": "c431676",
+      "file": "evidence/runs/deciding-2026-12-27T02-07-20-773Z-fixflip.json",
+      "runAt": "2026-12-27T02:07:20.774Z",
+      "commit": "0f3da09",
       "pass": true,
       "steps": [
         {
@@ -344,8 +344,8 @@
       "preFixMatchesTruth": false,
       "newlyMetCitationsVerified": true,
       "perf": {
-        "medianMs": 262,
-        "maxMs": 568,
+        "medianMs": 286,
+        "maxMs": 671,
         "count": 24
       }
     }
@@ -454,11 +454,35 @@
       "pass": true,
       "file": "evidence/runs/deciding-2026-12-27T00-09-46-694Z-fixflip.json",
       "rerunReason": "founder-approved rule fix build 5 (records filtered before floor; stable D3.1/D5.3 wording)"
+    },
+    {
+      "kind": "tuning",
+      "runAt": "2026-12-27T02:06:53.337Z",
+      "commit": "0f3da09",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T02-06-53-337Z-tuning.json",
+      "rerunReason": "T23 Wave 2 release re-run on 0f3da09"
+    },
+    {
+      "kind": "heldout",
+      "runAt": "2026-12-27T02:07:01.102Z",
+      "commit": "0f3da09",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T02-07-01-102Z-heldout.json",
+      "rerunReason": "T23 Wave 2 release re-run on 0f3da09"
+    },
+    {
+      "kind": "fixflip",
+      "runAt": "2026-12-27T02:07:20.774Z",
+      "commit": "0f3da09",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T02-07-20-773Z-fixflip.json",
+      "rerunReason": "T23 Wave 2 release fix-flip on 0f3da09"
     }
   ],
   "overall": {
     "decidingTestPass": true,
-    "checkedAt": "2026-12-27T00:09:46.700Z",
+    "checkedAt": "2026-12-27T02:07:20.781Z",
     "tuningPass": true,
     "heldoutPass": true,
     "fixflipPass": true,
