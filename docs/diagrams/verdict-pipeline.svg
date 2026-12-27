@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1140" width="1200" height="1140" role="img" aria-labelledby="verdict-pipeline-title verdict-pipeline-desc">
+  <title id="verdict-pipeline-title">Verdict pipeline: deterministic rules first, Jev gate second, Box citation proof before MET</title>
+  <desc id="verdict-pipeline-desc">A requirement flows through deterministic rules; a hard failure yields UNMET or UNKNOWN without consulting the model. Otherwise role-scoped retrieval feeds the Jev gate where low scores yield UNMET and gaps or failures yield UNKNOWN; passing scores require every Box citation quote to verify in the downloaded document before MET is granted, otherwise UNKNOWN.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5a54"/></marker>
+    <marker id="arrow-ink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1c2521"/></marker>
+    <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#26547c"/></marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#d2472b"/></marker>
+  </defs>
+  <rect width="1200" height="1140" fill="#f3eee2"/>
+<path d="M600,168 V200" fill="none" stroke="#1c2521" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+<path d="M600,320 V380" fill="none" stroke="#1c2521" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+<rect x="615.0" y="344.0" width="34.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="632" y="353.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+<path d="M484,260 H198 Q190,260 190,268 V964" fill="none" stroke="#4f5a54" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="200.0" y="580.0" width="88.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="244" y="589.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ONFAIL UNMET</text>
+<path d="M716,260 H1056 Q1064,260 1064,268 V964" fill="none" stroke="#4f5a54" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="963.0" y="396.0" width="98.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="1012" y="405.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ONFAIL UNKNOWN</text>
+<path d="M600,464 V496" fill="none" stroke="#1c2521" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+<path d="M484,556 H388 Q380,556 380,564 V996 Q380,1004 372,1004 H300" fill="none" stroke="#4f5a54" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="304.0" y="774.0" width="72.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="340" y="783.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOW ≤ 0.20</text>
+<path d="M716,556 H952 Q960,556 960,564 V964" fill="none" stroke="#4f5a54" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="872.0" y="718.0" width="84.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="914" y="727.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GAP / FAILURE</text>
+<path d="M600,616 V660" fill="none" stroke="#1c2521" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+<rect x="615.0" y="626.0" width="34.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="632" y="635.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+<path d="M600,744 V788" fill="none" stroke="#1c2521" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+<rect x="628.0" y="756.0" width="44.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="650" y="765.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">VERIFY</text>
+<path d="M600,908 V964" fill="none" stroke="#d2472b" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+<rect x="611.0" y="922.0" width="82.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="652" y="931.2" fill="#d2472b" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ALL VERIFIED</text>
+<path d="M716,848 H852 Q860,848 860,856 V996 Q860,1004 868,1004 H900" fill="none" stroke="#4f5a54" stroke-width="1.25" marker-end="url(#arrow)"/>
+<rect x="779.0" y="910.0" width="82.0" height="12" rx="2" fill="#f3eee2"/>
+<text x="820" y="919.2" fill="#7c857f" font-size="7.2" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NO BOX QUOTE</text>
+<rect x="420" y="88" width="360" height="80" rx="6" fill="#f3eee2"/>
+<rect x="420" y="88" width="360" height="80" rx="6" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<rect x="428" y="95" width="46" height="12" rx="2" fill="none" stroke="#1c2521" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="451" y="104" fill="#1c2521" font-size="6.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 1</text>
+<text x="600" y="124" fill="#1c2521" font-size="13" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">Deterministic rules first</text>
+<text x="600" y="142" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">docs · conflicts · contacts · signed pickup · handoff reachability</text>
+<polygon points="600,200 716,260 600,320 484,260" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="600" y="264" fill="#1c2521" font-size="12" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">ALL RULES PASS?</text>
+<rect x="420" y="380" width="360" height="84" rx="6" fill="#f3eee2"/>
+<rect x="420" y="380" width="360" height="84" rx="6" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<rect x="428" y="387" width="46" height="12" rx="2" fill="none" stroke="#1c2521" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="451" y="396" fill="#1c2521" font-size="6.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 2</text>
+<text x="600" y="416" fill="#1c2521" font-size="13" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">Role-scoped retrieval</text>
+<text x="600" y="434" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">Pinecone · household + generation + sensitivity</text>
+<text x="600" y="448" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">multi-source keeps every required document chunk</text>
+<polygon points="600,496 716,556 600,616 484,556" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="600" y="540" fill="#1c2521" font-size="12" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">JEV GATE?</text>
+<text x="600" y="557" fill="#4f5a54" font-size="7.2" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">satisfies ≥ 0.85</text>
+<text x="600" y="569" fill="#4f5a54" font-size="7.2" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">contradiction ≤ 0.10</text>
+<rect x="420" y="660" width="360" height="84" rx="6" fill="#f3eee2"/>
+<rect x="420" y="660" width="360" height="84" rx="6" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<rect x="428" y="667" width="46" height="12" rx="2" fill="none" stroke="#1c2521" stroke-opacity="0.45" stroke-width="0.8"/>
+<text x="451" y="676" fill="#1c2521" font-size="6.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 3</text>
+<text x="600" y="696" fill="#1c2521" font-size="13" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">Verify Box citations</text>
+<text x="600" y="714" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">quote substring in downloaded doc · one per required source</text>
+<text x="600" y="728" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">owner-only evidence stays redacted for other roles</text>
+<polygon points="600,788 716,848 600,908 484,848" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="600" y="852" fill="#1c2521" font-size="12" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">ALL QUOTES VERIFIED?</text>
+<rect x="80.0" y="964.0" width="220" height="80" rx="40.0" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="190" y="1000" fill="#1c2521" font-size="15" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" letter-spacing="0.04em">UNMET</text>
+<text x="190" y="1020" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">hard gap or ≤ 0.20</text>
+<rect x="900.0" y="964.0" width="220" height="80" rx="40.0" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="1010" y="1000" fill="#1c2521" font-size="15" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" letter-spacing="0.04em">UNKNOWN</text>
+<text x="1010" y="1020" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">not ready to call it ready</text>
+<rect x="460.0" y="964.0" width="280" height="80" rx="40.0" fill="rgba(210,71,43,0.07)" stroke="#d2472b" stroke-width="1.6"/>
+<text x="600" y="1000" fill="#d2472b" font-size="17" font-weight="600" font-family="'Archivo Variable', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle" letter-spacing="0.04em">MET</text>
+<text x="600" y="1020" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">proof in Box · all gates passed</text>
+<text x="48" y="450" fill="#4f5a54" font-size="15" font-weight="400" font-family="'Fraunces Variable', Georgia, serif" text-anchor="start" font-style="italic">No hard rule,</text>
+<text x="48" y="472" fill="#4f5a54" font-size="15" font-weight="400" font-family="'Fraunces Variable', Georgia, serif" text-anchor="start" font-style="italic">no model call.</text>
+<text x="48" y="506" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start">Failures degrade to</text>
+<text x="48" y="520" fill="#4f5a54" font-size="8" font-weight="400" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start">UNKNOWN — never MET.</text>
+<line x1="32" y1="1080" x2="1168" y2="1080" stroke="rgba(28,37,33,0.14)" stroke-width="0.8"/>
+<text x="32" y="1104" fill="#4f5a54" font-size="7" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+<rect x="110" y="1095" width="10" height="10" rx="2" fill="#fbf8f0" stroke="#1c2521" stroke-width="1.2"/>
+<text x="128" y="1104" fill="#4f5a54" font-size="7.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">DETERMINISTIC OR MODEL STEP</text>
+<rect x="392" y="1095" width="10" height="10" rx="2" fill="rgba(210,71,43,0.07)" stroke="#d2472b" stroke-width="1.2"/>
+<text x="410" y="1104" fill="#4f5a54" font-size="7.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">MET ONLY WITH BOX-PROVEN QUOTES</text>
+<line x1="690" y1="1100" x2="726" y2="1100" stroke="#4f5a54" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="736" y="1104" fill="#4f5a54" font-size="7.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">BRANCH / OUTCOME</text>
+<text x="924" y="1104" fill="#4f5a54" font-size="7.5" font-weight="500" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">FIXED THRESHOLDS · T28 RECHECK</text>
+</svg>
