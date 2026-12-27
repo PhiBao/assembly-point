@@ -101,6 +101,39 @@ export const api = {
       { method: "POST", body: JSON.stringify({ drill_key: drillKey, ...(runId ? { run_id: runId } : {}) }) },
     ),
   artifacts: () => request<{ artifacts: ArtifactView[] }>("/api/artifacts"),
+  transcribeAudio: (blob: Blob, durationMs: number) => {
+    const form = new FormData();
+    form.set("audio", blob, "answer.webm");
+    form.set("durationMs", String(durationMs));
+    return request<{ ok: true; transcript: string; ms?: number; durationSeconds?: number }>("/api/voice/transcribe", { method: "POST", body: form });
+  },
+  speakText: async (text: string): Promise<Blob> => {
+    const doPost = async (): Promise<Response> => {
+      const headers = new Headers({ "content-type": "application/json", "x-csrf-token": csrfToken ?? (await fetchCsrfToken()) });
+      return fetch("/api/voice/speak", { method: "POST", headers, body: JSON.stringify({ text }), credentials: "same-origin" });
+    };
+    let res: Response;
+    try {
+      res = await doPost();
+    } catch {
+      throw new ApiError(0, "network_error", "Could not reach the house's voice.");
+    }
+    if (res.status === 403) {
+      csrfToken = null;
+      await fetchCsrfToken();
+      res = await doPost();
+    }
+    if (!res.ok) {
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        /* ignore */
+      }
+      throw new ApiError(res.status, data?.error?.code ?? `http_${res.status}`, data?.error?.message ?? "Voice playback failed.");
+    }
+    return res.blob();
+  },
   artifactDownloadUrl: (id: number) => `/api/artifacts/${id}/download`,
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   documents: () => request<DocumentsView>("/api/documents"),
@@ -116,6 +149,7 @@ export const api = {
     category?: string;
     sensitivity?: Sensitivity;
     expiresOn?: string;
+    sourceKind?: "text" | "voice" | "owner";
   }) =>
     request<{ ok: true; fact: FactView | null; conflicts: ConflictView[]; indexed: boolean }>("/api/facts", {
       method: "POST",

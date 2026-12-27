@@ -22,6 +22,8 @@ import { registerPeopleRoutes } from "./routes/people";
 import { registerDrillRoutes } from "./routes/drills";
 import { registerFactRoutes } from "./routes/facts";
 import { registerArtifactRoutes } from "./routes/artifacts";
+import { registerVoiceRoutes } from "./routes/voice";
+import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
 import { registerDocumentRoutes } from "./routes/documents";
 
@@ -38,6 +40,7 @@ export interface AppContext {
   workos: WorkOsAuth;
   auth: AuthService;
   csrf: CsrfProtection;
+  rateLimits: RateLimiter;
 }
 
 export function createContext(
@@ -73,6 +76,7 @@ export function createContext(
     workos,
     auth: new AuthService({ db, config, workos }),
     csrf: createCsrf(config),
+    rateLimits: new RateLimiter(),
   };
 }
 
@@ -113,6 +117,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   registerDrillRoutes(app, ctx);
   registerArtifactRoutes(app, ctx);
   registerFixRoutes(app, ctx);
+  registerVoiceRoutes(app, ctx);
 
   app.all("/api/*", (c) => c.json({ error: { code: "not_found", message: "API route not found." } }, 404));
 

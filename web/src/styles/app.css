@@ -599,3 +599,87 @@ p {
     flex-wrap: wrap;
   }
 }
+
+/* T16 voice */
+.mic-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.mic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-button);
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.mic-btn:hover:not([disabled]) {
+  background: var(--paper-deep);
+}
+.mic-btn.mic-recording {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--card);
+}
+.mic-btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.mic-btn:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}
+.voice-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  width: 56px;
+  opacity: 0.35;
+}
+.voice-wave.active {
+  opacity: 1;
+}
+.voice-bar {
+  display: inline-block;
+  width: 4px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--signal-deep);
+}
+.voice-wave.active .voice-bar {
+  animation: voice-bar 0.9s ease-in-out infinite;
+}
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(2.6);
+  }
+}
+.voice-panel {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-wave.active .voice-bar {
+    animation: none;
+    transform: scaleY(1.6);
+  }
+}

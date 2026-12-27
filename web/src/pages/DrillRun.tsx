@@ -6,6 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { RequirementRow } from "../components/RequirementRow";
 import { PaperCard } from "../components/PaperCard";
 import { Stamp } from "../components/Stamp";
+import { VoiceFixPanel } from "../components/VoiceFixPanel";
 
 function diffSentence(run: DrillRunView): string {
   if (!run.previousRunId) return "First run saved.";
@@ -36,8 +37,6 @@ export function DrillRun() {
   const [reportNote, setReportNote] = useState<string | null>(null);
   const [reportError, setReportError] = useState<string | null>(null);
   const [openAnswer, setOpenAnswer] = useState<string | null>(null);
-  const [answerText, setAnswerText] = useState("");
-  const [answerError, setAnswerError] = useState<string | null>(null);
 
   async function refreshFacts() {
     try {
@@ -96,7 +95,6 @@ export function DrillRun() {
     setFixBusy(busyKey);
     setError(null);
     setReportNote(null);
-    setAnswerError(null);
     setNotice(`${label} — saved. Re-running the drill…`);
     try {
       await fn();
@@ -104,7 +102,6 @@ export function DrillRun() {
       setRun(fresh);
       setNotice(`${label}. ${diffSentence(fresh)}`);
       setOpenAnswer(null);
-      setAnswerText("");
       await refreshFacts();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : `${label} failed.`);
@@ -112,22 +109,6 @@ export function DrillRun() {
     } finally {
       setFixBusy(null);
     }
-  }
-
-  async function submitAnswer(requirementKey: string) {
-    const meta = answerFixFor(requirementKey);
-    const text = answerText.trim();
-    if (!meta) {
-      setAnswerError("This requirement has no answer fix.");
-      return;
-    }
-    if (!text) {
-      setAnswerError("Type the answer first.");
-      return;
-    }
-    await applyFix(`answer-${requirementKey}`, "Answer saved to the house", async () => {
-      await api.addFact({ subject: meta.subject, predicate: meta.predicate, value: text, quote: text, category: meta.category, sensitivity: "household" });
-    });
   }
 
   async function generateReport() {
@@ -202,60 +183,34 @@ export function DrillRun() {
       if (!meta) return null;
       if (openAnswer !== v.requirementKey) {
         return (
-          <button
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={() => {
-              setOpenAnswer(v.requirementKey);
-              setAnswerText("");
-              setAnswerError(null);
-            }}
-          >
+          <button className="btn btn-primary" disabled={busy} onClick={() => setOpenAnswer(v.requirementKey)}>
             Fix by answer
           </button>
         );
       }
       const busyKey = `answer-${v.requirementKey}`;
       return (
-        <form
-          className="answer-fix"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submitAnswer(v.requirementKey);
-          }}
-        >
-          <label className="field" style={{ width: "100%" }}>
-            <span className="eyebrow">{meta.prompt}</span>
-            <textarea
-              rows={2}
-              value={answerText}
-              disabled={busy}
-              onChange={(e) => setAnswerText(e.target.value)}
-              placeholder={v.fixHint}
-            />
-          </label>
-          {answerError && (
-            <p className="banner-error" role="alert">
-              {answerError}
-            </p>
-          )}
-          <div className="row" style={{ justifyContent: "flex-start" }}>
-            <button className="btn btn-primary" type="submit" disabled={busy}>
-              {fixBusy === busyKey ? "Saving…" : "Save to the house"}
-            </button>
-            <button
-              className="btn btn-secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setOpenAnswer(null);
-                setAnswerError(null);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        <VoiceFixPanel
+          key={v.requirementKey}
+          prompt={meta.prompt}
+          fixHint={v.fixHint ?? ""}
+          busy={busy}
+          busyLabel={fixBusy === busyKey ? "Saving…" : "Re-running…"}
+          onSubmit={(text, kind) =>
+            applyFix(busyKey, "Answer saved to the house", async () => {
+              await api.addFact({
+                subject: meta.subject,
+                predicate: meta.predicate,
+                value: text,
+                quote: text,
+                category: meta.category,
+                sensitivity: "household",
+                sourceKind: kind,
+              });
+            })
+          }
+          onCancel={() => setOpenAnswer(null)}
+        />
       );
     }
     if (v.fixKind === "upload-document") {
