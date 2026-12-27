@@ -2166,3 +2166,59 @@ details > summary {
 .helper-disclosure {
   margin: 0;
 }
+
+/* T27.8 conflict/evidence UI clarity */
+.conflict-option-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.conflict-sources {
+  display: grid;
+  gap: var(--space-2);
+}
+.conflict-source {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.conflict-source .mono,
+.conflict-option-head .mono {
+  overflow-wrap: anywhere;
+}
+.conflict-answer-value {
+  overflow-wrap: anywhere;
+}
+.conflict-answer-sources {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--line);
+  display: grid;
+  gap: 3px;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  overflow-wrap: anywhere;
+}
+.conflict-answer-list > li {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.evidence-chip.evidence-inaccessible {
+  border-left-style: dashed;
+  border-left-color: var(--amber);
+  display: grid;
+  gap: 2px;
+}
+.evidence-list-label {
+  margin: 0 0 var(--space-1);
+}
+@media (max-width: 420px) {
+  .conflict-option-head .btn,
+  .conflict-card .btn {
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

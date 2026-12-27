@@ -104,7 +104,7 @@ function buildFactsView(ctx: AppContext, auth: AuthSession, now = new Date()): F
           sensitivity: f.sensitivity,
           verifiedAt: f.verified_at,
           createdAt: f.created_at,
-          ...(showProvenance ? { quote: f.quote, documentName: doc?.name ?? null } : {}),
+          ...(showProvenance ? { quote: f.quote, documentName: doc?.name ?? null, boxFileId: f.box_file_id ?? doc?.box_file_id ?? null } : {}),
         };
       }),
     });

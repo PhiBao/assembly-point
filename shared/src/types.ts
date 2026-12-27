@@ -539,6 +539,7 @@ export interface ConflictFactView {
   createdAt: string;
   quote?: string | null;
   documentName?: string | null;
+  boxFileId?: string | null;
 }
 
 export interface ConflictView {

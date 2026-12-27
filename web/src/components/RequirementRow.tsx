@@ -21,7 +21,11 @@ export function RequirementRow({
   const e = verdict.evidence;
   const hasEvidence = Boolean(e.documentName || e.quote);
   const conflictBlocked = (e.ruleHits ?? []).some((h) => h.startsWith("noOpenConflict:") && h.includes(":fail:"));
-  const emptyLabel = conflictBlocked ? "Open conflict in the book — not evidence" : "No matching record in the book";
+  const emptyLabel = conflictBlocked
+    ? "Open conflict in the book — not evidence"
+    : e.redacted
+      ? "Owner-only record — not accessible in this role view"
+      : "No matching record";
   const multiCitations = e.citations && e.citations.length > 1 ? e.citations : null;
   return (
     <article className={`requirement-row requirement-${verdict.status}`} aria-label={`${verdict.requirementKey} ${verdict.title}`}>
@@ -37,23 +41,33 @@ export function RequirementRow({
       </div>
       <div className="requirement-body">
         {multiCitations ? (
-          <div className="evidence-list" role="list" aria-label={`${multiCitations.length} Box sources verified`}>
-            {multiCitations.map((c, i) => (
-              <div role="listitem" key={`${c.documentName ?? "source"}-${i}`}>
-                <EvidenceChip
-                  documentName={c.redacted ? "Owner-only document" : c.documentName}
-                  quote={c.redacted ? undefined : c.quote}
-                  boxFileId={c.redacted ? undefined : c.boxFileId}
-                  emptyLabel={emptyLabel}
-                />
-              </div>
-            ))}
+          <>
+            <p className="eyebrow evidence-list-label">Verified Box sources ({multiCitations.length})</p>
+            <div className="evidence-list" role="list" aria-label={`${multiCitations.length} Box sources verified`}>
+              {multiCitations.map((c, i) => (
+                <div role="listitem" key={`${c.documentName ?? "source"}-${i}`}>
+                  {c.redacted ? (
+                    <div className="evidence-chip evidence-inaccessible">
+                      <span className="mono evidence-doc">Owner-only document</span>
+                      <span className="muted">Not accessible in this role view — details visible to an owner.</span>
+                    </div>
+                  ) : (
+                    <EvidenceChip documentName={c.documentName} quote={c.quote} boxFileId={c.boxFileId} emptyLabel={emptyLabel} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : e.redacted ? (
+          <div className="evidence-chip evidence-inaccessible">
+            <span className="mono evidence-doc">Owner-only document</span>
+            <span className="muted">Not accessible in this role view — details visible to an owner.</span>
           </div>
         ) : (
           <EvidenceChip
-            documentName={e.redacted ? "Owner-only document" : e.documentName}
-            quote={e.redacted ? undefined : e.quote}
-            boxFileId={e.redacted ? undefined : e.boxFileId}
+            documentName={e.documentName}
+            quote={e.quote}
+            boxFileId={e.boxFileId}
             emptyLabel={hasEvidence ? undefined : emptyLabel}
           />
         )}

@@ -7,6 +7,7 @@ import { TopBar } from "../components/TopBar";
 import { RoleChip } from "../components/RoleChip";
 import { Banner } from "../components/Banner";
 import { DrillCard } from "../components/DrillCard";
+import { groupConflictFacts } from "../lib/conflicts";
 
 const VIS_LABEL: Record<Sensitivity, string> = { household: "Household", family: "Family only", owner_only: "Owner only" };
 
@@ -485,48 +486,68 @@ export function Cabinet() {
 
               {facts && facts.conflicts.length > 0 && (
                 <div className="conflict-grid">
-                  {facts.conflicts.map((c) => (
-                    <article key={c.id} className="card stack conflict-card">
-                      <div className="row">
-                        <div>
-                          <p className="eyebrow">Open conflict</p>
-                          <h3>
-                            {c.facts[0]?.subject ?? c.subjectKey} · {humanize(c.predicate)}
-                          </h3>
-                        </div>
-                        <span className="stamp stamp-unknown stamp-md">{c.facts.length} values</span>
-                      </div>
-                      <p className="muted">
-                        These records disagree. Drills that depend on this stay UNKNOWN until an owner picks the right value.
-                      </p>
-                      <div className="stack">
-                        {c.facts.map((f) => (
-                          <div key={f.id} className="conflict-option">
-                            <div className="row">
-                              <div>
-                                <strong className="conflict-value">{f.value}</strong>
-                                <p className="mono muted">
-                                  fact #{f.id} · {f.sourceKind} · {VIS_LABEL[f.sensitivity]} ·{" "}
-                                  {f.verifiedAt ? `verified ${f.verifiedAt.slice(0, 10)}` : "not verified"}
-                                </p>
-                              </div>
-                              {facts.canManage && (
-                                <button
-                                  className="btn btn-primary"
-                                  disabled={busyAction !== null}
-                                  onClick={() => void resolveConflict(f.id, c, f.value)}
-                                >
-                                  {busyAction === `resolve-${f.id}` ? "Saving…" : `Use ${f.value}`}
-                                </button>
-                              )}
-                            </div>
-                            <EvidenceChip documentName={f.documentName} quote={f.quote} />
+                  {facts.conflicts.map((c) => {
+                    const groups = groupConflictFacts(c.facts);
+                    const recordCount = c.facts.length;
+                    return (
+                      <article key={c.id} className="card stack conflict-card">
+                        <div className="row">
+                          <div>
+                            <p className="eyebrow">Open conflict</p>
+                            <h3>
+                              {c.facts[0]?.subject ?? c.subjectKey} · {humanize(c.predicate)}
+                            </h3>
                           </div>
-                        ))}
-                      </div>
-                      {!facts.canManage && <p className="muted">Only an owner can decide.</p>}
-                    </article>
-                  ))}
+                          <span className="stamp stamp-unknown stamp-md">
+                            {groups.length} value{groups.length === 1 ? "" : "s"} · {recordCount} record{recordCount === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                        <p className="muted">
+                          These records disagree. Drills that depend on this stay UNKNOWN until an owner picks the right value. Identical values are
+                          grouped with their sources; one choice per value.
+                        </p>
+                        <div className="stack">
+                          {groups.map((g) => (
+                            <div key={g.key} className="conflict-option" role="group" aria-label={`Conflict value ${g.value}`}>
+                              <div className="row conflict-option-head">
+                                <div>
+                                  <strong className="conflict-value">{g.value}</strong>
+                                  <p className="mono muted">
+                                    {g.facts.length > 1
+                                      ? `${g.facts.length} records agree on this value`
+                                      : "1 record shows this value"}
+                                    {" · "}
+                                    {VIS_LABEL[g.facts[0].sensitivity]}
+                                  </p>
+                                </div>
+                                {facts.canManage && (
+                                  <button
+                                    className="btn btn-primary"
+                                    disabled={busyAction !== null}
+                                    onClick={() => void resolveConflict(g.facts[0].id, c, g.value)}
+                                  >
+                                    {busyAction === `resolve-${g.facts[0].id}` ? "Saving…" : `Use ${g.value}`}
+                                  </button>
+                                )}
+                              </div>
+                              <div className="conflict-sources">
+                                {g.facts.map((f) => (
+                                  <div key={f.id} className="conflict-source" role="group" aria-label={`Source for fact ${f.id}`}>
+                                    <p className="mono muted">
+                                      fact #{f.id} · {f.sourceKind} ·{" "}
+                                      {f.verifiedAt ? `verified ${f.verifiedAt.slice(0, 10)}` : "not verified"}
+                                    </p>
+                                    <EvidenceChip documentName={f.documentName} quote={f.quote} boxFileId={f.boxFileId} />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        {!facts.canManage && <p className="muted">Only an owner can decide.</p>}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
 

@@ -313,6 +313,7 @@ describe("T14 role-scoped facts and conflicts", () => {
     expect(ped.facts.map((f: any) => f.value).sort()).toEqual(["(555) 010-2233", "(555) 010-2233", "(555) 010-2299"]);
     expect(ped.facts[0].quote).toBeTruthy();
     expect(ped.facts[0].documentName).toBeTruthy();
+    expect(ped.facts.every((f: any) => typeof f.boxFileId === "string" && f.boxFileId.length > 0)).toBe(true);
     const passport = ownerView.facts.find((f: any) => f.predicate === "passport_expiry");
     expect(passport).toMatchObject({ sensitivity: "owner_only", quote: "Expires: 2027-04-15", documentName: "passport-maya.md", expiryState: "ok", staleness: "verified", conflict: false });
     const henderson = ownerView.facts.find((f: any) => f.subject === "Henderson family");

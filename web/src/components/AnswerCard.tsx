@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { AskResponse } from "@shared/types";
 import { api } from "../lib/api";
+import { groupConflictFacts } from "../lib/conflicts";
 
 /**
  * Grounded answer card for Ask the house:
@@ -146,11 +147,20 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
                 {c.subject} · {c.predicate.replace(/_/g, " ")}
               </p>
               <ul className="conflict-answer-list">
-                {c.options.map((o, i) => (
-                  <li key={`${o.value}-${i}`}>
-                    <strong>{o.value}</strong>
-                    {o.documentName && <span className="mono muted"> — Box · {o.documentName}</span>}
-                    {o.quote && <span className="mono muted"> · “{o.quote}”</span>}
+                {groupConflictFacts(c.options).map((g) => (
+                  <li key={g.key}>
+                    <div className="conflict-answer-value">
+                      <strong>{g.value}</strong>
+                      {g.facts.length > 1 && <span className="muted"> · {g.facts.length} sources agree</span>}
+                    </div>
+                    <ul className="conflict-answer-sources">
+                      {g.facts.map((o, i) => (
+                        <li key={`${o.documentName ?? "source"}-${i}`}>
+                          {o.documentName ? <span className="mono muted">Box · {o.documentName}</span> : <span className="muted">No source document</span>}
+                          {o.quote && <span className="mono muted"> — “{o.quote}”</span>}
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ul>
