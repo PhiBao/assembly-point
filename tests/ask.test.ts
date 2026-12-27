@@ -9,7 +9,7 @@ import type { PineconeService } from "../server/src/services/pinecone";
 import type { WorkOsAuth, WorkOsIdentity } from "../server/src/auth/workos";
 import type { DeepgramService } from "../server/src/services/deepgram";
 import { DeepgramError } from "../server/src/services/deepgram";
-import { insertDocument, insertFact, listDocuments } from "../server/src/services/facts";
+import { detectConflicts, insertDocument, insertFact, listDocuments, listFacts, listOpenConflicts } from "../server/src/services/facts";
 import { chunkDocumentText, docChunkId } from "../server/src/services/retrieval";
 import { classifySafety, queryTokens } from "../server/src/services/ask";
 import { MAX_AUDIO_BYTES, SAFE_REFUSAL_MEDICAL_LEGAL } from "../shared/src/constants";
@@ -893,5 +893,188 @@ describe("T18 household, proof and ICE card routes", () => {
     expect(sitRaw).toContain("no dairy");
     expect(sit.scopeNote).toMatch(/Sitter view/);
     expect(sit.contacts.map((c: any) => [c.name, c.fresh])).toEqual([["Rosa Alvarez", true], ["Henderson family", false]]);
+  });
+});
+
+
+describe("T27.1 conflict-aware Ask, card and D1.4", () => {
+  function addPhoneConflict(db: Db) {
+    const d1 = insertDocument(db, {
+      householdId: 1,
+      boxFileId: "box_ped_record",
+      name: "pediatric-record-2026.md",
+      category: "medical",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_ped",
+      extractedText: "Riverbend Pediatrics\nPediatrician: Dr. Priya Shah — (555) 010-2233",
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+    const d2 = insertDocument(db, {
+      householdId: 1,
+      boxFileId: "box_allergy_plan",
+      name: "allergy-action-plan.md",
+      category: "medical",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_allergy",
+      extractedText: "Sam's Allergy Action Plan\nContact: pediatrician Dr. Priya Shah at (555) 010-2299.",
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+    const f1 = insertFact(db, {
+      householdId: 1,
+      subject: "Sam",
+      predicate: "pediatrician_phone",
+      value: "(555) 010-2233",
+      category: "medical",
+      sensitivity: "household",
+      sourceKind: "document",
+      sourceDocumentId: d1.id,
+      boxFileId: d1.box_file_id,
+      quote: "Pediatrician: Dr. Priya Shah — (555) 010-2233",
+      verifiedAt: "2026-11-18T00:00:00.000Z",
+    });
+    const f2 = insertFact(db, {
+      householdId: 1,
+      subject: "Sam",
+      predicate: "pediatrician_phone",
+      value: "(555) 010-2299",
+      category: "medical",
+      sensitivity: "household",
+      sourceKind: "document",
+      sourceDocumentId: d2.id,
+      boxFileId: d2.box_file_id,
+      quote: "Contact: pediatrician Dr. Priya Shah at (555) 010-2299.",
+      verifiedAt: "2025-03-01T00:00:00.000Z",
+    });
+    detectConflicts(db, 1);
+    return { f1, f2, d1, d2 };
+  }
+
+  it("blocks an open conflict for every phrasing and role; only the owner sees both sources", async () => {
+    const { app, db, deepgram, jev } = setup();
+    addPhoneConflict(db);
+    const sitter = await demoJar(app, "sitter");
+    const owner = await demoJar(app, "owner");
+    const phrasings = [
+      "What is Sam's pediatrician phone number?",
+      "Who is Sam's doctor, and what's the number?",
+      "What's the phone number for Sam's pediatrician?",
+    ];
+    for (const q of phrasings) {
+      const res = await call(app, sitter, "POST", "/api/ask", { json: { text: q } });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.status).toBe("refused");
+      expect(body.kind).toBe("conflict");
+      expect(body.answer).not.toMatch(/010-/);
+      expect(body.questionId).toBeNull();
+      expect(body.conflicts ?? []).toEqual([]);
+      const raw = JSON.stringify(body);
+      expect(raw).not.toContain("2233");
+      expect(raw).not.toContain("2299");
+      expect(raw).not.toContain("pediatric-record-2026");
+      expect(raw).not.toContain("allergy-action-plan");
+      expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM questions WHERE household_id = 1")!.n).toBe(0);
+    }
+    // Audio ask uses the same conflict gate (no guessing from speech).
+    deepgram.transcript = "What is Sam's pediatrician phone number?";
+    const form = new FormData();
+    form.set("audio", new File([new Uint8Array([1, 2, 3, 4])], "q.webm", { type: "audio/webm" }));
+    const audioRes = await call(app, sitter, "POST", "/api/ask", { form });
+    expect(audioRes.status).toBe(200);
+    const audioBody = (await audioRes.json()) as any;
+    expect(audioBody.kind).toBe("conflict");
+    expect(audioBody.answer).not.toMatch(/010-/);
+    expect(JSON.stringify(audioBody)).not.toContain("2233");
+
+    // Owner gets both sources/values but still no chosen number in the answer field.
+    for (const q of phrasings) {
+      const res = await call(app, owner, "POST", "/api/ask", { json: { text: q } });
+      const body = (await res.json()) as any;
+      expect(body.kind).toBe("conflict");
+      expect(body.answer).not.toMatch(/010-/);
+      expect(body.conflicts).toHaveLength(1);
+      const options = body.conflicts[0].options;
+      expect(options.map((o: any) => o.value).sort()).toEqual(["(555) 010-2233", "(555) 010-2299"]);
+      expect(options.find((o: any) => o.value.includes("2233"))).toMatchObject({ documentName: "pediatric-record-2026.md" });
+      expect(options.find((o: any) => o.value.includes("2299"))).toMatchObject({ documentName: "allergy-action-plan.md" });
+      expect(options.every((o: any) => typeof o.quote === "string" && o.quote.length > 3)).toBe(true);
+    }
+    expect(jev.calls).toBe(0);
+  });
+
+  it("serves only the chosen value from the resolved record across Ask and speech after either resolution", async () => {
+    for (const choice of ["2233", "2299"] as const) {
+      const { app, db, jev } = setup();
+      const { f1, f2 } = addPhoneConflict(db);
+      const owner = await demoJar(app, "owner");
+      const sitter = await demoJar(app, "sitter");
+      const winner = choice === "2233" ? f1 : f2;
+      const loser = choice === "2233" ? f2 : f1;
+      const conflict = listOpenConflicts(db, 1).find((c) => c.predicate === "pediatrician_phone")!;
+      const resolve = await call(app, owner, "POST", `/api/facts/${winner.id}/resolve-conflict`, { json: { conflictId: conflict.id } });
+      expect(resolve.status, await resolve.clone().text()).toBe(200);
+      jev.prefer = [choice];
+      const res = await call(app, sitter, "POST", "/api/ask", { json: { text: "What is Sam's pediatrician phone number?" } });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.status).toBe("answered");
+      expect(body.answer).toContain(winner.value);
+      expect(body.answer).not.toContain(loser.value);
+      expect(JSON.stringify(body)).not.toContain(loser.value);
+      expect(body.citation.documentName).toMatch(/^record-conflict-pediatrician[-_]phone-/);
+      expect(body.citation.quoteVerified).toBe(true); // quote is from the resolved record document
+      expect(body.citation.quote).toContain(winner.value);
+      // A second phrasing also returns only the chosen value.
+      const alt = (await (await call(app, owner, "POST", "/api/ask", { json: { text: "Who is Sam's doctor and what's the number?" } })).json()) as any;
+      expect(alt.status).toBe("answered");
+      expect(alt.answer).toContain(winner.value);
+      expect(JSON.stringify(alt)).not.toContain(loser.value);
+      // TTS path is the same answer text; ask with tts returns audio and the chosen number only.
+      jev.prefer = [choice];
+      const spoken = (await (await call(app, owner, "POST", "/api/ask", { json: { text: "What is Sam's pediatrician phone number?", tts: true } })).json()) as any;
+      expect(spoken.answer).toContain(winner.value);
+      expect(spoken.answer).not.toContain(loser.value);
+      expect(spoken.audio?.contentType).toBe("audio/mpeg");
+    }
+  });
+
+  it("excludes conflicted facts from the ICE card until resolved, then shows only the chosen value", async () => {
+    const { app, db } = setup();
+    const d1 = insertDocument(db, { householdId: 1, boxFileId: "box_c1", name: "contact-a.md", category: "contacts", sensitivity: "household", mime: "text/markdown", sha256: "sha_a", extractedText: "Emergency contact: Rosa Alvarez — (555) 010-5501", status: "parsed", source: "fixture", uploadedBy: "seed" });
+    const d2 = insertDocument(db, { householdId: 1, boxFileId: "box_c2", name: "contact-b.md", category: "contacts", sensitivity: "household", mime: "text/markdown", sha256: "sha_b", extractedText: "Emergency contact: Rosa Alvarez — (555) 010-5599", status: "parsed", source: "fixture", uploadedBy: "seed" });
+    const f1 = insertFact(db, { householdId: 1, subject: "Rosa Alvarez", predicate: "emergency_contact", value: "(555) 010-5501", sensitivity: "household", sourceKind: "document", sourceDocumentId: d1.id, boxFileId: d1.box_file_id, quote: "Emergency contact: Rosa Alvarez — (555) 010-5501", verifiedAt: new Date().toISOString() });
+    const f2 = insertFact(db, { householdId: 1, subject: "Rosa Alvarez", predicate: "emergency_contact", value: "(555) 010-5599", sensitivity: "household", sourceKind: "document", sourceDocumentId: d2.id, boxFileId: d2.box_file_id, quote: "Emergency contact: Rosa Alvarez — (555) 010-5599", verifiedAt: new Date().toISOString() });
+    detectConflicts(db, 1);
+    const owner = await demoJar(app, "owner");
+    const sitter = await demoJar(app, "sitter");
+    const before = (await (await call(app, owner, "GET", "/api/card")).json()) as any;
+    expect(JSON.stringify(before)).not.toContain("010-5501");
+    expect(JSON.stringify(before)).not.toContain("010-5599");
+    expect(before.contacts).toEqual([]);
+    const beforeSit = (await (await call(app, sitter, "GET", "/api/card")).json()) as any;
+    expect(JSON.stringify(beforeSit)).not.toContain("010-55");
+    const conflict = listOpenConflicts(db, 1).find((c) => c.predicate === "emergency_contact")!;
+    const resolve = await call(app, owner, "POST", `/api/facts/${f2.id}/resolve-conflict`, { json: { conflictId: conflict.id } });
+    expect(resolve.status).toBe(200);
+    const after = (await (await call(app, owner, "GET", "/api/card")).json()) as any;
+    expect(after.contacts).toEqual([expect.objectContaining({ name: "Rosa Alvarez", phone: "(555) 010-5599", fresh: true })]);
+    expect(JSON.stringify(after)).not.toContain("010-5501");
+    const afterSit = (await (await call(app, sitter, "GET", "/api/card")).json()) as any;
+    expect(afterSit.contacts).toEqual([expect.objectContaining({ name: "Rosa Alvarez", phone: "(555) 010-5599" })]);
+  });
+
+  it("D1.4 no longer hardcodes the preferred phone number in its requirement text", async () => {
+    const { getDrill } = await import("../shared/src/drills");
+    const req = getDrill("hospital-overnight")!.requirements.find((r) => r.key === "D1.4")!;
+    const text = JSON.stringify(req);
+    expect(text).not.toContain("010-2233");
+    expect(text).not.toContain("010-2299");
+    expect(req.fixKind).toBe("resolve-conflict");
   });
 });

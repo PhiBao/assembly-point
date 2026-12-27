@@ -221,13 +221,26 @@ export interface AskCitation {
   jev: { supported: number; answers_question: number };
 }
 
+export interface AskConflictOption {
+  value: string;
+  documentName: string | null;
+  quote: string | null;
+}
+
+export interface AskConflict {
+  subject: string;
+  predicate: string;
+  options: AskConflictOption[];
+}
+
 export interface AskResponse {
   status: "answered" | "refused";
-  kind?: "unknown" | "safety" | "degraded";
+  kind?: "unknown" | "safety" | "degraded" | "conflict";
   question: string;
   answer: string;
   refusal?: string;
   citation?: AskCitation | null;
+  conflicts?: AskConflict[];
   questionId?: number | null;
   audio?: { contentType: string; base64: string };
   ttsError?: string;

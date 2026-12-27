@@ -1,9 +1,9 @@
-import { SAFE_REFUSAL_MEDICAL_LEGAL, THRESHOLDS } from "../../../shared/src/constants";
-import type { AskCitation, AskResponse, Role } from "../../../shared/src/types";
+import { CAN_READ_SENSITIVITY, SAFE_REFUSAL_MEDICAL_LEGAL, THRESHOLDS } from "../../../shared/src/constants";
+import type { AskCitation, AskConflict, AskConflictOption, AskResponse, Role } from "../../../shared/src/types";
 import type { Db } from "../db";
 import { nowIso } from "../db";
 import type { AppConfig } from "../config";
-import { getHousehold, listDocuments, listPeople } from "./facts";
+import { getHousehold, listDocuments, listFacts, listOpenConflicts, listPeople, parseConflictFactIds, type ConflictRow, type FactRow } from "./facts";
 import { EvidenceRetriever, SearchContext, searchVisibleEvidence } from "./retrieval";
 import { neutralizeBoundaryMarkers, quoteIsSubstring } from "../../../shared/src/text";
 import type { JevQuestionInput } from "./jev";
@@ -157,6 +157,151 @@ function refuseUnknown(deps: AskDeps, actor: AskActor, question: string, started
   };
 }
 
+const CONFLICT_STOP = new Set([
+  ...STOP,
+  "is", "are", "was", "were", "what", "whats", "who", "whos", "where", "when", "which", "how", "why", "does", "do",
+  "please", "tell", "me", "about", "current", "currently", "recorded", "record", "have", "has", "the", "a", "an",
+]);
+
+function conflictQuestionTokens(question: string): string[] {
+  return question
+    .toLowerCase()
+    .replace(/[’']s\b/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length > 1 && !CONFLICT_STOP.has(t));
+}
+
+const PREDICATE_ALIASES: Record<string, string[]> = {
+  phone: ["phone", "number", "call", "contact", "telephone", "mobile", "cell", "digits", "reach"],
+  pediatrician: ["pediatrician", "doctor", "physician", "pcp"],
+  emergency_contact: ["emergency", "contact", "contacts", "call"],
+  emergency: ["emergency", "contact", "contacts"],
+  contact: ["contact", "number", "phone", "call"],
+  allergy: ["allergy", "allergic", "allergen", "anaphylaxis"],
+  medication: ["medication", "medicine", "meds", "prescription", "drug"],
+  passport_expiry: ["passport", "expiry", "expires", "expiration", "valid"],
+  passport: ["passport", "expiry", "expires"],
+  water_shutoff: ["water", "shutoff", "shut", "valve"],
+  diet: ["diet", "eat", "food", "cheese", "dairy"],
+  insurance: ["insurance", "insurer", "policy", "coverage"],
+  pickup_authorized: ["pickup", "collect", "authorized", "school"],
+};
+
+/** Predicate/question terms used to detect whether a question targets a known conflict. */
+function conflictTerms(subjectKey: string, predicate: string): Set<string> {
+  const terms = new Set<string>();
+  const predParts = predicate.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !CONFLICT_STOP.has(t));
+  for (const part of predParts) {
+    terms.add(part);
+    for (const alias of PREDICATE_ALIASES[part] ?? []) terms.add(alias);
+  }
+  for (const alias of PREDICATE_ALIASES[predicate.toLowerCase()] ?? []) terms.add(alias);
+  return terms;
+}
+
+function conflictMatchesQuestion(question: string, subjectKey: string, predicate: string): boolean {
+  const qTokens = conflictQuestionTokens(question);
+  if (qTokens.length === 0) return false;
+  const terms = conflictTerms(subjectKey, predicate);
+  return qTokens.some((t) => terms.has(t));
+}
+
+function conflictFactRows(db: Db, householdId: number, conflict: ConflictRow, active: FactRow[]): FactRow[] {
+  const ids = new Set(parseConflictFactIds(conflict));
+  const byId = active.filter((f) => ids.has(f.id));
+  if (byId.length > 0) return byId;
+  return active.filter((f) => f.predicate === conflict.predicate && f.subject.toLowerCase().replace(/[^a-z0-9]+/g, "_") === conflict.subject_key);
+}
+
+function conflictResponse(
+  deps: AskDeps,
+  actor: AskActor,
+  question: string,
+  conflict: ConflictRow,
+  facts: FactRow[],
+  started: number,
+): AskResponse {
+  const label = conflict.predicate.replace(/_/g, " ");
+  const options: AskConflictOption[] =
+    actor.role === "owner"
+      ? facts
+          .filter((f) => CAN_READ_SENSITIVITY[actor.role].includes(f.sensitivity))
+          .map((f) => {
+            const doc = f.source_document_id ? listDocuments(deps.db, actor.householdId).find((d) => d.id === f.source_document_id) : undefined;
+            return { value: f.value, documentName: doc?.name ?? null, quote: f.quote ?? null };
+          })
+      : [];
+  const answer =
+    actor.role === "owner"
+      ? `Two records disagree about ${label}. Choose the current value in the book; I won't pick between them.`
+      : `Two records disagree about this, so I won't pick a value. Maya needs to resolve it in the book first.`;
+  logAudit(deps.db, {
+    householdId: actor.householdId,
+    actorKind: actor.isDemo ? "demo" : "person",
+    actorRole: actor.role,
+    action: "ask.conflict_refused",
+    target: String(conflict.id),
+    meta: { role: actor.role, predicate: conflict.predicate },
+  });
+  return {
+    status: "refused",
+    kind: "conflict",
+    question,
+    answer,
+    refusal: answer,
+    citation: null,
+    conflicts: options.length > 0 ? [{ subject: conflict.subject_key, predicate: conflict.predicate, options }] : [],
+    questionId: null,
+    ms: Math.round(performance.now() - started),
+  };
+}
+
+/** If the question targets a resolved conflict, return the current record document as authoritative evidence. */
+function resolvedConflictDocument(
+  deps: AskDeps,
+  actor: AskActor,
+  householdId: number,
+  question: string,
+): { doc: any; match: any; fact: FactRow } | null {
+  const conflicts = deps.db.all<ConflictRow>(
+    "SELECT * FROM conflicts WHERE household_id = ? AND status = 'resolved' ORDER BY id DESC",
+    householdId,
+  );
+  const active = listFacts(deps.db, householdId, { activeOnly: true });
+  const docs = listDocuments(deps.db, householdId);
+  const allowed = CAN_READ_SENSITIVITY[actor.role];
+  for (const conflict of conflicts) {
+    if (!conflictMatchesQuestion(question, conflict.subject_key, conflict.predicate)) continue;
+    const candidates = conflictFactRows(deps.db, householdId, conflict, active);
+    const fact = candidates.find((f) => f.id === conflict.resolved_fact_id) ?? candidates[0];
+    if (!fact || !allowed.includes(fact.sensitivity)) continue;
+    const conflictSlug = conflict.predicate.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const recordDoc = docs
+      .filter((d) => d.source === "record" && d.name.startsWith(`record-conflict-${conflictSlug}`) && quoteIsSubstring(fact.value, d.extracted_text ?? ""))
+      .sort((a, b) => b.id - a.id)[0];
+    const doc = recordDoc ?? (fact.source_document_id ? docs.find((d) => d.id === fact.source_document_id) : undefined);
+    if (!doc || !doc.box_file_id || !allowed.includes(doc.sensitivity) || !doc.extracted_text) continue;
+    return {
+      doc,
+      fact,
+      match: {
+        id: `record-${doc.id}`,
+        score: 0.99,
+        text: doc.extracted_text,
+        metadata: {
+          household_id: doc.household_id,
+          generation: "",
+          sensitivity: doc.sensitivity,
+          doc_id: String(doc.id),
+          doc_name: doc.name,
+          kind: "record",
+        },
+      },
+    };
+  }
+  return null;
+}
+
 /**
  * Answer a question strictly from the household's role-visible Box-backed book.
  * Extractive answer (one sentence from the top chunk) + verified citation + Jev grounding gate;
@@ -192,6 +337,16 @@ export async function askHouse(deps: AskDeps, actor: AskActor, input: AskInput):
 
   const household = getHousehold(deps.db, actor.householdId);
   if (!household) throw new AskError(404, "not_found", "Household not found.");
+
+  const activeFacts = listFacts(deps.db, household.id, { activeOnly: true });
+  for (const conflict of listOpenConflicts(deps.db, household.id)) {
+    if (!conflictMatchesQuestion(question, conflict.subject_key, conflict.predicate)) continue;
+    const conflictFacts = conflictFactRows(deps.db, household.id, conflict, activeFacts);
+    if (conflictFacts.length >= 2) return conflictResponse(deps, actor, question, conflict, conflictFacts, started);
+  }
+
+  const resolvedDoc = resolvedConflictDocument(deps, actor, household.id, question);
+
   if (!deps.retriever || !deps.decision) {
     return {
       status: "refused",
@@ -209,7 +364,7 @@ export async function askHouse(deps: AskDeps, actor: AskActor, input: AskInput):
   const retrievalStart = performance.now();
   let matches;
   try {
-    matches = await searchVisibleEvidence(deps.retriever, [deps.config.pineconeNamespaces.docs], question, searchCtx, 6);
+    matches = resolvedDoc ? [resolvedDoc.match] : await searchVisibleEvidence(deps.retriever, [deps.config.pineconeNamespaces.docs], question, searchCtx, 6);
   } catch {
     logAudit(deps.db, {
       householdId: actor.householdId,

@@ -20,6 +20,8 @@ export function RequirementRow({
 }) {
   const e = verdict.evidence;
   const hasEvidence = Boolean(e.documentName || e.quote);
+  const conflictBlocked = (e.ruleHits ?? []).some((h) => h.startsWith("noOpenConflict:") && h.includes(":fail:"));
+  const emptyLabel = conflictBlocked ? "Open conflict in the book — not evidence" : "No matching record in the book";
   return (
     <article className={`requirement-row requirement-${verdict.status}`} aria-label={`${verdict.requirementKey} ${verdict.title}`}>
       <div className="requirement-head">
@@ -37,7 +39,7 @@ export function RequirementRow({
           documentName={e.redacted ? "Owner-only document" : e.documentName}
           quote={e.redacted ? undefined : e.quote}
           boxFileId={e.redacted ? undefined : e.boxFileId}
-          emptyLabel={hasEvidence ? undefined : "No evidence in the vault"}
+          emptyLabel={hasEvidence ? undefined : emptyLabel}
         />
         {e.redacted && <p className="muted">Evidence verified in an owner-only document (details visible to the owner).</p>}
         <p className="requirement-rationale">{verdict.rationale}</p>

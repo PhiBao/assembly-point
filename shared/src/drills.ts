@@ -63,9 +63,9 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D1.4",
         title: "Sam's pediatrician contact is recorded and unambiguous.",
-        jevSatisfies: "Is Sam's pediatrician contact recorded as Dr. Priya Shah with a single unambiguous phone number?",
-        jevContradiction: "Does the evidence contradict that Sam's pediatrician contact is Dr. Priya Shah at (555) 010-2233, or show the phone number is missing or ambiguous?",
-        retrievalQuery: "Sam pediatrician Dr. Priya Shah phone number",
+        jevSatisfies: "Does the evidence state a single current pediatrician contact (name and phone number) for Sam?",
+        jevContradiction: "Does the evidence show the pediatrician contact is missing, ambiguous, or contradicted by another value?",
+        retrievalQuery: "Sam pediatrician contact phone number",
         checks: [
           { type: "noOpenConflict", subjectIncludes: "sam", predicate: "pediatrician_phone", onConflict: "unknown" },
           { type: "factValue", predicate: "pediatrician_phone", subjectIncludes: "sam", onFail: "unknown" },

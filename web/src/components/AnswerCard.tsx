@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { AskResponse } from "@shared/types";
 import { api } from "../lib/api";
 
@@ -114,7 +115,13 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
           <p className="muted">{result.question}</p>
         </div>
         <span className={`stamp ${refusedKind === "safety" ? "stamp-unmet" : "stamp-unknown"}`}>
-          {refusedKind === "unknown" ? "Not in the book" : refusedKind === "safety" ? "Not a book answer" : "Unavailable"}
+          {refusedKind === "unknown"
+            ? "Not in the book"
+            : refusedKind === "safety"
+              ? "Not a book answer"
+              : refusedKind === "conflict"
+                ? "Conflict in the book"
+                : "Unavailable"}
         </span>
       </div>
       <p className="answer-text">{result.answer}</p>
@@ -122,6 +129,31 @@ export function AnswerCard({ result, children }: { result: AskResponse; children
         <p className="muted">I won't guess. Your question is logged for Maya; once she answers it, ask again and it will be in the book.</p>
       )}
       {refusedKind === "safety" && <p className="muted">For an emergency call 911. For medical or legal advice, call a clinician or a professional.</p>}
+      {refusedKind === "conflict" && result.conflicts && result.conflicts.length > 0 && (
+        <div className="conflict-answer stack" aria-label="Conflicting records">
+          {result.conflicts.map((c, idx) => (
+            <div key={`${c.subject}-${c.predicate}-${idx}`}>
+              <p className="eyebrow">
+                {c.subject} · {c.predicate.replace(/_/g, " ")}
+              </p>
+              <ul className="conflict-answer-list">
+                {c.options.map((o, i) => (
+                  <li key={`${o.value}-${i}`}>
+                    <strong>{o.value}</strong>
+                    {o.documentName && <span className="mono muted"> — Box · {o.documentName}</span>}
+                    {o.quote && <span className="mono muted"> · “{o.quote}”</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <p>
+            <Link className="quiet-link" to="/house#facts">
+              Resolve this in the book →
+            </Link>
+          </p>
+        </div>
+      )}
       {children}
     </article>
   );

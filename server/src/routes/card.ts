@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { sessionRequired, type AppEnv } from "../auth/middleware";
 import { CAN_READ_SENSITIVITY, THRESHOLDS } from "../../../shared/src/constants";
-import { listDocuments, listFacts, listPeople } from "../services/facts";
+import { listDocuments, listFacts, listOpenConflicts, listPeople, parseConflictFactIds } from "../services/facts";
 import type { CardSection, CardView, Role } from "../../../shared/src/types";
 
 function excerpt(text: string | null, maxLines = 4, maxChars = 420): string[] {
@@ -36,7 +36,11 @@ export function buildCardView(ctx: AppContext, input: { role: Role; displayName:
   const nowMs = now.getTime();
   const allowed = CAN_READ_SENSITIVITY[input.role];
   const docs = listDocuments(ctx.db, input.householdId).filter((d) => allowed.includes(d.sensitivity));
-  const facts = listFacts(ctx.db, input.householdId, { activeOnly: true }).filter((f) => allowed.includes(f.sensitivity));
+  const openConflicts = listOpenConflicts(ctx.db, input.householdId);
+  const conflictedFactIds = new Set(openConflicts.flatMap((c) => parseConflictFactIds(c)));
+  const facts = listFacts(ctx.db, input.householdId, { activeOnly: true }).filter(
+    (f) => allowed.includes(f.sensitivity) && !conflictedFactIds.has(f.id),
+  );
 
   const contacts = facts
     .filter((f) => f.predicate === "emergency_contact")

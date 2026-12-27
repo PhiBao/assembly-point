@@ -2047,3 +2047,19 @@ details > summary {
 .topbar .quiet-link {
   padding: 12px 0;
 }
+
+/* T27.1 conflict answer list */
+.conflict-answer-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.conflict-answer-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  overflow-wrap: anywhere;
+}
