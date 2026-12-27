@@ -1930,3 +1930,35 @@ details > summary {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Overflow and alignment fixes verified at 390/768/1440 */
+.field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.upload-file {
+  flex: 1.5 1 220px;
+}
+.matrix-mark {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.card-sheet-meta {
+  margin-left: auto;
+  text-align: right;
+}
+@media (max-width: 520px) {
+  .card-sheet-meta {
+    margin-left: 0;
+    text-align: left;
+  }
+}

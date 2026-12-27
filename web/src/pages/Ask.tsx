@@ -133,7 +133,7 @@ export function Ask() {
       const res = await api.askText(q);
       setResult(res);
       setQuestion("");
-      if (me?.role === "owner") await loadQuestions();
+      if (me?.role === "owner") void loadQuestions();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "The house couldn't answer that right now.");
     } finally {
@@ -152,7 +152,7 @@ export function Ask() {
     try {
       const res = await api.askAudio(recording.blob, recording.durationMs);
       setResult(res);
-      if (me?.role === "owner") await loadQuestions();
+      if (me?.role === "owner") void loadQuestions();
     } catch (e) {
       const message = e instanceof ApiError ? e.message : "Voice input failed.";
       setError(`${message} You can type your question instead.`);
