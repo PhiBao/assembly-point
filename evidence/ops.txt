@@ -1,0 +1,80 @@
+ops evidence (T25) — Assembly Point
+recordedAt: 2026-12-27T02:24:30Z
+app: https://assembly-point-hl3m.sprites.app
+release code commit: 1dfc268 (docs HEAD e193337; final Wave 2 checkpoint v44 taken on running code 1dfc268)
+
+== Sprite ==
+name: assembly-point
+organization: kiter
+sprite id: 92c5f506-270d-4a91-a065-7deb856e3873
+url: https://assembly-point-hl3m.sprites.app
+auth: public
+service: http 8080/http (public; internal http://http--assembly-point--default.sprite.internal)
+outbound service grants: none
+connectors allowed: AgentMail, Box, Deepgram, Ollama, Pinecone, OpenRouter, TypeSafeAI, WorkOS (mailkeep* denied by prefix policy)
+network policy (final): {"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"*","action":"deny"}]}
+repo: https://github.com/PhiBao/assembly-point (public, default branch main)
+
+== Cold wake ==
+state before request: suspended
+request: GET https://assembly-point-hl3m.sprites.app/api/health
+result: HTTP 200 in 3.4716 s
+body: {"ok":true,"name":"Assembly Point","version":"0.1.0","commit":"1dfc268",...}
+
+== Fresh warm latency (local API inside Sprite, demo owner session + Origin + CSRF) ==
+drill hospital-overnight: HTTP 200, 897 ms (first after wake), summary 2 MET / 2 UNMET / 1 UNKNOWN
+drill power-cut: HTTP 200, 421 ms, summary 2 MET / 2 UNMET / 1 UNKNOWN
+drill sitter-locked-out: HTTP 200, 417 ms, summary 1 MET / 2 UNMET / 1 UNKNOWN
+ask "Can Milo have cheese?": HTTP 200, 180 ms wall (service reported 177 ms), status answered, cited vet-record-milo.md
+Reference medians on release 0f3da09 (evidence/deciding-test.json, evidence/voice-roundtrip.json):
+  tuning drills 393 ms; held-out drills 187 ms; fix-flip 24 runs 286 ms; Ask voice round-trip median 149 ms
+All far below targets: drill median ≤ 30 s / max ≤ 90 s; Ask median ≤ 15 s.
+
+== Spend / usage ==
+fly sprites spend-limit -o kiter assembly-point:
+  Spend limit:  $15.00
+  This month:   $0.04 estimated usage before credits, not reached
+fly billing show -o kiter:
+  Organization: kiter
+  Billing status: Current
+  Plan: Legacy Hobby Plan
+  This month (Dec 1 to Jan 1, 2027): usage $3.81, credit used $1.77, due $2.04
+fly sprites usage -o kiter assembly-point --start 24h (partial period):
+  CPU 488.2 cpu-s
+  Memory 3.943 GiB-h
+  Hot storage 0.297 GiB-h
+  Storage 0.743 GiB-h
+  Reads 2,841; Writes 7,705; Deletes 172
+  Ingress 469 MiB; Egress 375 MiB
+Guardrail: $50 (not approached); Sprite spend limit $15 unchanged; no always-on mode.
+
+== Checkpoints ==
+final Wave 2 checkpoint: v44 created 2026-12-27 02:24:20 UTC, comment "wave2-final 1dfc268"
+recent list (newest first):
+  v44  2026-12-27 02:24:20  wave2-final 1dfc268
+  v43  2026-12-27 02:20:09  pre-deploy 1dfc268
+  v42  2026-12-27 02:17:42  pre-deploy 4ca416f
+  v41  2026-12-27 02:12:58  pre-deploy 5eeac38
+  v40  2026-12-27 02:10:41  pre-deploy 84f3942
+  v39  2026-12-27 02:04:30  pre-deploy 0f3da09
+  v38  2026-12-27 02:04:11  pre-deploy 0f3da09
+Every deploy creates a pre-deploy checkpoint (scripts/deploy.sh step 1).
+
+== Logs scan (no secrets/content) ==
+source: fly sprites services logs -o kiter -s assembly-point http --no-tail
+lines: 32
+line types: {"event":"listen"} x32 (port 8080, mode production) — no request bodies, no provider errors
+provider key-like patterns: 0
+Bearer token patterns: 0
+email addresses: 0
+document/question content markers: 0
+local secret names/values: 0
+
+== Smoke / verification ==
+health commit matches git HEAD after release deploy (checked: 0f3da09, 84f3942, 1dfc268)
+pnpm typecheck + pnpm vitest run: 18 files, 169 tests passing (last run before docs commit)
+scripts/zero-keys.sh: 0 forbidden provider keys (repo + local .env names + Sprite env) — evidence/zero-keys.txt
+scripts/scope-test.ts --api: 114 attempts, 0 leaks, 0 failures — evidence/scope-test.txt
+deciding-test release 0f3da09: tuning 14/14, held-out 14/15 (D4.2 expected MET→UNKNOWN), fix-flip 3/3 exact — evidence/deciding-test.json
+voice round-trip: 5/5 intelligible, 4/4 grounded, unknown→answer→learned, TTS playable — evidence/voice-roundtrip.json
+watch automation readiness-watch: cron 0 13 * * * UTC, after sleep_if_woken, timeout 300, last exit 0 — evidence/watch-run.json
