@@ -206,7 +206,39 @@ export interface HouseholdView {
   id: number;
   name: string;
   isDemo: boolean;
+  viewerRole: Role;
+  isDemoSession: boolean;
   people: Array<{ id: number; name: string; role: Role; active: boolean }>;
   counts: { documents: number; facts: number; openQuestions: number };
   demoMode: boolean;
+}
+
+export interface MeView {
+  kind: "demo" | "workos";
+  role: Role;
+  isDemo: boolean;
+  demoMode: boolean;
+  household: { id: number; name: string; isDemo: boolean };
+  person: { id: number | null; name: string; email: string | null };
+  expiresAt?: string;
+}
+
+export interface PersonView {
+  id: number;
+  name: string;
+  role: Role;
+  active: boolean;
+  verifiedAt: string | null;
+  linked: boolean;
+  access: string;
+  email?: string | null;
+}
+
+export interface PeopleView {
+  people: PersonView[];
+  roleMatrix: Array<{ role: Role; label: string; can: string[] }>;
+  canManage: boolean;
+  demo: boolean;
+  invitationsEnabled: boolean;
+  note?: string;
 }

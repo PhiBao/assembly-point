@@ -1,4 +1,4 @@
-import type { DrillCatalogEntry, DrillRunView, HouseholdView } from "@shared/types";
+import type { DrillCatalogEntry, DrillRunView, HouseholdView, MeView, PeopleView, Role } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -11,10 +11,42 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+let csrfToken: string | null = null;
+
+async function fetchCsrfToken(): Promise<string> {
   let res: Response;
   try {
-    res = await fetch(path, init);
+    res = await fetch("/api/csrf", { credentials: "same-origin" });
+  } catch {
+    throw new ApiError(0, "network_error", "Could not reach the house. Check your connection and try again.");
+  }
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* ignore */
+  }
+  if (!res.ok || typeof data?.csrfToken !== "string") {
+    throw new ApiError(res.status, data?.error?.code ?? "csrf_unavailable", "Could not start a secure session. Refresh the page and try again.");
+  }
+  const token = String(data.csrfToken);
+  csrfToken = token;
+  return token;
+}
+
+async function request<T>(path: string, init: RequestInit & { retryCsrf?: boolean } = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const mutating = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+  const headers = new Headers(init.headers ?? {});
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+  if (mutating) {
+    headers.set("x-csrf-token", csrfToken ?? (await fetchCsrfToken()));
+  }
+  let res: Response;
+  try {
+    res = await fetch(path, { ...init, headers, credentials: "same-origin" });
   } catch {
     throw new ApiError(0, "network_error", "Could not reach the house. Check your connection and try again.");
   }
@@ -27,6 +59,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const code = data?.error?.code ?? `http_${res.status}`;
     const message = data?.error?.message ?? "Something went wrong. Please try again.";
+    if (res.status === 403 && code === "csrf_invalid" && mutating && init.retryCsrf !== false) {
+      csrfToken = null;
+      await fetchCsrfToken();
+      return request<T>(path, { ...init, retryCsrf: false });
+    }
     throw new ApiError(res.status, code, message);
   }
   return data as T;
@@ -34,8 +71,35 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<{ ok: boolean; commit: string }>("/api/health"),
+  csrf: () => fetchCsrfToken(),
+  me: async (): Promise<MeView | null> => {
+    try {
+      return await request<MeView>("/api/me");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
+    }
+  },
   household: () => request<HouseholdView>("/api/household"),
   drills: () => request<{ drills: DrillCatalogEntry[] }>("/api/drills"),
   runDrill: (key: string) => request<DrillRunView>(`/api/drills/${encodeURIComponent(key)}/run`, { method: "POST" }),
   latestRun: (key: string) => request<DrillRunView>(`/api/drills/${encodeURIComponent(key)}/latest`),
+  demoSession: (view: "owner" | "sitter") =>
+    request<{ ok: true; view: string; role: Role; household: { id: number; name: string }; person: { id: number; name: string } }>(
+      "/api/demo/session",
+      { method: "POST", body: JSON.stringify({ view }) },
+    ),
+  demoExit: () => request<{ ok: true }>("/api/demo/exit", { method: "POST" }),
+  logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  people: () => request<PeopleView>("/api/people"),
+  invite: (email: string, role: Role) =>
+    request<{ ok: true; invitation: { id: string; email: string; role: Role; state: string; expiresAt: string | null } }>(
+      "/api/people/invite",
+      { method: "POST", body: JSON.stringify({ email, role }) },
+    ),
+  changeRole: (personId: number, role: Role) =>
+    request<{ ok: true; person: { id: number; name: string; role: Role }; previousRole: Role }>(
+      `/api/people/${personId}/role`,
+      { method: "PATCH", body: JSON.stringify({ role }) },
+    ),
 };

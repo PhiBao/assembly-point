@@ -1,11 +1,12 @@
 import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { ACCESS_RECORD_TEXT } from "../../../shared/src/constants";
+import { ownerRequired, type AppEnv } from "../auth/middleware";
 import {
   ConflictStateError,
   FactNotFoundError,
-  getDemoHousehold,
   getFact,
+  getHousehold,
   listFacts,
   resolveConflict,
   verifyFact,
@@ -13,20 +14,13 @@ import {
 import { contactVerificationRecordText, conflictResolutionRecordText, createEvidenceRecord, upsertFactChunk } from "../services/records";
 import { logAudit } from "../services/audit";
 
-/**
- * Minimal demo fix routes (T10). They only touch the seeded demo household and are
- * superseded/extended with auth + role guards in T12/T15.
- */
-export function registerFixRoutes(app: Hono, ctx: AppContext): void {
-  const householdOr503 = () => {
-    const household = getDemoHousehold(ctx.db);
-    if (!household) throw new FactNotFoundError("demo house not seeded");
-    return household;
-  };
-
-  // POST /api/facts/:id/resolve-conflict  { conflictId }
+export function registerFixRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
+  // Fix 1 — resolve a fact conflict (owner only; household scoped).
   app.post("/api/facts/:id/resolve-conflict", async (c) => {
-    const household = householdOr503();
+    const auth = ownerRequired(c);
+    if (auth instanceof Response) return auth;
+    const household = getHousehold(ctx.db, auth.householdId);
+    if (!household) return c.json({ error: { code: "not_found", message: "Household not found." } }, 404);
     const factId = Number(c.req.param("id"));
     const body: any = await c.req.json().catch(() => null);
     const conflictId = Number(body?.conflictId);
@@ -34,7 +28,7 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
       return c.json({ error: { code: "invalid_request", message: "conflictId and fact id are required." } }, 400);
     }
     try {
-      const res = resolveConflict(ctx.db, household.id, conflictId, factId, "Demo owner");
+      const res = resolveConflict(ctx.db, household.id, conflictId, factId, auth.displayName);
       const winner = res.winningFact;
       const recordText = conflictResolutionRecordText({
         subject: winner.subject,
@@ -48,11 +42,11 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
         text: recordText,
         sensitivity: winner.sensitivity,
         category: "records",
-        actor: "Demo owner",
+        actor: auth.displayName,
       });
       logAudit(ctx.db, {
         householdId: household.id,
-        actorKind: "person",
+        actorKind: auth.isDemo ? "demo" : "person",
         actorRole: "owner",
         action: "fact.resolve_conflict",
         target: `${conflictId}->${factId}`,
@@ -67,13 +61,18 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
     } catch (e: any) {
       if (e instanceof FactNotFoundError) return c.json({ error: { code: "not_found", message: e.message } }, 404);
       if (e instanceof ConflictStateError) return c.json({ error: { code: "conflict_state", message: e.message } }, 409);
-      return c.json({ error: { code: "fix_failed", message: String(e?.message ?? "fix failed").slice(0, 200) } }, 500);
+      return c.json({ error: { code: "fix_failed", message: String(e?.message ?? "fix failed").slice(0, 200) } }, 502);
     }
   });
 
-  // POST /api/demo/people/activate-sitter
+  // Fix 2 — activate the seeded sitter role in the demo household (owner only; demo household only).
   app.post("/api/demo/people/activate-sitter", async (c) => {
-    const household = householdOr503();
+    const auth = ownerRequired(c);
+    if (auth instanceof Response) return auth;
+    const household = getHousehold(ctx.db, auth.householdId);
+    if (!household || household.is_demo !== 1) {
+      return c.json({ error: { code: "not_found", message: "This route only applies to the demo household." } }, 404);
+    }
     const sitter = ctx.db.get<{ id: number; display_name: string; role: string; active: number; verified_at: string | null }>(
       "SELECT * FROM people WHERE household_id = ? AND role = 'sitter' ORDER BY id LIMIT 1",
       household.id,
@@ -89,11 +88,11 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
       text: ACCESS_RECORD_TEXT,
       sensitivity: "household",
       category: "records",
-      actor: "Demo owner",
+      actor: auth.displayName,
     });
     logAudit(ctx.db, {
       householdId: household.id,
-      actorKind: "person",
+      actorKind: auth.isDemo ? "demo" : "person",
       actorRole: "owner",
       action: "person.activate_sitter",
       target: String(sitter.id),
@@ -106,9 +105,12 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
     });
   });
 
-  // POST /api/facts/:id/verify
+  // Fix 3 — verify/renew a fact (owner only; household scoped).
   app.post("/api/facts/:id/verify", async (c) => {
-    const household = householdOr503();
+    const auth = ownerRequired(c);
+    if (auth instanceof Response) return auth;
+    const household = getHousehold(ctx.db, auth.householdId);
+    if (!household) return c.json({ error: { code: "not_found", message: "Household not found." } }, 404);
     const factId = Number(c.req.param("id"));
     if (!Number.isInteger(factId)) return c.json({ error: { code: "invalid_request", message: "fact id is required." } }, 400);
     try {
@@ -137,12 +139,12 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
         text: recordText,
         sensitivity: fact.sensitivity,
         category: "records",
-        actor: "Demo owner",
+        actor: auth.displayName,
       });
       await upsertFactChunk(ctx, household, fact);
       logAudit(ctx.db, {
         householdId: household.id,
-        actorKind: "person",
+        actorKind: auth.isDemo ? "demo" : "person",
         actorRole: "owner",
         action: "fact.verify",
         target: String(fact.id),
@@ -155,7 +157,7 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
     } catch (e: any) {
       if (e instanceof FactNotFoundError) return c.json({ error: { code: "not_found", message: e.message } }, 404);
       if (e instanceof ConflictStateError) return c.json({ error: { code: "conflict_state", message: e.message } }, 409);
-      return c.json({ error: { code: "fix_failed", message: String(e?.message ?? "fix failed").slice(0, 200) } }, 500);
+      return c.json({ error: { code: "fix_failed", message: String(e?.message ?? "fix failed").slice(0, 200) } }, 502);
     }
   });
 }

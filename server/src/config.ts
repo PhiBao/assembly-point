@@ -91,6 +91,8 @@ const rawSchema = z.object({
 
   WORKOS_CONNECTION_ID: optionalConn,
   WORKOS_CLIENT_ID: optionalConn,
+  /** WorkOS organization bound to this household (one household per org); optional. */
+  WORKOS_ORGANIZATION_ID: optionalConn,
   WORKOS_COOKIE_PASSWORD: z.string().min(16, "WORKOS_COOKIE_PASSWORD must be at least 16 characters").default("dev-cookie-password-change-me"),
   WORKOS_REDIRECT_URI: z.string().url().optional(),
 
@@ -147,6 +149,7 @@ export interface AppConfig {
   agentmailConnectionId: string;
   workosConnectionId: string;
   workosClientId: string;
+  workosOrganizationId: string;
   workosCookiePassword: string;
   workosRedirectUri: string;
   rateLimits: RateLimits;
@@ -204,6 +207,7 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     agentmailConnectionId: e.AGENTMAIL_CONNECTION_ID,
     workosConnectionId: e.WORKOS_CONNECTION_ID,
     workosClientId: e.WORKOS_CLIENT_ID,
+    workosOrganizationId: e.WORKOS_ORGANIZATION_ID,
     workosCookiePassword: e.WORKOS_COOKIE_PASSWORD,
     workosRedirectUri: e.WORKOS_REDIRECT_URI ?? `${appUrl}/auth/callback`,
     rateLimits,

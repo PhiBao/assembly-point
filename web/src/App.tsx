@@ -3,6 +3,7 @@ import "./styles/app.css";
 import { Landing } from "./pages/Landing";
 import { Cabinet } from "./pages/Cabinet";
 import { DrillRun } from "./pages/DrillRun";
+import { People } from "./pages/People";
 
 export function App() {
   return (
@@ -10,6 +11,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/house" element={<Cabinet />} />
+        <Route path="/people" element={<People />} />
         <Route path="/drills/:key" element={<DrillRun />} />
         <Route path="*" element={<Landing />} />
       </Routes>

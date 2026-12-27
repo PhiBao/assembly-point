@@ -10,7 +10,15 @@ import { OpenRouterService } from "./services/openrouter";
 import { JevService } from "./services/jev";
 import { DeepgramService } from "./services/deepgram";
 import { AgentMailService } from "./services/agentmail";
+import { WorkOsAuth } from "./auth/workos";
+import { AuthService } from "./auth/service";
+import { attachAuth, type AppEnv } from "./auth/middleware";
+import { createCsrf, csrfGuard, type CsrfProtection } from "./middleware/csrf";
+import { originGuard } from "./middleware/origin";
 import { registerPublicRoutes } from "./routes/public";
+import { registerAuthRoutes } from "./routes/auth";
+import { registerDemoRoutes } from "./routes/demo";
+import { registerPeopleRoutes } from "./routes/people";
 import { registerDrillRoutes } from "./routes/drills";
 import { registerFixRoutes } from "./routes/fixes";
 
@@ -24,11 +32,28 @@ export interface AppContext {
   jev: JevService;
   deepgram: DeepgramService;
   agentmail: AgentMailService;
+  workos: WorkOsAuth;
+  auth: AuthService;
+  csrf: CsrfProtection;
 }
 
-export function createContext(config: AppConfig, opts: { db?: Db; fetchImpl?: typeof fetch } = {}): AppContext {
+export function createContext(
+  config: AppConfig,
+  opts: { db?: Db; fetchImpl?: typeof fetch; workos?: WorkOsAuth } = {},
+): AppContext {
   const db = opts.db ?? openDb(config.dataDir);
   const gateway = createGateway(config, opts.fetchImpl);
+  const workos =
+    opts.workos ??
+    new WorkOsAuth({
+      gateway,
+      connectionId: config.workosConnectionId,
+      clientId: config.workosClientId,
+      organizationId: config.workosOrganizationId,
+      cookiePassword: config.workosCookiePassword,
+      redirectUri: config.workosRedirectUri,
+      fetchImpl: opts.fetchImpl,
+    });
   return {
     config,
     db,
@@ -42,6 +67,9 @@ export function createContext(config: AppConfig, opts: { db?: Db; fetchImpl?: ty
     jev: new JevService(gateway, config.jevModel),
     deepgram: new DeepgramService(gateway, config.deepgramSttModel, config.deepgramTtsModel),
     agentmail: new AgentMailService(gateway),
+    workos,
+    auth: new AuthService({ db, config, workos }),
+    csrf: createCsrf(config),
   };
 }
 
@@ -62,10 +90,21 @@ const MIME: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-export function createApp(ctx: AppContext): Hono {
-  const app = new Hono();
+export function createApp(ctx: AppContext): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+
+  // Cross-site protections on state-changing requests, then session resolution for API + logout.
+  app.use("/api/*", originGuard(ctx.config));
+  app.use("/auth/logout", originGuard(ctx.config));
+  app.use("/api/*", csrfGuard(ctx.csrf));
+  app.use("/auth/logout", csrfGuard(ctx.csrf));
+  app.use("/api/*", attachAuth(ctx.auth));
+  app.use("/auth/logout", attachAuth(ctx.auth));
 
   registerPublicRoutes(app, ctx);
+  registerAuthRoutes(app, ctx);
+  registerDemoRoutes(app, ctx);
+  registerPeopleRoutes(app, ctx);
   registerDrillRoutes(app, ctx);
   registerFixRoutes(app, ctx);
 
