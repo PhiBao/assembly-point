@@ -71,7 +71,8 @@ needs git/pnpm network access; see §4 for the temporary-allow procedure.
 3. Run `scripts/setup-sprite.sh` (idempotent runbook: installs Node 24/pnpm, service `http` on 8080,
    `.env` template with random local secrets, spend limit $15). Never commit `.env`.
 4. Set the connector IDs and WorkOS client config on the Sprite `.env`; set `BOX_ROOT_FOLDER_ID` to
-   the `Assembly Point` folder. Set `WATCH_EMAIL=0` unless the optional digest is approved.
+   the `Assembly Point` folder. Set `ISOLATE_HOUSEHOLDS=1` on the live Sprite so WorkOS sign-ins
+   never bind to the synthetic demo household. Set `WATCH_EMAIL=0` unless the optional digest is approved.
 5. WorkOS claim (founder-only F3, see BUILD.md §8): open the claim URL saved at
    `/home/kiter/.config/assembly-point/workos-claim.json` (never in repo), create the AuthKit
    environment, and register the redirect URI `https://assembly-point-hl3m.sprites.app/auth/callback`
@@ -140,16 +141,29 @@ fly sprites exec -o kiter -s assembly-point --timeout 400s -- sh -lc \
 
 - Hosted AuthKit with PKCE: `GET /auth/login` sets a sealed 10-minute OAuth state cookie and
   redirects; `/auth/callback` validates state, exchanges the code via the SDK/gateway, seals the
-  session cookie with `WORKOS_COOKIE_PASSWORD`, and maps the WorkOS organization to a household:
-  org equal to `WORKOS_ORGANIZATION_ID` binds to the demo household on first sign-in; other orgs bind
-  by matching household name (`workos.org_household.*` / `household.workos_org.*` settings). Roles
-  accepted: `owner`, `family`, `sitter`.
+  session cookie with `WORKOS_COOKIE_PASSWORD`, and maps the WorkOS organization to a household.
+- **Isolation mode (`ISOLATE_HOUSEHOLDS=1`, live Sprite):** WorkOS sign-ins never bind to the
+  synthetic demo household. An unbound org gets its own non-demo household (named after the org,
+  suffixed on name collision) and the signing-in user gets an isolated `people` row in that
+  household. A legacy org→demo binding is detached on first sign-in and migrated to a fresh
+  non-demo household; the demo household's people/docs/facts are untouched. Every WorkOS request
+  re-checks the active membership in the exact session organization through WorkOS
+  (`listOrganizationMemberships`) and refreshes the role from that membership, so removed/inactive
+  membership, a different org, or a disallowed role rejects on the next request without waiting
+  for cookie expiry. Demo sessions stay explicit synthetic-only and are unaffected.
+- **Legacy default (`ISOLATE_HOUSEHOLDS=0`, local tests):** org equal to `WORKOS_ORGANIZATION_ID`
+  binds to the demo household on first sign-in; other orgs bind by matching household name
+  (`workos.org_household.*` / `household.workos_org.*` settings). Roles accepted: `owner`,
+  `family`, `sitter`.
 - Invite/role management: `POST /api/people/invite` and `PATCH /api/people/:id/role` are owner-only
   and **never** allowed for demo sessions (`403 demo_restricted`). Real invites call WorkOS
   `sendInvitation` via the gateway. Last-owner protection is enforced.
-- The WorkOS test user (`kiter0211+assembly-owner@gmail.com`, owner in the Alvarez House org) is used
-  for live sign-in checks; it is deliberately not inserted into the synthetic `people` table. Its
-  password lives outside the repo (never commit or log it).
+- The WorkOS test user (`kiter0211+assembly-owner@gmail.com`, owner in its org) is used for live
+  sign-in checks; in isolation mode its sign-in lands in the org's own non-demo household, never the
+  synthetic Alvarez demo. Its password lives outside the repo (never commit or log it).
+- Rollback: set `ISOLATE_HOUSEHOLDS=0` in the Sprite `.env` and redeploy only if reverting the
+  isolation feature; do not move real records into the demo household. `reset-demo.ts` wipes only
+  the demo household and never touches isolated real households.
 - Optional dashboard-only URIs: set sign-out URI `/` and initiate-login URI `/auth/login` in WorkOS
   Dashboard during F3; flows work without them (`revokeSession` + `/auth/login`).
 - Local sign-out uses `POST /auth/logout` with CSRF; GET returns 405.

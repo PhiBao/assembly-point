@@ -7,6 +7,7 @@ import type { AppEnv } from "../server/src/auth/middleware";
 import type { WorkOsAuth, WorkOsIdentity } from "../server/src/auth/workos";
 import type { Role } from "../shared/src/types";
 import { wipeDemo } from "../server/src/services/demo";
+import { insertDocument } from "../server/src/services/facts";
 
 const APP_URL = "http://localhost:8080";
 const SECRET = "test-session-secret-0123456789abcdef";
@@ -37,6 +38,9 @@ class FakeWorkOs {
   sentInvitations: Array<{ email: string; roleSlug: Role; inviterUserId?: string }> = [];
   roleUpdates: Array<{ userId: string; roleSlug: Role }> = [];
   revoked: string[] = [];
+  orgMemberships: Array<{ userId: string; organizationId: string; roleSlug: string; status?: string }> = [];
+  orgMembershipCalls = 0;
+  membershipCheckFails = false;
   private membershipRole = new Map<string, Role>();
 
   async getAuthorizationUrl() {
@@ -50,7 +54,9 @@ class FakeWorkOs {
     }
     return this.exchangeResult;
   }
+  sessions: Record<string, WorkOsIdentity> = {};
   async authenticateSession(sealed: string): Promise<WorkOsIdentity | null> {
+    if (this.sessions[sealed]) return this.sessions[sealed];
     if (sealed === "sealed-test") return this.sessionIdentity;
     return null;
   }
@@ -68,6 +74,15 @@ class FakeWorkOs {
   }
   async revokeSession(sessionId: string) {
     this.revoked.push(sessionId);
+  }
+  async findOrgMembership(userId: string, organizationId: string) {
+    this.orgMembershipCalls += 1;
+    if (this.membershipCheckFails) throw new Error("workos down");
+    const m = this.orgMemberships.find(
+      (x) => x.userId === userId && x.organizationId === organizationId && (x.status ?? "active") !== "inactive",
+    );
+    if (!m) return null;
+    return { id: "om_iso", organizationId: m.organizationId, roleSlug: m.roleSlug, status: m.status ?? "active" };
   }
 }
 
@@ -497,5 +512,247 @@ describe("T12 WorkOS AuthKit routes and session resolution", () => {
     const me = await (await apiFetch(app, jar, "GET", "/api/me")).json() as any;
     expect(me.kind).toBe("demo");
     expect(me.role).toBe("owner");
+  });
+});
+
+
+describe("T27.3 isolated real households (ISOLATE_HOUSEHOLDS=1)", () => {
+  it("migrates a legacy org→demo binding to a fresh non-demo household and leaves the demo untouched", async () => {
+    const { app, db, fake } = setup({ ISOLATE_HOUSEHOLDS: "1" });
+    // Legacy state from before isolation: org_test was bound to the synthetic demo household.
+    db.run("INSERT INTO settings (key, value, updated_at) VALUES ('workos.org_household.org_test', '1', '2026-12-27T00:00:00.000Z')");
+    db.run("INSERT INTO settings (key, value, updated_at) VALUES ('household.workos_org.1', 'org_test', '2026-12-27T00:00:00.000Z')");
+    fake.orgNames["org_test"] = "Kiter Real House";
+    fake.sessionIdentity = IDENTITY.ownerHousehold1;
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "owner" }];
+    const jar = new Jar();
+    jar.set("ap_workos", "sealed-test");
+
+    const meRes = await apiFetch(app, jar, "GET", "/api/me");
+    expect(meRes.status, await meRes.clone().text()).toBe(200);
+    const me = (await meRes.json()) as any;
+    expect(me.kind).toBe("workos");
+    expect(me.isDemo).toBe(false);
+    expect(me.household.isDemo).toBe(false);
+    expect(me.household.name).toBe("Kiter Real House");
+    expect(me.household.id).not.toBe(1);
+    expect(me.role).toBe("owner");
+    expect(me.person.name).toBe("Maya Test");
+
+    // Demo household still exists with its synthetic people and drill fixtures untouched.
+    const demo = db.get<any>("SELECT * FROM households WHERE id = 1")!;
+    expect(demo.is_demo).toBe(1);
+    expect(demo.name).toBe("The Alvarez House");
+    const demoPeople = db.all<any>("SELECT display_name, role FROM people WHERE household_id = 1 ORDER BY id");
+    expect(demoPeople.map((p) => `${p.display_name}:${p.role}`)).toEqual([
+      "Maya Alvarez:owner",
+      "Dev Alvarez:family",
+      "Jules:sitter",
+    ]);
+    // The old bindings are detached and the org now points only at the new isolated household.
+    const newHouseholdId = me.household.id as number;
+    expect(db.get<any>("SELECT value FROM settings WHERE key = 'workos.org_household.org_test'")?.value).toBe(String(newHouseholdId));
+    expect(db.get<any>("SELECT value FROM settings WHERE key = 'household.workos_org.1'")).toBeUndefined();
+    expect(db.get<any>("SELECT value FROM settings WHERE key = ?", `household.workos_org.${newHouseholdId}`)?.value).toBe("org_test");
+    const isolatedPeople = db.all<any>("SELECT * FROM people WHERE household_id = ?", newHouseholdId);
+    expect(isolatedPeople).toHaveLength(1);
+    expect(isolatedPeople[0]).toMatchObject({ workos_user_id: "user_owner", role: "owner", active: 1 });
+
+    // Demo sessions remain synthetic-only and unaffected by the real household.
+    const demoJar = new Jar();
+    const enter = await apiFetch(app, demoJar, "POST", "/api/demo/session", { body: { view: "owner" } });
+    expect(enter.status).toBe(200);
+    const demoMe = (await (await apiFetch(app, demoJar, "GET", "/api/me")).json()) as any;
+    expect(demoMe.isDemo).toBe(true);
+    expect(demoMe.household.name).toBe("The Alvarez House");
+    expect(demoMe.household.id).toBe(1);
+
+    // Wiping the demo household leaves the isolated real household intact.
+    const { wipeDemo } = await import("../server/src/services/demo");
+    const ctx = createContext(testConfig({ ISOLATE_HOUSEHOLDS: "1" }), { db, workos: fake as unknown as WorkOsAuth });
+    await wipeDemo(ctx);
+    expect(db.get<any>("SELECT * FROM households WHERE id = ?", newHouseholdId)).toBeTruthy();
+    expect(db.get<any>("SELECT * FROM people WHERE workos_user_id = 'user_owner'")?.household_id).toBe(newHouseholdId);
+  });
+
+  it("re-checks active WorkOS membership on every request and reflects role changes without re-login", async () => {
+    const { app, ctx, db, fake } = setup({ ISOLATE_HOUSEHOLDS: "1" });
+    fake.orgNames["org_test"] = "The Alvarez House"; // same name as demo must not collide with demo
+    fake.sessionIdentity = IDENTITY.ownerHousehold1;
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "owner" }];
+    const jar = new Jar();
+    jar.set("ap_workos", "sealed-test");
+
+    const me1 = (await (await apiFetch(app, jar, "GET", "/api/me")).json()) as any;
+    expect(me1.household.name).toBe("The Alvarez House (2)");
+    expect(me1.role).toBe("owner");
+    const householdId = me1.household.id;
+    expect(householdId).not.toBe(1);
+    expect(fake.orgMembershipCalls).toBe(1);
+
+    // Role change in WorkOS (owner → sitter) takes effect on the next request, no stale owner powers.
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "sitter" }];
+    const me2Res = await apiFetch(app, jar, "GET", "/api/me");
+    expect(me2Res.status).toBe(200);
+    const me2 = (await me2Res.json()) as any;
+    expect(me2.role).toBe("sitter");
+    expect((await apiFetch(app, jar, "GET", "/api/drills")).status).toBe(403);
+    expect(db.get<any>("SELECT role FROM people WHERE household_id = ? AND workos_user_id = 'user_owner'", householdId)?.role).toBe("sitter");
+
+    // Membership set inactive → rejected on the next request; no write occurs.
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "owner", status: "inactive" }];
+    const dead = await apiFetch(app, jar, "GET", "/api/me");
+    expect(dead.status).toBe(401);
+    expect(((await dead.json()) as any).error.code).toBe("unauthenticated");
+    expect((await ctx.auth.resolveWorkOsCookie("sealed-test")).error).toBe("membership_inactive");
+
+    // Membership in a different org only → rejected (exact org match required).
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_other", roleSlug: "owner" }];
+    const wrongOrg = await apiFetch(app, jar, "GET", "/api/me");
+    expect(wrongOrg.status).toBe(401);
+    expect((await ctx.auth.resolveWorkOsCookie("sealed-test")).error).toBe("membership_inactive");
+
+    // Disallowed role slug → rejected.
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "member" }];
+    const badRole = await apiFetch(app, jar, "GET", "/api/me");
+    expect(badRole.status).toBe(401);
+    expect((await ctx.auth.resolveWorkOsCookie("sealed-test")).error).toBe("role_not_allowed");
+
+    // WorkOS membership check failure → rejected without falling back.
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "owner" }];
+    fake.membershipCheckFails = true;
+    const failed = await apiFetch(app, jar, "GET", "/api/me");
+    expect(failed.status).toBe(401);
+    expect((await ctx.auth.resolveWorkOsCookie("sealed-test")).error).toBe("membership_check_failed");
+    expect(fake.orgMembershipCalls).toBeGreaterThanOrEqual(8);
+    // No partial writes from rejected requests: the isolated person keeps the last known role only from the successful check.
+    expect(db.get<any>("SELECT role FROM people WHERE household_id = ? AND workos_user_id = 'user_owner'", householdId)?.role).toBe("sitter");
+  });
+
+  it("never binds a real org to the demo household even with no legacy mapping; unknown orgs stay unlinked", async () => {
+    const { app, db, fake } = setup({ ISOLATE_HOUSEHOLDS: "1" });
+    fake.orgNames["org_test"] = null as any;
+    fake.sessionIdentity = IDENTITY.ownerHousehold1;
+    fake.orgMemberships = [{ userId: "user_owner", organizationId: "org_test", roleSlug: "owner" }];
+    const jar = new Jar();
+    jar.set("ap_workos", "sealed-test");
+    const me = (await (await apiFetch(app, jar, "GET", "/api/me")).json()) as any;
+    expect(me.household.name).toBe("Household org_test");
+    expect(me.household.id).not.toBe(1);
+    const rows = db.all<any>("SELECT id, is_demo FROM households WHERE is_demo = 0 ORDER BY id");
+    expect(rows.length).toBe(2);
+    // Demo household is never linked to an org.
+    expect(db.get<any>("SELECT value FROM settings WHERE key = 'household.workos_org.1'")).toBeUndefined();
+  });
+
+
+  it("keeps two isolated orgs and the demo separate; an accepted helper reaches only its own household and card", async () => {
+    const { app, db, fake } = setup({ ISOLATE_HOUSEHOLDS: "1" });
+    fake.orgNames["org_a"] = "Alpha House";
+    fake.orgNames["org_b"] = "Bravo House";
+    fake.orgMemberships = [
+      { userId: "user_a", organizationId: "org_a", roleSlug: "owner" },
+      { userId: "user_b", organizationId: "org_b", roleSlug: "sitter" },
+    ];
+    fake.sessions["sealed-a"] = {
+      sessionId: "session_a",
+      user: { id: "user_a", email: "alice@alpha.test", name: "Alice Alpha" },
+      organizationId: "org_a",
+      roleSlug: "owner",
+    };
+    const jarA = new Jar();
+    jarA.set("ap_workos", "sealed-a");
+    const meA = (await (await apiFetch(app, jarA, "GET", "/api/me")).json()) as any;
+    expect(meA.household.name).toBe("Alpha House");
+    expect(meA.household.id).not.toBe(1);
+
+    fake.sessions["sealed-b"] = {
+      sessionId: "session_b",
+      user: { id: "user_b", email: "ben@bravo.test", name: "Ben Bravo" },
+      organizationId: "org_b",
+      roleSlug: "sitter",
+    };
+    const jarB = new Jar();
+    jarB.set("ap_workos", "sealed-b");
+    const meB = (await (await apiFetch(app, jarB, "GET", "/api/me")).json()) as any;
+    expect(meB.household.name).toBe("Bravo House");
+    expect(meB.role).toBe("sitter");
+    expect(meB.household.id).not.toBe(meA.household.id);
+
+    insertDocument(db, {
+      householdId: meA.household.id,
+      boxFileId: "box_a_ins",
+      name: "org-a-insurance.md",
+      category: "insurance",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_a",
+      extractedText: "Alpha House renters insurance policy ALPHA-ONLY-9971.",
+      status: "parsed",
+      source: "upload",
+      uploadedBy: "seed",
+    });
+    insertDocument(db, {
+      householdId: meB.household.id,
+      boxFileId: "box_b_ins",
+      name: "org-b-insurance.md",
+      category: "insurance",
+      sensitivity: "household",
+      mime: "text/markdown",
+      sha256: "sha_b",
+      extractedText: "Bravo House renters insurance policy BRAVO-ONLY-8822.",
+      status: "parsed",
+      source: "upload",
+      uploadedBy: "seed",
+    });
+    insertDocument(db, {
+      householdId: meB.household.id,
+      boxFileId: "box_b_fam",
+      name: "org-b-family-meds.md",
+      category: "insurance",
+      sensitivity: "family",
+      mime: "text/markdown",
+      sha256: "sha_b2",
+      extractedText: "FAMILY-ONLY-LEVOTHYROXINE details.",
+      status: "parsed",
+      source: "upload",
+      uploadedBy: "seed",
+    });
+
+    const cardARes = await apiFetch(app, jarA, "GET", "/api/card");
+    expect(cardARes.status).toBe(200);
+    const cardA = (await cardARes.json()) as any;
+    const sourcesA = cardA.sections.flatMap((s: any) => s.sources).join(" | ");
+    expect(sourcesA).toContain("org-a-insurance.md");
+    expect(sourcesA).not.toContain("org-b-insurance.md");
+    expect(JSON.stringify(cardA)).toContain("ALPHA-ONLY-9971");
+    expect(JSON.stringify(cardA)).not.toContain("BRAVO-ONLY-8822");
+
+    const cardBRes = await apiFetch(app, jarB, "GET", "/api/card");
+    expect(cardBRes.status).toBe(200);
+    const cardB = (await cardBRes.json()) as any;
+    const sourcesB = cardB.sections.flatMap((s: any) => s.sources).join(" | ");
+    expect(sourcesB).toContain("org-b-insurance.md");
+    expect(sourcesB).not.toContain("org-b-family-meds.md");
+    expect(JSON.stringify(cardB)).toContain("BRAVO-ONLY-8822");
+    expect(JSON.stringify(cardB)).not.toContain("ALPHA-ONLY-9971");
+    expect(JSON.stringify(cardB)).not.toContain("FAMILY-ONLY-LEVOTHYROXINE");
+
+    // Sitter in org B has no drills/people access; owner in org A cannot touch household B people.
+    expect((await apiFetch(app, jarB, "GET", "/api/drills")).status).toBe(403);
+    expect((await apiFetch(app, jarB, "GET", "/api/people")).status).toBe(403);
+    expect((await apiFetch(app, jarA, "PATCH", "/api/people/4/role", { body: { role: "family" } })).status).toBe(404);
+
+    // Demo preview remains synthetic-only and never sees either isolated household's records.
+    const demoJar = new Jar();
+    await enterDemo(app, demoJar, "owner");
+    const demoCard = (await (await apiFetch(app, demoJar, "GET", "/api/card")).json()) as any;
+    expect(JSON.stringify(demoCard)).not.toContain("ALPHA-ONLY-9971");
+    expect(JSON.stringify(demoCard)).not.toContain("BRAVO-ONLY-8822");
+    expect(demoCard.householdName).toBe("The Alvarez House");
+
+    // Pending/rejected membership on org B is reflected on the very next request.
+    fake.orgMemberships = [{ userId: "user_b", organizationId: "org_b", roleSlug: "sitter", status: "inactive" }];
+    expect((await apiFetch(app, jarB, "GET", "/api/card")).status).toBe(401);
   });
 });

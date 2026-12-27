@@ -63,6 +63,7 @@ const rawSchema = z.object({
   DATA_DIR: z.string().min(1).default("./data"),
   SESSION_SECRET: z.string().min(16, "SESSION_SECRET must be at least 16 characters"),
   DEMO_MODE: z.enum(["0", "1"]).default("1"),
+  ISOLATE_HOUSEHOLDS: z.enum(["0", "1"]).default("0"),
   WATCH_TOKEN: z.string().min(8, "WATCH_TOKEN must be at least 8 characters").default("watch-dev-token"),
   OWNER_EMAIL: z.union([z.string().email(), z.literal("")]).optional().default(""),
   WATCH_EMAIL: z.enum(["0", "1"]).default("0"),
@@ -131,6 +132,7 @@ export interface AppConfig {
   dataDir: string;
   sessionSecret: string;
   demoMode: boolean;
+  isolateHouseholds: boolean;
   watchToken: string;
   ownerEmail: string;
   watchEmail: boolean;
@@ -190,6 +192,7 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     dataDir: e.DATA_DIR,
     sessionSecret: e.SESSION_SECRET,
     demoMode: e.DEMO_MODE === "1",
+    isolateHouseholds: e.ISOLATE_HOUSEHOLDS === "1",
     watchToken: e.WATCH_TOKEN,
     ownerEmail: e.OWNER_EMAIL,
     watchEmail: e.WATCH_EMAIL === "1",

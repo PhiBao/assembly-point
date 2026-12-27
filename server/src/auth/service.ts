@@ -1,5 +1,6 @@
 import type { AppConfig } from "../config";
-import { Db, getSetting, setSetting } from "../db";
+import crypto from "node:crypto";
+import { Db, getSetting, nowIso, setSetting } from "../db";
 import type { Role } from "../../../shared/src/types";
 import { getDemoHousehold, getHousehold, getPerson, HouseholdRow, PersonRow } from "../services/facts";
 import { logAudit } from "../services/audit";
@@ -130,7 +131,77 @@ export class AuthService {
    */
   async resolveWorkOsIdentity(identity: WorkOsIdentity): Promise<ResolvedWorkOsIdentity> {
     const user = identity.user;
-    const membershipRole = asRole(identity.roleSlug);
+    let membershipRole = asRole(identity.roleSlug);
+
+    if (this.config.isolateHouseholds) {
+      // Real households are isolated from the synthetic demo preview and require an exact active org membership.
+      // Re-check with WorkOS on every request (and at callback) rather than trusting the sealed session's cached role.
+      const orgId = identity.organizationId;
+      if (!orgId) return { ok: false, error: "no_organization" };
+      let membership;
+      try {
+        membership = await this.workos.findOrgMembership(user.id, orgId);
+      } catch {
+        return { ok: false, error: "membership_check_failed" };
+      }
+      if (!membership) return { ok: false, error: "membership_inactive" };
+      membershipRole = asRole(membership.roleSlug);
+      if (!membershipRole) return { ok: false, error: "role_not_allowed" };
+      const household = await this.householdForOrganization(orgId);
+      if (!household) return { ok: false, error: "org_not_linked" };
+      if (household.is_demo === 1) return { ok: false, error: "org_not_linked" };
+      const boundOrg = getSetting(this.db, householdOrgKey(household.id));
+      if (boundOrg && boundOrg !== orgId) return { ok: false, error: "org_not_linked" };
+
+      // Find or provision this user's person row inside the isolated household only.
+      let person =
+        this.db.get<PersonRow>(
+          "SELECT * FROM people WHERE household_id = ? AND workos_user_id = ? ORDER BY id LIMIT 1",
+          household.id,
+          user.id,
+        ) ??
+        this.db.get<PersonRow>(
+          "SELECT * FROM people WHERE household_id = ? AND lower(email) = lower(?) AND (workos_user_id IS NULL OR workos_user_id = ?) ORDER BY id LIMIT 1",
+          household.id,
+          user.email,
+          user.id,
+        );
+      if (person) {
+        if (person.role !== membershipRole || person.active !== 1 || person.workos_user_id !== user.id) {
+          this.db.run(
+            "UPDATE people SET role = ?, active = 1, workos_user_id = ?, verified_at = COALESCE(verified_at, ?) WHERE household_id = ? AND id = ?",
+            membershipRole,
+            user.id,
+            nowIso(),
+            household.id,
+            person.id,
+          );
+          person = getPerson(this.db, household.id, person.id) ?? person;
+        }
+      } else {
+        const role = membershipRole;
+        const now = nowIso();
+        const inserted = this.db.run(
+          "INSERT INTO people (household_id, workos_user_id, display_name, email, role, active, verified_at, created_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
+          household.id,
+          user.id,
+          user.name,
+          user.email,
+          role,
+          now,
+          now,
+        );
+        person = getPerson(this.db, household.id, inserted.lastInsertRowid);
+        logAudit(this.db, {
+          householdId: household.id,
+          actorKind: "system",
+          action: "auth.person_provisioned",
+          target: String(person?.id ?? inserted.lastInsertRowid),
+          meta: { role },
+        });
+      }
+      return { ok: true, household, person: person ?? null, role: membershipRole };
+    }
 
     const linked = this.db.get<PersonRow>("SELECT * FROM people WHERE workos_user_id = ? ORDER BY id LIMIT 1", user.id);
     if (linked) {
@@ -172,29 +243,83 @@ export class AuthService {
     return { ok: true, household, person: person ?? null, role: membershipRole };
   }
 
+  private async getOrgName(orgId: string): Promise<string | null> {
+    if (this.orgNameCache.has(orgId)) return this.orgNameCache.get(orgId) ?? null;
+    const name = await this.workos.getOrganizationName(orgId);
+    this.orgNameCache.set(orgId, name);
+    return name;
+  }
+
   private async householdForOrganization(orgId: string): Promise<HouseholdRow | null> {
     const mappedId = getSetting(this.db, orgKey(orgId));
     if (mappedId) {
       const id = Number(mappedId);
-      return Number.isInteger(id) ? getHousehold(this.db, id) ?? null : null;
+      const mapped = Number.isInteger(id) ? getHousehold(this.db, id) ?? null : null;
+      if (mapped && !(this.config.isolateHouseholds && mapped.is_demo === 1)) return mapped;
+      if (this.config.isolateHouseholds && mapped?.is_demo === 1) {
+        // Legacy demo binding: detach it so the real org gets its own non-demo household.
+        this.db.run("DELETE FROM settings WHERE key = ?", orgKey(orgId));
+        this.db.run("DELETE FROM settings WHERE key = ? AND value = ?", householdOrgKey(mapped.id), orgId);
+      }
     }
 
-    // Not yet bound: find a candidate household.
+    let orgName = await this.getOrgName(orgId);
+
+    if (this.config.isolateHouseholds) {
+      // Never bind a real organization to the synthetic demo preview.
+      let candidate = orgName
+        ? this.db.get<HouseholdRow>(
+            "SELECT * FROM households WHERE is_demo = 0 AND lower(name) = lower(?) ORDER BY id LIMIT 1",
+            orgName,
+          )
+        : undefined;
+      if (!candidate) {
+        const base = orgName ?? `Household ${orgId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24)}`;
+        let name = base;
+        let suffix = 1;
+        while (this.db.get<{ id: number }>("SELECT id FROM households WHERE lower(name) = lower(?) LIMIT 1", name)) {
+          suffix += 1;
+          name = `${base} (${suffix})`;
+        }
+        const now = nowIso();
+        const generation = crypto.randomBytes(6).toString("hex");
+        const inserted = this.db.run(
+          "INSERT INTO households (name, is_demo, generation, created_at) VALUES (?, 0, ?, ?)",
+          name,
+          generation,
+          now,
+        );
+        candidate = getHousehold(this.db, inserted.lastInsertRowid)!;
+        logAudit(this.db, {
+          householdId: candidate.id,
+          actorKind: "system",
+          action: "auth.org_provisioned",
+          target: candidate.id.toString(),
+          meta: { organizationId: orgId },
+        });
+      }
+      const existingOrg = getSetting(this.db, householdOrgKey(candidate.id));
+      if (existingOrg && existingOrg !== orgId) return null;
+      setSetting(this.db, orgKey(orgId), String(candidate.id));
+      setSetting(this.db, householdOrgKey(candidate.id), orgId);
+      logAudit(this.db, {
+        householdId: candidate.id,
+        actorKind: "system",
+        action: "auth.org_bound",
+        target: candidate.id.toString(),
+        meta: { organizationId: orgId },
+      });
+      return candidate;
+    }
+
+    // Legacy single-household behaviour (tests/local): configured org binds to the demo household.
     let candidate: HouseholdRow | undefined;
     if (this.config.workosOrganizationId && orgId === this.config.workosOrganizationId) {
       const demo = getDemoHousehold(this.db);
       if (demo) candidate = demo;
     }
-    if (!candidate) {
-      let orgName: string | null = null;
-      if (this.orgNameCache.has(orgId)) orgName = this.orgNameCache.get(orgId) ?? null;
-      else {
-        orgName = await this.workos.getOrganizationName(orgId);
-        this.orgNameCache.set(orgId, orgName);
-      }
-      if (orgName) {
-        candidate = this.db.get<HouseholdRow>("SELECT * FROM households WHERE lower(name) = lower(?) ORDER BY id LIMIT 1", orgName);
-      }
+    if (!candidate && orgName) {
+      candidate = this.db.get<HouseholdRow>("SELECT * FROM households WHERE lower(name) = lower(?) ORDER BY id LIMIT 1", orgName);
     }
     if (!candidate) return null;
 

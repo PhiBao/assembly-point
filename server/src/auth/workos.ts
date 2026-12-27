@@ -178,6 +178,25 @@ export class WorkOsAuth {
     }
   }
 
+  /** Strict per-request membership check for isolation mode: exact org, active, allowed role. */
+  async findOrgMembership(userId: string, organizationId: string): Promise<WorkOsMembership | null> {
+    if (!this.enabled || !userId || !organizationId) return null;
+    try {
+      const list = await this.admin.userManagement.listOrganizationMemberships({ userId, limit: 100 });
+      const active = (list.data ?? [])
+        .map((m: any) => ({
+          id: String(m.id ?? ""),
+          organizationId: String(m.organizationId ?? ""),
+          roleSlug: m.role?.slug ?? null,
+          status: String(m.status ?? "active"),
+        }))
+        .filter((m) => m.organizationId === organizationId && m.status !== "inactive" && asRole(m.roleSlug));
+      return active[0] ?? null;
+    } catch {
+      throw new WorkOsAuthError("membership_check_failed", "Membership could not be verified.");
+    }
+  }
+
   async findMembership(userId: string, preferredOrgId: string | null): Promise<WorkOsMembership | null> {
     try {
       const list = await this.admin.userManagement.listOrganizationMemberships({ userId, limit: 50 });

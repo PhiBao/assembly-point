@@ -22,12 +22,14 @@ class TestPinecone {
   scoreOverride: number | null = null;
   tamperText = false;
   failSearch = false;
+  calls = 0;
   constructor(private readonly db: Db) {}
   async upsertDocuments(namespace: string, records: any[]) {
     this.upserts.push({ namespace, records });
     return { upserted: records.length };
   }
   async searchDocuments(namespace: string, query: string, opts: any = {}) {
+    this.calls += 1;
     if (this.failSearch) throw new Error("pinecone down");
     if (namespace !== "docs") return [];
     const qTokens = queryTokens(query);
