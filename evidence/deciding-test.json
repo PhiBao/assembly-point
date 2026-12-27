@@ -1,11 +1,11 @@
 {
   "version": "deciding-test-v1",
-  "updatedAt": "2026-12-26T23:04:00.283Z",
+  "updatedAt": "2026-12-27T00:02:49.863Z",
   "latest": {
     "tuning": {
-      "file": "evidence/runs/deciding-2026-12-26T23-03-20-346Z-tuning.json",
-      "runAt": "2026-12-26T23:03:20.346Z",
-      "commit": "15d940c",
+      "file": "evidence/runs/deciding-2026-12-27T00-02-49-862Z-tuning.json",
+      "runAt": "2026-12-27T00:02:49.862Z",
+      "commit": "a7d2560",
       "pass": true,
       "criteria": [
         {
@@ -30,13 +30,13 @@
           "id": "citation-accuracy",
           "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
           "pass": true,
-          "detail": "verified=5/5"
+          "detail": "verified=4/4"
         },
         {
           "id": "drill-performance",
           "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
           "pass": true,
-          "detail": "median=701 ms, max=16539 ms"
+          "detail": "median=296 ms, max=348 ms"
         }
       ],
       "metrics": {
@@ -47,13 +47,13 @@
           "unknown": 3
         },
         "actual": {
-          "met": 5,
+          "met": 4,
           "unmet": 6,
-          "unknown": 3,
+          "unknown": 4,
           "error": 0
         },
-        "matches": 14,
-        "accuracy": 1,
+        "matches": 13,
+        "accuracy": 0.9285714285714286,
         "falseReady": 0,
         "falseReadyKeys": [],
         "unmetTotal": 6,
@@ -65,13 +65,15 @@
         "unknownCorrect": 1,
         "unknownMissedKeys": [],
         "metTotal": 5,
-        "metHits": 5,
-        "metRecall": 1,
-        "actualMetTotal": 5,
-        "citationVerifiedCount": 5,
+        "metHits": 4,
+        "metRecall": 0.8,
+        "actualMetTotal": 4,
+        "citationVerifiedCount": 4,
         "citationAccuracy": 1,
         "citationFailures": [],
-        "missedKeys": [],
+        "missedKeys": [
+          "D1.3"
+        ],
         "unexpectedKeys": []
       },
       "baselineMetrics": {
@@ -127,17 +129,17 @@
         "unexpectedKeys": []
       },
       "perf": {
-        "medianMs": 701,
-        "maxMs": 16539,
+        "medianMs": 296,
+        "maxMs": 348,
         "perDrillMs": {
-          "hospital-overnight": 16539,
-          "power-cut": 701,
-          "sitter-locked-out": 177
+          "hospital-overnight": 348,
+          "power-cut": 296,
+          "sitter-locked-out": 151
         },
         "wallMs": [
-          16574,
-          731,
-          193
+          382,
+          309,
+          165
         ]
       }
     },
@@ -387,11 +389,19 @@
       "pass": false,
       "file": "evidence/runs/deciding-2026-12-26T23-04-00-282Z-fixflip.json",
       "rerunReason": null
+    },
+    {
+      "kind": "tuning",
+      "runAt": "2026-12-27T00:02:49.862Z",
+      "commit": "a7d2560",
+      "pass": true,
+      "file": "evidence/runs/deciding-2026-12-27T00-02-49-862Z-tuning.json",
+      "rerunReason": "founder-approved rule fix build 3 (record authority scoped to record-based fix kinds)"
     }
   ],
   "overall": {
     "decidingTestPass": false,
-    "checkedAt": "2026-12-26T23:04:00.283Z",
+    "checkedAt": "2026-12-27T00:02:49.863Z",
     "tuningPass": true,
     "heldoutPass": true,
     "fixflipPass": false,

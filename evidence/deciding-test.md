@@ -4,43 +4,43 @@ Generated from `evidence/deciding-test.json` and `evidence/runs/*.json` by `scri
 
 ## Overall
 
-- **Deciding test pass:** NO (as of 2026-12-26T23:04:00.283Z)
+- **Deciding test pass:** NO (as of 2026-12-27T00:02:49.863Z)
 - Tuning split pass: yes · Held-out split pass: yes · Fix-flip exactness pass: no · No false-ready anywhere: yes
 - Other TESTPLAN criteria tracked separately: role-scope-leaks-zero, voice-round-trip, zero-provider-keys.
 
 ## Tuning split — PASS
 
-Run: 2026-12-26T23:03:20.346Z · commit `15d940c` · base URL https://assembly-point-hl3m.sprites.app
+Run: 2026-12-27T00:02:49.862Z · commit `a7d2560` · base URL https://assembly-point-hl3m.sprites.app · rerun reason: founder-approved rule fix build 3 (record authority scoped to record-based fix kinds)
 
 Pins: Jev `jev-latest` · Pinecone index `assembly-point` (namespaces docs/facts/answers/drills) · OpenRouter baseline model requested `nvidia/nemotron-3.5-super-vl:free` · thresholds satisfies≥0.85, contradiction≤0.1, unmet≤0.2.
 
-Counts: expected MET 5 / UNMET 6 / UNKNOWN 3; actual MET 5 / UNMET 6 / UNKNOWN 3; matched 14/14 (100.0%).
+Counts: expected MET 5 / UNMET 6 / UNKNOWN 3; actual MET 4 / UNMET 6 / UNKNOWN 4; matched 13/14 (92.9%).
 
 | Criterion | Result | Detail |
 |---|---|---|
 | false-ready-zero | PASS | falseReady=0 |
 | unmet-recall | PASS | engine=6/6 (100.0%), baseline=5/6 (83.3%) |
 | unknown-correct | PASS | engine=3/3 (100.0%) |
-| citation-accuracy | PASS | verified=5/5 |
-| drill-performance | PASS | median=701 ms, max=16539 ms |
+| citation-accuracy | PASS | verified=4/4 |
+| drill-performance | PASS | median=296 ms, max=348 ms |
 
-Perf: median drill run 701 ms, slowest 16539 ms (per-drill: hospital-overnight 16539 ms, power-cut 701 ms, sitter-locked-out 177 ms).
+Perf: median drill run 296 ms, slowest 348 ms (per-drill: hospital-overnight 348 ms, power-cut 296 ms, sitter-locked-out 151 ms).
 
 | Key | Expected | Actual | Match | Why / evidence | MET citation (Box download) | Baseline LLM |
 |---|---|---|---|---|---|---|
 | D1.1 | unmet | unmet | yes | A required detail is missing from the book. | — | unmet (cited) |
 | D1.2 | unmet | unmet | yes | No active sitter has access. | — | unmet |
-| D1.3 | met | met | yes | Evidence: “# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (c…” — health-insurance-card.md. Jev satisfies 0.97, contradiction 0.09. _(doc health-insurance-card.md; score 0.88; jev s=0.97 c=0.09)_ | verified | unknown |
+| D1.3 | met | unknown | **NO** | Not enough evidence to call this ready (satisfies 0.98, contradiction 0.11). _(doc health-insurance-card.md; score 0.88; jev s=0.98 c=0.11)_ | — | unknown |
 | D1.4 | unknown | unknown | yes | Two records conflict for pediatrician_phone and need an owner decision. | — | unmet (cited) |
-| D1.5 | met | met | yes | Evidence: “# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medica…” — allergy-action-plan.md. Jev satisfies 0.96, contradiction 0.04. _(doc allergy-action-plan.md; score 0.90; jev s=0.96 c=0.04)_ | verified | met (cited) |
+| D1.5 | met | met | yes | Evidence: “# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medica…” — allergy-action-plan.md. Jev satisfies 0.97, contradiction 0.05. _(doc allergy-action-plan.md; score 0.90; jev s=0.97 c=0.05)_ | verified | met (cited) |
 | D2.1 | unmet | unmet | yes | A required detail is missing from the book. | — | unmet |
 | D2.2 | met | met | yes | Evidence: “# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3…” — utility-bill.md. Jev satisfies 0.98, contradiction 0.01. _(doc utility-bill.md; score 0.92; jev s=0.98 c=0.01)_ | verified | met |
 | D2.3 | unknown | unknown | yes | Not documented in the book yet. | — | unmet (cited) |
 | D2.4 | unmet | unmet | yes | Only 1 contact(s) verified within 365 days (need 2). | — | unmet (cited) |
-| D2.5 | met | met | yes | Evidence: “# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration nee…” — medication-list.md. Jev satisfies 0.95, contradiction 0.03. _(doc medication-list.md; score 0.92; jev s=0.95 c=0.03)_ | verified | met (cited) |
+| D2.5 | met | met | yes | Evidence: “# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration nee…” — medication-list.md. Jev satisfies 0.93, contradiction 0.04. _(doc medication-list.md; score 0.92; jev s=0.93 c=0.04)_ | verified | met (cited) |
 | D3.1 | unmet | unmet | yes | The henderson contact has not been verified within 365 days. | — | unmet (cited) |
 | D3.2 | unmet | unmet | yes | No active sitter has access. | — | unknown |
-| D3.3 | met | met | yes | Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network "Juniper-3"; guest password "cocoa-42" (placeholder) - Alarm: keypad code "042…” — house-notes.md. Jev satisfies 0.94, contradiction 0.03. _(doc house-notes.md; score 0.90; jev s=0.94 c=0.03)_ | verified | unmet (cited) |
+| D3.3 | met | met | yes | Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network "Juniper-3"; guest password "cocoa-42" (placeholder) - Alarm: keypad code "042…” — house-notes.md. Jev satisfies 0.95, contradiction 0.03. _(doc house-notes.md; score 0.90; jev s=0.95 c=0.03)_ | verified | unmet (cited) |
 | D3.4 | unknown | unknown | yes | Not documented in the book yet. | — | met (cited) |
 
 Generic LLM baseline on this split: MET 4 / UNMET 8 / UNKNOWN 2; matched 8/14; UNMET recall 5/6 (83.3%); false-ready 1; UNKNOWN correct 0/3; model(s) seen: nvidia/nemotron-3.5-super-vl:free.
@@ -104,4 +104,5 @@ Newly MET citations verified against Box downloads: no. Total fix-flip drill run
 | 2026-12-26T23:03:20.346Z | tuning | 15d940c | yes | `evidence/runs/deciding-2026-12-26T23-03-20-346Z-tuning.json` |
 | 2026-12-26T23:03:27.831Z | heldout | 15d940c | yes | `evidence/runs/deciding-2026-12-26T23-03-27-831Z-heldout.json` |
 | 2026-12-26T23:04:00.282Z | fixflip | 15d940c | no | `evidence/runs/deciding-2026-12-26T23-04-00-282Z-fixflip.json` |
+| 2026-12-27T00:02:49.862Z | tuning | a7d2560 | yes | `evidence/runs/deciding-2026-12-27T00-02-49-862Z-tuning.json` |
 

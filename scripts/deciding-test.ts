@@ -541,15 +541,64 @@ function loadBaseline(fx: FixtureContext, split: "tuning" | "heldout"): Baseline
   };
 }
 
+/**
+ * Rebuild the aggregate index from the append-only run files in evidence/runs. Run files are the source of
+ * truth so history survives deploys, resets, and stale aggregate copies.
+ */
 function loadAggregate(): any {
-  if (!fs.existsSync(AGGREGATE_PATH)) {
-    return { version: "deciding-test-v1", updatedAt: null, latest: {}, history: [] };
+  const agg: any = { version: "deciding-test-v1", updatedAt: null, latest: {}, history: [] };
+  if (!fs.existsSync(RUNS_DIR)) return agg;
+  const entries: Array<{ file: string; data: any }> = [];
+  for (const name of fs
+    .readdirSync(RUNS_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    try {
+      const data = JSON.parse(fs.readFileSync(path.join(RUNS_DIR, name), "utf8"));
+      if (data && typeof data === "object" && data.timestamp) entries.push({ file: `evidence/runs/${name}`, data });
+    } catch {
+      /* ignore unreadable run file */
+    }
   }
-  try {
-    return JSON.parse(fs.readFileSync(AGGREGATE_PATH, "utf8"));
-  } catch {
-    return { version: "deciding-test-v1", updatedAt: null, latest: {}, history: [] };
+  entries.sort((a, b) => String(a.data.timestamp).localeCompare(String(b.data.timestamp)) || a.file.localeCompare(b.file));
+  for (const { file, data } of entries) {
+    const kind = data.kind === "fixflip" ? "fixflip" : data.split;
+    if (kind !== "fixflip" && kind !== "tuning" && kind !== "heldout") continue;
+    const pass = Boolean(data.pass);
+    agg.history.push({ kind, runAt: data.timestamp, commit: data.commit, pass, file, rerunReason: data.rerunReason ?? null });
+    if (kind === "fixflip") {
+      agg.latest.fixflip = {
+        file,
+        runAt: data.timestamp,
+        commit: data.commit,
+        pass,
+        steps: (data.steps ?? []).map((s: any) => ({
+          id: s.id,
+          exact: s.exact,
+          diff: s.diff,
+          missing: s.missing,
+          unexpected: s.unexpected,
+          regressions: s.regressions,
+          changedCitationsVerified: s.changedCitationsVerified,
+        })),
+        preFixMatchesTruth: data.preFix?.matchesTruth ?? null,
+        newlyMetCitationsVerified: Boolean(data.newlyMetCitationsVerified),
+        perf: data.perf ?? null,
+      };
+    } else {
+      agg.latest[kind] = {
+        file,
+        runAt: data.timestamp,
+        commit: data.commit,
+        pass,
+        criteria: data.criteria ?? [],
+        metrics: data.engine?.metrics ?? null,
+        baselineMetrics: data.baseline?.metrics ?? null,
+        perf: data.engine?.perf ?? null,
+      };
+    }
   }
+  return agg;
 }
 
 function computeOverall(agg: any): any {
@@ -672,7 +721,8 @@ function renderMarkdown(agg: any): string {
   return lines.join("\n");
 }
 
-function writeAggregate(agg: any): void {
+function writeAggregate(): void {
+  const agg = loadAggregate();
   agg.updatedAt = new Date().toISOString();
   agg.overall = computeOverall(agg);
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -808,20 +858,7 @@ async function runSplitMode(opts: ReturnType<typeof parseArgs>, split: "tuning" 
     };
     fs.mkdirSync(RUNS_DIR, { recursive: true });
     fs.writeFileSync(path.join(ROOT, runFileRel), JSON.stringify(runRecord, null, 2) + "\n");
-    agg.latest = agg.latest ?? {};
-    agg.latest[split] = {
-      file: runFileRel,
-      runAt: runRecord.timestamp,
-      commit: runRecord.commit,
-      pass,
-      criteria,
-      metrics,
-      baselineMetrics: baseline.metrics,
-      perf: runRecord.engine.perf,
-    };
-    agg.history = agg.history ?? [];
-    agg.history.push({ kind: split, runAt: runRecord.timestamp, commit: runRecord.commit, pass, file: runFileRel, rerunReason: opts.rerunReason || null });
-    writeAggregate(agg);
+    writeAggregate();
     console.log(JSON.stringify({ event: "deciding-test", kind: split, pass, file: runFileRel, commit: runRecord.commit, metrics, criteria }));
   } finally {
     db.close();
@@ -1009,20 +1046,7 @@ async function runFixFlipMode(opts: ReturnType<typeof parseArgs>): Promise<void>
     };
     fs.mkdirSync(RUNS_DIR, { recursive: true });
     fs.writeFileSync(path.join(ROOT, runFileRel), JSON.stringify(runRecord, null, 2) + "\n");
-    agg.latest = agg.latest ?? {};
-    agg.latest.fixflip = {
-      file: runFileRel,
-      runAt: runRecord.timestamp,
-      commit: runRecord.commit,
-      pass,
-      steps: steps.map((s) => ({ id: s.id, exact: s.exact, diff: s.diff, missing: s.missing, unexpected: s.unexpected, regressions: s.regressions, changedCitationsVerified: s.changedCitationsVerified })),
-      preFixMatchesTruth: runRecord.preFix.matchesTruth,
-      newlyMetCitationsVerified,
-      perf: runRecord.perf,
-    };
-    agg.history = agg.history ?? [];
-    agg.history.push({ kind: "fixflip", runAt: runRecord.timestamp, commit: runRecord.commit, pass, file: runFileRel, rerunReason: opts.rerunReason || null });
-    writeAggregate(agg);
+    writeAggregate();
     console.log(
       JSON.stringify({
         event: "deciding-test-fixflip",

@@ -46,7 +46,7 @@ export const DRILLS: DrillSpec[] = [
         key: "D1.3",
         title: "Sam's health insurance card with his member ID is in the vault and findable.",
         jevSatisfies: "Does the evidence list Sam Alvarez as a dependent on a health insurance plan with a member ID?",
-        jevContradiction: "Does the evidence omit Sam Alvarez or the member ID, or show they are invalid?",
+        jevContradiction: "Does the evidence contradict that Sam Alvarez is listed as a dependent on a health insurance plan with a member ID?",
         retrievalQuery: "Sam health insurance card member ID Pinewood",
         checks: [
           {
@@ -469,8 +469,8 @@ export const DRILLS: DrillSpec[] = [
       }),
       R({
         key: "D6.5",
-        title: "The plan is accessible to everyone who might need it (active sitter and family roles).",
-        jevSatisfies: "Does the access record show active family access for Dev?",
+        title: "Active sitter and family roles have access to the household plan.",
+        jevSatisfies: "Does the access record show that Dev has active family access to the house plan?",
         jevContradiction: "Does the evidence contradict that Dev has active family access?",
         retrievalQuery: "active sitter and family roles access to the household plan",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
