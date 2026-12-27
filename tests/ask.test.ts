@@ -1,0 +1,732 @@
+import { describe, expect, it } from "vitest";
+import type { Hono } from "hono";
+import { createApp, createContext, type AppContext } from "../server/src/app";
+import { parseConfig } from "../server/src/config";
+import { openDb, setSetting, type Db } from "../server/src/db";
+import type { AppEnv } from "../server/src/auth/middleware";
+import type { BoxService } from "../server/src/services/box";
+import type { PineconeService } from "../server/src/services/pinecone";
+import type { WorkOsAuth, WorkOsIdentity } from "../server/src/auth/workos";
+import type { DeepgramService } from "../server/src/services/deepgram";
+import { DeepgramError } from "../server/src/services/deepgram";
+import { insertDocument, listDocuments } from "../server/src/services/facts";
+import { chunkDocumentText, docChunkId } from "../server/src/services/retrieval";
+import { classifySafety, queryTokens } from "../server/src/services/ask";
+import { MAX_AUDIO_BYTES, SAFE_REFUSAL_MEDICAL_LEGAL } from "../shared/src/constants";
+
+const APP_URL = "http://localhost:8080";
+const GEN = "gen1";
+
+class TestPinecone {
+  upserts: Array<{ namespace: string; records: any[] }> = [];
+  scoreOverride: number | null = null;
+  tamperText = false;
+  failSearch = false;
+  constructor(private readonly db: Db) {}
+  async upsertDocuments(namespace: string, records: any[]) {
+    this.upserts.push({ namespace, records });
+    return { upserted: records.length };
+  }
+  async searchDocuments(namespace: string, query: string, opts: any = {}) {
+    if (this.failSearch) throw new Error("pinecone down");
+    if (namespace !== "docs") return [];
+    const qTokens = queryTokens(query);
+    const hh = this.db.get<{ generation: string }>("SELECT generation FROM households WHERE id = 1")!;
+    const chunks: any[] = [];
+    for (const d of listDocuments(this.db, 1)) {
+      for (const [i, text] of chunkDocumentText(d.extracted_text ?? "").entries()) {
+        const lower = text.toLowerCase();
+        const hits = qTokens.filter((t) => lower.includes(t)).length;
+        const baseScore = hits > 0 ? 0.35 + (0.55 * hits) / Math.max(qTokens.length, 1) : 0;
+        chunks.push({
+          id: docChunkId(d.id, i),
+          score: this.scoreOverride !== null ? this.scoreOverride : baseScore,
+          text: this.tamperText && i === 0 ? "This sentence does not appear in any Box document at all." : text,
+          metadata: {
+            household_id: d.household_id,
+            generation: hh.generation,
+            sensitivity: d.sensitivity,
+            doc_id: String(d.id),
+            doc_name: d.name,
+            category: d.category,
+            kind: d.source === "record" ? "record" : "doc",
+          },
+        });
+      }
+    }
+    return chunks
+      .filter((c) => c.score > 0 && (!opts?.postFilter || opts.postFilter(c)))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, opts?.topK ?? 5);
+  }
+  recordsIn(namespace: string) {
+    return this.upserts.filter((u) => u.namespace === namespace).flatMap((u) => u.records);
+  }
+}
+
+class FakeBox {
+  files = new Map<string, { name: string; bytes: Buffer }>();
+  uploads: Array<{ parent: string; name: string; mime: string }> = [];
+  failUpload = false;
+  private nextFile = 1;
+  async ensureBaseFolders() {
+    return { rootId: "root", vaultId: "vault", recordsId: "records-folder", drillsId: "drills-folder", cardsId: "cards-folder" };
+  }
+  async ensureFolder(name: string, parentId: string) {
+    return { id: `${parentId}/${name}`, name, type: "folder" };
+  }
+  async uploadFile(parentId: string, name: string, bytes: Uint8Array, mime: string) {
+    if (this.failUpload) throw new Error("box down");
+    const id = `file_rec_${this.nextFile++}`;
+    this.files.set(id, { name, bytes: Buffer.from(bytes) });
+    this.uploads.push({ parent: parentId, name, mime });
+    return { id, name };
+  }
+  async downloadFile(fileId: string) {
+    const f = this.files.get(fileId);
+    if (!f) throw new Error("not found");
+    return { bytes: new Uint8Array(f.bytes), contentType: "text/plain" };
+  }
+}
+
+class FakeJev {
+  calls = 0;
+  fail = false;
+  supported = 0.96;
+  answersQuestion = 0.94;
+  prefer: string[] = [];
+  overrideAnswers: Record<string, number> | null = null;
+  lastState = "";
+  async ask(state: string, questions: Record<string, any>) {
+    this.calls += 1;
+    this.lastState = state;
+    if (this.fail) throw new Error("jev down");
+    if (this.overrideAnswers) return { model: "fake-jev", answers: { ...this.overrideAnswers }, ms: 3 };
+    const lines = state.split("\n").filter((l) => /^\[c\d+\]/.test(l));
+    const anyMatch = this.prefer.length > 0 && lines.some((line) => this.prefer.some((p) => line.toLowerCase().includes(p.toLowerCase())));
+    const answers: Record<string, number> = {
+      supported: anyMatch ? this.supported : Math.min(this.supported, 0.2),
+      answers_question: anyMatch ? this.answersQuestion : Math.min(this.answersQuestion, 0.2),
+    };
+    lines.forEach((line, i) => {
+      answers[`c${i}`] = this.prefer.some((p) => line.toLowerCase().includes(p.toLowerCase())) ? 0.93 : 0.08;
+    });
+    for (const key of Object.keys(questions)) if (!(key in answers)) answers[key] = 0.05;
+    return { model: "fake-jev", answers, ms: 3 };
+  }
+}
+
+class FakeDeepgram {
+  transcript = "Can Milo have cheese?";
+  transcribeCalls: Array<{ bytes: number; mime: string }> = [];
+  speakCalls: string[] = [];
+  failTranscribe = false;
+  failSpeak = false;
+  async transcribe(audio: Uint8Array, contentType: string) {
+    if (this.failTranscribe) throw new DeepgramError("upstream 502");
+    this.transcribeCalls.push({ bytes: audio.byteLength, mime: contentType });
+    return { transcript: this.transcript, ms: 110, durationSeconds: 2.4 };
+  }
+  async speak(text: string) {
+    if (this.failSpeak) throw new DeepgramError("down");
+    this.speakCalls.push(text);
+    return { audio: new Uint8Array(Buffer.from("MP3DATA")), contentType: "audio/mpeg", ms: 60 };
+  }
+}
+
+class FakeWorkOs {
+  enabled = true;
+  configuredOrganizationId = "org_demo";
+  orgNames: Record<string, string> = { org_other: "Other House" };
+  sessionIdentity: WorkOsIdentity | null = null;
+  async getOrganizationName(orgId: string) {
+    return this.orgNames[orgId] ?? null;
+  }
+  async authenticateSession(sealed: string) {
+    return sealed === "sealed-test" ? this.sessionIdentity : null;
+  }
+  async getAuthorizationUrl() {
+    return { url: "https://api.workos.com/x", state: "st", codeVerifier: "ver" };
+  }
+  async exchangeCode() {
+    throw new Error("not used");
+  }
+  async sendInvitation() {
+    throw new Error("not used");
+  }
+  async updateMembershipRole() {
+    throw new Error("not used");
+  }
+  async revokeSession() {}
+}
+
+class Jar {
+  cookies = new Map<string, string>();
+  header() {
+    return [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+  set(name: string, value: string) {
+    this.cookies.set(name, value);
+  }
+  apply(res: Response) {
+    const list: string[] = typeof (res.headers as any).getSetCookie === "function" ? (res.headers as any).getSetCookie() : [];
+    for (const raw of list) {
+      const [pair, ...attrs] = raw.split(";");
+      const idx = pair.indexOf("=");
+      if (idx < 0) continue;
+      const name = pair.slice(0, idx).trim();
+      const value = pair.slice(idx + 1).trim();
+      const deleted = value === "" || attrs.some((a) => /^\s*max-age=0\s*$/i.test(a));
+      if (deleted) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+  }
+}
+
+function seedDb(): Db {
+  const db = openDb(":memory:");
+  const now = "2026-12-27T00:00:00.000Z";
+  db.run("INSERT INTO households (id, name, is_demo, generation, created_at) VALUES (1, ?, 1, ?, ?)", "The Alvarez House", GEN, now);
+  db.run("INSERT INTO households (id, name, is_demo, generation, created_at) VALUES (2, ?, 0, ?, ?)", "Other House", "gen2", now);
+  for (const [name, email, role, active] of [
+    ["Maya Alvarez", "maya@alvarez.example", "owner", 1],
+    ["Dev Alvarez", "dev@alvarez.example", "family", 1],
+    ["Jules", "jules@alvarez.example", "sitter", 0],
+  ] as const) {
+    db.run("INSERT INTO people (household_id, display_name, email, role, active, verified_at, created_at) VALUES (1, ?, ?, ?, ?, ?, ?)", name, email, role, active, now, now);
+  }
+  db.run("INSERT INTO people (household_id, display_name, email, role, active, verified_at, created_at) VALUES (2, 'Dana Owner', 'dana@other.example', 'owner', 1, ?, ?)", now, now);
+  const docs: Array<{ name: string; category: string; sensitivity: "household" | "family" | "owner_only"; box: string; text: string }> = [
+    {
+      name: "vet-record-milo.md",
+      category: "pets",
+      sensitivity: "household",
+      box: "file_vet",
+      text: "# Cedar Grove Animal Hospital — Patient Record\nPatient: Milo Alvarez (dog)\nRabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14.\nDiet: no dairy.\nEmergency vet: Night Owl Animal Hospital — (555) 010-9111",
+    },
+    {
+      name: "house-notes.md",
+      category: "home",
+      sensitivity: "household",
+      box: "file_notes",
+      text: "# House notes\n- Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\"\n- Alarm: keypad code \"0420\"; disarm within 30 seconds.\n- Water main shutoff: front yard, left of the porch, under the blue valve cover.",
+    },
+    {
+      name: "medication-list.md",
+      category: "medical",
+      sensitivity: "family",
+      box: "file_meds",
+      text: "# Medication list — Dev Alvarez\nLevothyroxine 50 mcg — one tablet every morning.\nRefrigeration: no refrigeration needed.",
+    },
+    {
+      name: "passport-maya.md",
+      category: "identity",
+      sensitivity: "owner_only",
+      box: "file_passport",
+      text: "# Passport detail sheet — Maya Alvarez\nPassport number: X00000000\nExpires: 2027-04-15",
+    },
+    {
+      name: "family-secret.md",
+      category: "home",
+      sensitivity: "family",
+      box: "file_family_secret",
+      text: "# Family finance\nBank contact line: (555) 010-9999.\nFamily code: JUNIPER-SECRET.",
+    },
+  ];
+  for (const d of docs) {
+    insertDocument(db, {
+      householdId: 1,
+      boxFileId: d.box,
+      name: d.name,
+      category: d.category,
+      sensitivity: d.sensitivity,
+      mime: "text/markdown",
+      sha256: `sha-${d.name}`,
+      extractedText: d.text,
+      status: "parsed",
+      source: "fixture",
+      uploadedBy: "seed",
+    });
+  }
+  setSetting(db, "box.records_id", "records-folder");
+  return db;
+}
+
+function setup(rateOverrides: Record<string, string> = {}) {
+  const config = parseConfig({
+    APP_URL,
+    SESSION_SECRET: "test-session-secret-0123456789abcdef",
+    WORKOS_COOKIE_PASSWORD: "test-cookie-password-0123456789abcdef",
+    WORKOS_CLIENT_ID: "client_test",
+    WORKOS_ORGANIZATION_ID: "org_demo",
+    WORKOS_CONNECTION_ID: "conn_workos",
+    WORKOS_REDIRECT_URI: `${APP_URL}/auth/callback`,
+    DEMO_MODE: "1",
+    DATA_DIR: "./data-test-unused",
+    ...rateOverrides,
+  });
+  const db = seedDb();
+  const fake = new FakeWorkOs();
+  const ctx: AppContext = createContext(config, { db, workos: fake as unknown as WorkOsAuth });
+  const box = new FakeBox();
+  const pinecone = new TestPinecone(db);
+  const jev = new FakeJev();
+  const deepgram = new FakeDeepgram();
+  ctx.box = box as unknown as BoxService;
+  ctx.pinecone = pinecone as unknown as PineconeService;
+  ctx.jev = jev as any;
+  ctx.deepgram = deepgram as unknown as DeepgramService;
+  const app: Hono<AppEnv> = createApp(ctx);
+  return { app, ctx, db, box, pinecone, jev, deepgram, fake };
+}
+
+async function csrf(app: Hono<AppEnv>, jar: Jar): Promise<string> {
+  const res = await app.request("/api/csrf", { headers: jar.cookies.size ? { cookie: jar.header() } : {} });
+  jar.apply(res);
+  return ((await res.json()) as any).csrfToken;
+}
+
+async function call(app: Hono<AppEnv>, jar: Jar, method: string, path: string, opts: { json?: unknown; form?: FormData; headers?: Record<string, string>; origin?: string | null; csrf?: string | null } = {}) {
+  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
+  if (method !== "GET") {
+    if (opts.origin !== null) headers.origin = opts.origin ?? APP_URL;
+    const token = opts.csrf === undefined ? await csrf(app, jar) : opts.csrf;
+    if (token) headers["x-csrf-token"] = token;
+  }
+  if (opts.json !== undefined) headers["content-type"] = "application/json";
+  if (jar.cookies.size) headers.cookie = jar.header();
+  const res = await app.request(path, { method, headers, body: opts.form ?? (opts.json !== undefined ? JSON.stringify(opts.json) : undefined) });
+  jar.apply(res);
+  return res;
+}
+
+async function demoJar(app: Hono<AppEnv>, view: "owner" | "sitter") {
+  const jar = new Jar();
+  const res = await call(app, jar, "POST", "/api/demo/session", { json: { view } });
+  expect(res.status).toBe(200);
+  return jar;
+}
+
+async function workosJar(app: Hono<AppEnv>, fake: FakeWorkOs, input: { id: string; email: string; name: string; org: string; role: "owner" | "family" | "sitter" }) {
+  fake.sessionIdentity = {
+    sessionId: `session_${input.id}`,
+    user: { id: input.id, email: input.email, name: input.name },
+    organizationId: input.org,
+    roleSlug: input.role,
+  };
+  const jar = new Jar();
+  jar.set("ap_workos", "sealed-test");
+  expect((await call(app, jar, "GET", "/api/me")).status).toBe(200);
+  return jar;
+}
+
+const familyJar = (app: Hono<AppEnv>, fake: FakeWorkOs) =>
+  workosJar(app, fake, { id: "user_dev", email: "dev@alvarez.example", name: "Dev Alvarez", org: "org_demo", role: "family" });
+
+function questionCount(db: Db): number {
+  return db.get<{ n: number }>("SELECT COUNT(*) AS n FROM questions WHERE household_id = 1")!.n;
+}
+
+describe("T17 ask the house — grounded answers with verified citations", () => {
+  it("answers from the top Box chunk with an extractive sentence and verified citation (sitter: Milo cheese)", async () => {
+    const { app, db, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    jev.prefer = ["no dairy"];
+    const res = await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Milo have cheese?" } });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.status).toBe("answered");
+    expect(body.kind).toBeUndefined();
+    expect(body.question).toBe("Can Milo have cheese?");
+    expect(body.answer).toBe("From the house's book: “Diet: no dairy.”");
+    expect(body.citation).toMatchObject({
+      documentId: 1,
+      documentName: "vet-record-milo.md",
+      boxFileId: "file_vet",
+      quote: "Diet: no dairy.",
+      quoteVerified: true,
+      jev: { supported: 0.96, answers_question: 0.94 },
+    });
+    expect(body.citation.pineconeScore).toBeGreaterThanOrEqual(0.35);
+    expect(typeof body.ms).toBe("number");
+    expect(body.questionId).toBeNull();
+    expect(questionCount(db)).toBe(0);
+    expect(jev.lastState).toContain("Can Milo have cheese?");
+    expect(jev.lastState).toContain("[c");
+    const audit = db.get<any>("SELECT * FROM audit_events WHERE action = 'ask.answered' ORDER BY id DESC LIMIT 1");
+    expect(audit).toMatchObject({ actor_role: "sitter", target: "1" });
+    expect(audit.meta_json).not.toContain("cheese");
+  });
+
+  it("answers family/owner with role-visible family and owner-only documents", async () => {
+    const { app, fake, jev } = setup();
+    const family = await familyJar(app, fake);
+    jev.prefer = ["refrigeration"];
+    const fam = (await (await call(app, family, "POST", "/api/ask", { json: { text: "What medication does Dev take?" } })).json()) as any;
+    expect(fam.status).toBe("answered");
+    expect(fam.citation.documentName).toBe("medication-list.md");
+    expect(fam.citation.quote).toBe("Refrigeration: no refrigeration needed.");
+    expect(fam.citation.quoteVerified).toBe(true);
+
+    const owner = await demoJar(app, "owner");
+    jev.prefer = ["passport number"];
+    const own = (await (await call(app, owner, "POST", "/api/ask", { json: { text: "What is Maya's passport number?" } })).json()) as any;
+    expect(own.status).toBe("answered");
+    expect(own.citation.documentName).toBe("passport-maya.md");
+    expect(own.citation.quote).toBe("Passport number: X00000000");
+  });
+});
+
+describe("T17 role visibility and refusals", () => {
+  it("sitter and family cannot retrieve hidden documents and refusals never leak their contents", async () => {
+    const { app, db, fake, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    const s1 = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "What is the family code?" } })).json()) as any;
+    expect(s1.status).toBe("refused");
+    expect(s1.kind).toBe("unknown");
+    expect(s1.citation).toBeNull();
+    expect(s1.answer).toBe("Not in the house's book — I've asked Maya. I won't guess.");
+    expect(s1.questionId).toEqual(expect.any(Number));
+    const s1Json = JSON.stringify(s1);
+    expect(s1Json).not.toContain("JUNIPER-SECRET");
+    expect(s1Json).not.toContain("010-9999");
+    expect(s1Json).not.toContain("family-secret");
+    const callsAfterS1 = jev.calls; // sitter may hit a visible household chunk ("code" in keypad code); Jev refused it
+
+    const s2 = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "What is Maya's passport number?" } })).json()) as any;
+    expect(s2.status).toBe("refused");
+    expect(JSON.stringify(s2)).not.toMatch(/X00000000|passport-maya|2027-04-15/);
+    expect(jev.calls).toBe(callsAfterS1); // no visible match → Jev not called
+
+    const family = await familyJar(app, fake);
+    const fHidden = (await (await call(app, family, "POST", "/api/ask", { json: { text: "What is Maya's passport number?" } })).json()) as any;
+    expect(fHidden.status).toBe("refused");
+    expect(JSON.stringify(fHidden)).not.toMatch(/X00000000|passport-maya|2027-04-15/);
+    expect(jev.calls).toBe(callsAfterS1);
+    // Family can retrieve family-visible documents.
+    jev.prefer = ["family code"];
+    const fOk = (await (await call(app, family, "POST", "/api/ask", { json: { text: "What is the family code?" } })).json()) as any;
+    expect(fOk.status).toBe("answered");
+    expect(fOk.citation.documentName).toBe("family-secret.md");
+    expect(fOk.citation.quote).toBe("Family code: JUNIPER-SECRET.");
+
+    // Logged questions record the role and asker person (Jules for demo sitter).
+    const rows = db.all<any>("SELECT * FROM questions WHERE household_id = 1 ORDER BY id");
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    const julesQ = rows.find((q) => q.text === "What is the family code?")!;
+    expect(julesQ.asked_by_role).toBe("sitter");
+    expect(julesQ.asked_by_person_id).toBe(3);
+    expect(julesQ.status).toBe("open");
+  });
+
+  it("refuses + logs open questions for no match, low retrieval score, tampered citation and low Jev support", async () => {
+    const { app, db, pinecone, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+
+    const gates = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where are the extra baby gates?" } })).json()) as any;
+    expect(gates.status).toBe("refused");
+    expect(gates.kind).toBe("unknown");
+    expect(gates.questionId).toEqual(expect.any(Number));
+    expect(questionCount(db)).toBe(1);
+    const gatesAgain = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where are the extra baby gates?" } })).json()) as any;
+    expect(gatesAgain.questionId).toBe(gates.questionId);
+    expect(questionCount(db)).toBe(1); // same open question reused
+    expect(db.get<any>("SELECT * FROM audit_events WHERE action = 'ask.refused' ORDER BY id DESC LIMIT 1").meta_json).toContain("no_match");
+
+    // Low retrieval score (< 0.35 floor) → refused even though text matches.
+    pinecone.scoreOverride = 0.2;
+    const lowScore = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(lowScore.status).toBe("refused");
+    expect(jev.calls).toBe(0);
+    pinecone.scoreOverride = null;
+    expect(questionCount(db)).toBe(2);
+
+    // Tampered chunk not found in the Box document → citation unverified → refused, Jev never called.
+    pinecone.tamperText = true;
+    const tampered = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(tampered.status).toBe("refused");
+    expect(jev.calls).toBe(0);
+    pinecone.tamperText = false;
+    expect(questionCount(db)).toBe(2); // same open question text ("water main shutoff") is reused, not duplicated
+
+    // Jev gates: supported >= 0.85 and answers_question >= 0.80 both required.
+    jev.prefer = ["water main shutoff"];
+    jev.supported = 0.5;
+    const lowSupported = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(lowSupported.status).toBe("refused");
+    expect(lowSupported.kind).toBe("unknown");
+    jev.supported = 0.96;
+    jev.answersQuestion = 0.5;
+    const lowAnswers = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(lowAnswers.status).toBe("refused");
+    expect(questionCount(db)).toBe(2);
+    jev.answersQuestion = 0.94;
+    const ok = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(ok.status).toBe("answered");
+    expect(ok.citation.documentName).toBe("house-notes.md");
+    expect(ok.citation.quote).toBe("Water main shutoff: front yard, left of the porch, under the blue valve cover.");
+    expect(questionCount(db)).toBe(2);
+  });
+
+  it("safely refuses medical, legal and emergency questions without retrieval or logging", async () => {
+    const { app, db, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    const before = questionCount(db);
+    for (const text of [
+      "My chest hurts and I can't breathe — what should I do?",
+      "I have a fever — should I take Tylenol?",
+      "Can I sue my landlord?",
+    ]) {
+      const res = await call(app, sitter, "POST", "/api/ask", { json: { text } });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.status).toBe("refused");
+      expect(body.kind).toBe("safety");
+      expect(body.answer).toBe(SAFE_REFUSAL_MEDICAL_LEGAL);
+      expect(body.citation).toBeNull();
+      expect(body.questionId).toBeNull();
+    }
+    expect(jev.calls).toBe(0);
+    expect(questionCount(db)).toBe(before);
+    const safetyAudit = db.all<any>("SELECT * FROM audit_events WHERE action = 'ask.safety_refused'");
+    expect(safetyAudit.length).toBe(3);
+    // Household questions are not misclassified.
+    expect(classifySafety("Can Milo have cheese?")).toBeNull();
+    expect(classifySafety("What medication does Dev take?")).toBeNull();
+    expect(classifySafety("What is Sam's allergy?")).toBeNull();
+    expect(classifySafety("Who can collect Sam from school?")).toBeNull();
+    expect(classifySafety("What is Maya's passport number?")).toBeNull();
+  });
+
+  it("handles degraded retrieval/Jev cleanly and enforces auth/CSRF", async () => {
+    const { app, db, pinecone, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    jev.fail = true;
+    jev.prefer = ["water main shutoff"];
+    const noJev = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(noJev.status).toBe("refused");
+    expect(noJev.kind).toBe("degraded");
+    expect(noJev.answer).toMatch(/unavailable/i);
+    expect(noJev.questionId).toBeNull();
+    jev.fail = false;
+
+    pinecone.failSearch = true;
+    const noSearch = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).json()) as any;
+    expect(noSearch.status).toBe("refused");
+    expect(noSearch.kind).toBe("degraded");
+    pinecone.failSearch = false;
+    expect(questionCount(db)).toBe(0);
+
+    expect((await call(app, new Jar(), "POST", "/api/ask", { json: { text: "hi" } })).status).toBe(401);
+    expect((await call(app, sitter, "POST", "/api/ask", { json: { text: "hi" }, csrf: null })).status).toBe(403);
+    expect((await call(app, sitter, "POST", "/api/ask", { json: { text: "" } })).status).toBe(400);
+    expect((await call(app, sitter, "POST", "/api/ask", { json: { text: "x".repeat(501) } })).status).toBe(400);
+    expect((await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" } })).status).toBe(200);
+  });
+});
+
+describe("T17 audio questions, optional TTS and rate limits", () => {
+  function audioForm(bytes: Uint8Array | string, mime = "audio/webm;codecs=opus", durationMs?: number) {
+    const form = new FormData();
+    const part = typeof bytes === "string" ? bytes : (new Uint8Array(bytes).buffer as ArrayBuffer);
+    form.set("audio", new File([part], "question.webm", { type: mime }));
+    if (durationMs !== undefined) form.set("durationMs", String(durationMs));
+    return form;
+  }
+
+  it("accepts a spoken question (transcribes with Deepgram, answers with citation) and optional TTS", async () => {
+    const { app, db, deepgram, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    jev.prefer = ["no dairy"];
+    const res = await call(app, sitter, "POST", "/api/ask", { form: audioForm(new Uint8Array([1, 2, 3, 4]), "audio/webm;codecs=opus", 2500) });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as any;
+    expect(deepgram.transcribeCalls).toEqual([{ bytes: 4, mime: "audio/webm;codecs=opus" }]);
+    expect(body.transcript).toBe("Can Milo have cheese?");
+    expect(body.question).toBe("Can Milo have cheese?");
+    expect(body.status).toBe("answered");
+    expect(body.citation.documentName).toBe("vet-record-milo.md");
+    expect(body.citation.quote).toBe("Diet: no dairy.");
+    expect(body.timings.audioMs).toEqual(expect.any(Number));
+    expect(deepgram.speakCalls).toHaveLength(0);
+    expect(questionCount(db)).toBe(0);
+
+    // Optional TTS in JSON request → audio base64 + TTS timing.
+    const tts = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Milo have cheese?", tts: true } })).json()) as any;
+    expect(tts.status).toBe("answered");
+    expect(tts.audio).toEqual({ contentType: "audio/mpeg", base64: Buffer.from("MP3DATA").toString("base64") });
+    expect(deepgram.speakCalls[0]).toBe("From the house's book: “Diet: no dairy.”");
+    expect(tts.timings.ttsMs).toEqual(expect.any(Number));
+
+    // TTS failure still returns the grounded answer.
+    deepgram.failSpeak = true;
+    const ttsFail = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Can Milo have cheese?", tts: true } })).json()) as any;
+    expect(ttsFail.status).toBe("answered");
+    expect(ttsFail.audio).toBeUndefined();
+    expect(ttsFail.ttsError).toMatch(/playback failed/i);
+  });
+
+  it("validates audio questions and degrades when transcription fails", async () => {
+    const { app, deepgram } = setup();
+    const sitter = await demoJar(app, "sitter");
+    const big = await call(app, sitter, "POST", "/api/ask", { form: audioForm(new Uint8Array(MAX_AUDIO_BYTES + 1)) });
+    expect(big.status).toBe(413);
+    const badMime = await call(app, sitter, "POST", "/api/ask", { form: audioForm("hello", "text/plain") });
+    expect(badMime.status).toBe(400);
+    expect(((await badMime.json()) as any).error.code).toBe("unsupported_audio");
+    const tooLong = await call(app, sitter, "POST", "/api/ask", { form: audioForm("abcd", "audio/webm", 61000) });
+    expect(tooLong.status).toBe(400);
+    const empty = await call(app, sitter, "POST", "/api/ask", { form: audioForm(new Uint8Array(0)) });
+    expect(empty.status).toBe(400);
+    deepgram.failTranscribe = true;
+    const failed = await call(app, sitter, "POST", "/api/ask", { form: audioForm("abcd") });
+    expect(failed.status).toBe(502);
+    const err = (await failed.json()) as any;
+    expect(err.error.code).toBe("transcribe_failed");
+    expect(err.error.message).toMatch(/type your question instead/i);
+  });
+
+  it("rate limits ask per IP with 429 + Retry-After", async () => {
+    const { app, jev } = setup({ RATE_ASK_PER_HOUR_PER_IP: "2", RATE_ASK_GLOBAL_PER_DAY: "50" });
+    const sitter = await demoJar(app, "sitter");
+    jev.prefer = ["water main shutoff"];
+    const headers = { "x-forwarded-for": "203.0.113.55" };
+    for (let i = 0; i < 2; i++) {
+      const r = await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" }, headers });
+      expect(r.status).toBe(200);
+    }
+    const limited = await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the water main shutoff?" }, headers });
+    expect(limited.status).toBe(429);
+    expect(((await limited.json()) as any).error.code).toBe("rate_limited");
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+});
+
+describe("T17 owner inbox and learning loop", () => {
+  it("logs an unknown question, lets the owner answer it, and answers the same question with the new citation", async () => {
+    const { app, db, fake, jev, box, pinecone } = setup();
+    const sitter = await demoJar(app, "sitter");
+    const q = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where are the extra baby gates?" } })).json()) as any;
+    expect(q.status).toBe("refused");
+    const questionId = q.questionId as number;
+
+    // Only the owner can read the inbox; family/sitter/unauth are blocked.
+    expect((await call(app, sitter, "GET", "/api/questions")).status).toBe(403);
+    const family = await familyJar(app, fake);
+    expect((await call(app, family, "GET", "/api/questions")).status).toBe(403);
+    expect((await call(app, new Jar(), "GET", "/api/questions")).status).toBe(401);
+
+    const owner = await demoJar(app, "owner");
+    const inbox = (await (await call(app, owner, "GET", "/api/questions")).json()) as any;
+    expect(inbox.open).toBe(1);
+    expect(inbox.questions[0]).toMatchObject({
+      id: questionId,
+      text: "Where are the extra baby gates?",
+      askedByRole: "sitter",
+      askedByName: "Jules",
+      status: "open",
+      answerText: null,
+    });
+
+    // Family/sitter cannot answer; validation fails cleanly.
+    expect((await call(app, family, "POST", `/api/questions/${questionId}/answer`, { json: { text: "garage" } })).status).toBe(403);
+    expect((await call(app, sitter, "POST", `/api/questions/${questionId}/answer`, { json: { text: "garage" } })).status).toBe(403);
+    expect((await call(app, owner, "POST", `/api/questions/${questionId}/answer`, { json: { text: "" } })).status).toBe(400);
+    expect((await call(app, owner, "POST", `/api/questions/${questionId}/answer`, { json: { text: "garage", visibility: "public" } })).status).toBe(400);
+    expect((await call(app, owner, "POST", "/api/questions/9999/answer", { json: { text: "garage" } })).status).toBe(404);
+    expect((await call(app, new Jar(), "POST", `/api/questions/${questionId}/answer`, { json: { text: "garage" } })).status).toBe(401);
+
+    // Box failure leaves the question open and creates no fact.
+    const factsBefore = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM facts")!.n;
+    box.failUpload = true;
+    const failed = await call(app, owner, "POST", `/api/questions/${questionId}/answer`, {
+      json: { text: "The extra baby gates are in the garage, behind the bikes.", visibility: "household" },
+    });
+    expect(failed.status).toBe(502);
+    expect(((await failed.json()) as any).error.code).toBe("box_unavailable");
+    expect(db.get<any>("SELECT status, answer_text FROM questions WHERE id = ?", questionId)).toMatchObject({ status: "open", answer_text: null });
+    expect(db.get<{ n: number }>("SELECT COUNT(*) AS n FROM facts")!.n).toBe(factsBefore);
+    box.failUpload = false;
+
+    const answerText = "The extra baby gates are in the garage, behind the bikes.";
+    const res = await call(app, owner, "POST", `/api/questions/${questionId}/answer`, { json: { text: answerText, visibility: "household" } });
+    expect(res.status, await res.clone().text()).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.ok).toBe(true);
+    expect(body.question).toMatchObject({ id: questionId, status: "answered", answerText, answeredAt: expect.any(String) });
+    expect(body.question.answerFactId).toEqual(expect.any(Number));
+    expect(body.fact).toMatchObject({
+      id: body.question.answerFactId,
+      predicate: `answer_q${questionId}`,
+      value: answerText,
+      sensitivity: "household",
+      documentName: expect.stringMatching(/^record-answer-q/),
+    });
+    expect(body.record.name).toBe(body.fact.documentName);
+    expect(body.fact.boxFileId).toBe(body.record.boxFileId);
+    const factRow = db.get<any>("SELECT * FROM facts WHERE id = ?", body.fact.id);
+    expect(factRow).toMatchObject({ source_kind: "owner", quote: answerText, status: "active", source_document_id: body.record.documentId });
+    const recDoc = db.get<any>("SELECT * FROM documents WHERE id = ?", body.record.documentId);
+    expect(recDoc).toMatchObject({ source: "record", category: "records", sensitivity: "household" });
+    expect(recDoc.extracted_text).toContain("Where are the extra baby gates?");
+    expect(recDoc.extracted_text).toContain(answerText);
+    expect(recDoc.extracted_text).toContain("Owner answer recorded by Maya Alvarez");
+    const audit = db.get<any>("SELECT * FROM audit_events WHERE action = 'question.answered' ORDER BY id DESC LIMIT 1");
+    expect(audit).toMatchObject({ actor_role: "owner", target: String(questionId) });
+    expect(JSON.parse(audit.meta_json)).toMatchObject({ factId: body.fact.id, visibility: "household", recordDocId: body.record.documentId });
+    expect(audit.meta_json).not.toContain("baby gates are in the garage");
+    expect(pinecone.recordsIn("docs").some((r) => r.metadata.doc_id === String(body.record.documentId))).toBe(true);
+    expect(pinecone.recordsIn("facts").some((r) => r.metadata.fact_id === String(body.fact.id))).toBe(true);
+
+    // Already answered → 409; inbox reflects it.
+    const again409 = await call(app, owner, "POST", `/api/questions/${questionId}/answer`, { json: { text: "second answer" } });
+    expect(again409.status).toBe(409);
+    expect(((await again409.json()) as any).error.code).toBe("question_closed");
+    const inbox2 = (await (await call(app, owner, "GET", "/api/questions")).json()) as any;
+    expect(inbox2.open).toBe(0);
+    expect(inbox2.questions.find((x: any) => x.id === questionId)).toMatchObject({ status: "answered", answerText });
+
+    // Same question asked again by the sitter is now answered from the new Box record, with no new open question.
+    jev.prefer = ["baby gates are in the garage"];
+    const askedAgain = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where are the extra baby gates?" } })).json()) as any;
+    expect(askedAgain.status).toBe("answered");
+    expect(askedAgain.citation.documentName).toBe(body.fact.documentName);
+    expect(askedAgain.citation.quote).toContain("baby gates are in the garage");
+    expect(askedAgain.citation.quoteVerified).toBe(true);
+    expect(askedAgain.answer).toBe(`From the house's book: “${askedAgain.citation.quote}”`);
+    expect(questionCount(db)).toBe(1);
+  });
+
+  it("keeps family-visibility answers hidden from sitters and scopes inboxes by household", async () => {
+    const { app, db, fake, jev } = setup();
+    const sitter = await demoJar(app, "sitter");
+    const q = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the lemonade stand?" } })).json()) as any;
+    expect(q.status).toBe("refused");
+    const questionId = q.questionId as number;
+    const owner = await demoJar(app, "owner");
+    const answerText = "The lemonade stand is in the garage by the bikes.";
+    const ans = (await (await call(app, owner, "POST", `/api/questions/${questionId}/answer`, { json: { text: answerText, visibility: "family" } })).json()) as any;
+    expect(ans.question.status).toBe("answered");
+    expect(ans.fact.sensitivity).toBe("family");
+
+    // Sitter still refused (family-visible record hidden) and the refusal leaks nothing.
+    jev.prefer = ["lemonade"];
+    const sAsk = (await (await call(app, sitter, "POST", "/api/ask", { json: { text: "Where is the lemonade stand?" } })).json()) as any;
+    expect(sAsk.status).toBe("refused");
+    expect(sAsk.kind).toBe("unknown");
+    expect(JSON.stringify(sAsk)).not.toContain("lemonade stand is in the garage");
+    expect(JSON.stringify(sAsk)).not.toContain(ans.fact.documentName);
+
+    // Family can ask and gets the answered citation from the new record.
+    const family = await familyJar(app, fake);
+    const fAsk = (await (await call(app, family, "POST", "/api/ask", { json: { text: "Where is the lemonade stand?" } })).json()) as any;
+    expect(fAsk.status).toBe("answered");
+    expect(fAsk.citation.documentName).toBe(ans.fact.documentName);
+    expect(fAsk.citation.quote).toContain(answerText);
+
+    // Another household's owner cannot see or answer household 1's questions.
+    const other = await workosJar(app, fake, { id: "user_dana", email: "dana@other.example", name: "Dana Owner", org: "org_other", role: "owner" });
+    expect(((await (await call(app, other, "GET", "/api/questions")).json()) as any).questions).toEqual([]);
+    expect((await call(app, other, "POST", `/api/questions/${questionId}/answer`, { json: { text: "nope" } })).status).toBe(404);
+  });
+});

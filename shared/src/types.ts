@@ -211,6 +211,43 @@ export interface ArtifactView {
   meta: Record<string, any>;
 }
 
+export interface AskCitation {
+  documentId: number;
+  documentName: string;
+  boxFileId: string | null;
+  quote: string;
+  quoteVerified: boolean;
+  pineconeScore: number;
+  jev: { supported: number; answers_question: number };
+}
+
+export interface AskResponse {
+  status: "answered" | "refused";
+  kind?: "unknown" | "safety" | "degraded";
+  question: string;
+  answer: string;
+  refusal?: string;
+  citation?: AskCitation | null;
+  questionId?: number | null;
+  audio?: { contentType: string; base64: string };
+  ttsError?: string;
+  ms?: number;
+  timings?: { retrievalMs?: number; jevMs?: number; ttsMs?: number };
+  transcript?: string;
+}
+
+export interface QuestionView {
+  id: number;
+  text: string;
+  askedByRole: string;
+  askedByName: string | null;
+  status: "open" | "answered" | "refused";
+  answerText: string | null;
+  answerFactId: number | null;
+  createdAt: string;
+  answeredAt: string | null;
+}
+
 export interface DrillCatalogEntry {
   key: string;
   code: string;

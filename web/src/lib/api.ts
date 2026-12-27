@@ -1,4 +1,4 @@
-import type { ArtifactView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, Role, Sensitivity, UploadResult } from "@shared/types";
+import type { ArtifactView, AskResponse, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, QuestionView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -101,6 +101,23 @@ export const api = {
       { method: "POST", body: JSON.stringify({ drill_key: drillKey, ...(runId ? { run_id: runId } : {}) }) },
     ),
   artifacts: () => request<{ artifacts: ArtifactView[] }>("/api/artifacts"),
+  askText: (text: string, tts = false) => request<AskResponse>("/api/ask", { method: "POST", body: JSON.stringify({ text, tts }) }),
+  askAudio: (blob: Blob, durationMs: number, tts = false) => {
+    const form = new FormData();
+    form.set("audio", blob, "question.webm");
+    form.set("durationMs", String(durationMs));
+    if (tts) form.set("tts", "1");
+    return request<AskResponse>("/api/ask", { method: "POST", body: form });
+  },
+  questions: () => request<{ questions: QuestionView[]; open: number }>("/api/questions"),
+  answerQuestion: (id: number, input: { text: string; visibility?: Sensitivity }) =>
+    request<{
+      ok: true;
+      question: QuestionView;
+      fact: { id: number; subject: string; predicate: string; value: string; sensitivity: Sensitivity; verifiedAt: string; documentName: string; boxFileId: string | null };
+      record: { documentId: number; name: string; boxFileId: string | null };
+    }>(`/api/questions/${id}/answer`, { method: "POST", body: JSON.stringify(input) }),
+  answerArtifactUrl: (id: number) => `/api/artifacts/${id}/download`,
   transcribeAudio: (blob: Blob, durationMs: number) => {
     const form = new FormData();
     form.set("audio", blob, "answer.webm");

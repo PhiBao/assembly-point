@@ -5,6 +5,7 @@ import { Cabinet } from "./pages/Cabinet";
 import { DrillRun } from "./pages/DrillRun";
 import { People } from "./pages/People";
 import { Vault } from "./pages/Vault";
+import { Ask } from "./pages/Ask";
 
 export function App() {
   return (
@@ -14,6 +15,7 @@ export function App() {
         <Route path="/house" element={<Cabinet />} />
         <Route path="/people" element={<People />} />
         <Route path="/vault" element={<Vault />} />
+        <Route path="/ask" element={<Ask />} />
         <Route path="/drills/:key" element={<DrillRun />} />
         <Route path="*" element={<Landing />} />
       </Routes>

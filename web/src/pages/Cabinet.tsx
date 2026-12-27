@@ -242,6 +242,9 @@ export function Cabinet() {
               </button>
             </span>
           )}
+          <Link className="nav-link" to="/ask">
+            Ask the house
+          </Link>
           {canSeePeople && (
             <>
               <Link className="nav-link" to="/vault">

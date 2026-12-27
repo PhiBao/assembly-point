@@ -23,6 +23,8 @@ import { registerDrillRoutes } from "./routes/drills";
 import { registerFactRoutes } from "./routes/facts";
 import { registerArtifactRoutes } from "./routes/artifacts";
 import { registerVoiceRoutes } from "./routes/voice";
+import { registerAskRoutes } from "./routes/ask";
+import { registerQuestionRoutes } from "./routes/questions";
 import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
 import { registerDocumentRoutes } from "./routes/documents";
@@ -118,6 +120,8 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   registerArtifactRoutes(app, ctx);
   registerFixRoutes(app, ctx);
   registerVoiceRoutes(app, ctx);
+  registerAskRoutes(app, ctx);
+  registerQuestionRoutes(app, ctx);
 
   app.all("/api/*", (c) => c.json({ error: { code: "not_found", message: "API route not found." } }, 404));
 

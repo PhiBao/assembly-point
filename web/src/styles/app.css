@@ -683,3 +683,77 @@ p {
     transform: scaleY(1.6);
   }
 }
+
+/* T17 ask the house */
+.ask-layout {
+  max-width: 920px;
+}
+.chip-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 36px;
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.chip-btn:hover:not([disabled]) {
+  background: var(--paper-deep);
+}
+.chip-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.chip-btn:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}
+.ask-box {
+  gap: var(--space-4);
+}
+.answer-card {
+  display: grid;
+  gap: var(--space-3);
+  background: var(--card);
+  border: var(--border-card) solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-5);
+  border-left-width: 6px;
+}
+.answer-answered {
+  border-left-color: var(--pine);
+}
+.answer-refused-unknown {
+  border-left-color: var(--amber);
+}
+.answer-refused-safety {
+  border-left-color: var(--red);
+}
+.answer-refused-degraded {
+  border-left-color: var(--ink-soft);
+}
+.answer-text {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  overflow-wrap: anywhere;
+}
+.answer-source {
+  overflow-wrap: anywhere;
+}
+.owner-answer-box {
+  border-top: 1px dashed var(--line-strong);
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+}
+.inbox-question .question-text {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+}
+.answered-list summary {
+  cursor: pointer;
+}
