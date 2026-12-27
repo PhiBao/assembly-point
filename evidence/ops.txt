@@ -78,3 +78,13 @@ scripts/scope-test.ts --api: 114 attempts, 0 leaks, 0 failures — evidence/scop
 deciding-test release 0f3da09: tuning 14/14, held-out 14/15 (D4.2 expected MET→UNKNOWN), fix-flip 3/3 exact — evidence/deciding-test.json
 voice round-trip: 5/5 intelligible, 4/4 grounded, unknown→answer→learned, TTS playable — evidence/voice-roundtrip.json
 watch automation readiness-watch: cron 0 13 * * * UTC, after sleep_if_woken, timeout 300, last exit 0 — evidence/watch-run.json
+
+== T26 smoke (scripts/smoke.ts, deployed URL) ==
+command: pnpm tsx scripts/smoke.ts --url https://assembly-point-hl3m.sprites.app
+result: passed true (exit 0) on build aaa9372 (code identical in final docs commit)
+checks: health; logged-out landing; proof (7 connectors configured, deciding test pass, scope 0 leaks, zero keys, voice pass);
+  demo owner session + /api/me; household 12 docs; 6 drills; drill power-cut run 200 (2 MET / 2 UNMET / 1 UNKNOWN, 878 ms);
+  ask "Can Milo have cheese?" answered citing vet-record-milo.md (692 ms); unknown question refused + logged;
+  rate limit 429 on 21st same-IP Ask with Retry-After; demo sitter session with vault/drills 403 and household facts/card only;
+  reset script via fly exec (household 25: 12 docs, 12 facts, 1 conflict, 6 runs) and clean post-reset state
+  (12 docs, 6 drills, 1 open conflict, 0 open questions).

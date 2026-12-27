@@ -1,6 +1,6 @@
 zero-key scan (D6 / T21)
 root: /home/kiter/hackmas
-tracked files scanned (excluding tests/ synthetic placeholders, fixtures, evidence, screenshots): 126
+tracked files scanned (excluding tests/ synthetic placeholders, fixtures, evidence, screenshots): 129
 tracked env files: 0
 repo secret-pattern hits: 0
 repo forbidden env assignments: 0
