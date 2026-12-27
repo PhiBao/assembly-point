@@ -3,6 +3,7 @@ import type { AppContext } from "../app";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
 import type { AuthSession } from "../auth/service";
 import { MAX_DOC_BYTES } from "../../../shared/src/constants";
+import { clientIpFromHeaders, consumeLlmBudget } from "../middleware/ratelimit";
 import {
   downloadVaultDocument,
   listVaultDocuments,
@@ -26,6 +27,33 @@ function errorResponse(c: any, e: unknown) {
   throw e;
 }
 
+function uploadGate(c: any, ctx: AppContext): Response | null {
+  const ip = clientIpFromHeaders({
+    "x-forwarded-for": c.req.header("x-forwarded-for"),
+    "x-real-ip": c.req.header("x-real-ip"),
+  });
+  const limit = ctx.rateLimits.hit("upload", ip, {
+    perHourPerIp: ctx.config.rateLimits.uploadPerHourPerIp,
+    perDayGlobal: ctx.config.rateLimits.uploadGlobalPerDay,
+  });
+  if (!limit.allowed) {
+    c.header("Retry-After", String(limit.retryAfterSeconds));
+    return c.json(
+      { error: { code: "rate_limited", message: "Too many uploads right now. Please wait a bit and try again." } },
+      429,
+    );
+  }
+  const budget = consumeLlmBudget(ctx);
+  if (!budget.allowed) {
+    c.header("Retry-After", String(budget.retryAfterSeconds));
+    return c.json(
+      { error: { code: "rate_limited", message: "The house's daily extraction budget is used up. Try again tomorrow (UTC)." } },
+      429,
+    );
+  }
+  return null;
+}
+
 export function registerDocumentRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
   // Role-scoped vault list (owner: everything; family: household + family; sitter: 403).
   app.get("/api/documents", (c) => {
@@ -40,6 +68,8 @@ export function registerDocumentRoutes(app: Hono<AppEnv>, ctx: AppContext): void
   app.post("/api/documents", async (c) => {
     const auth = rolesRequired(c, ["owner", "family"]);
     if (auth instanceof Response) return auth;
+    const gated = uploadGate(c, ctx);
+    if (gated) return gated;
     let form: FormData;
     try {
       form = await c.req.formData();
@@ -100,6 +130,8 @@ export function registerDocumentRoutes(app: Hono<AppEnv>, ctx: AppContext): void
     if (auth instanceof Response) return auth;
     const id = Number(c.req.param("id"));
     if (!Number.isInteger(id)) return c.json({ error: { code: "invalid_request", message: "Document id is required." } }, 400);
+    const gated = uploadGate(c, ctx);
+    if (gated) return gated;
     try {
       const result = await reprocessVaultDocument(vaultDeps(ctx), vaultActor(auth), id);
       return c.json({ ok: true, ...result });

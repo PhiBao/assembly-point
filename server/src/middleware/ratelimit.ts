@@ -52,6 +52,23 @@ export class RateLimiter {
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
+  /** Consume only the global daily bucket for a rule (no per-IP bucket). */
+  hitGlobal(rule: string, perDayGlobal: number, now = Date.now()): RateLimitResult {
+    const dayStart = Math.floor(now / DAY_MS) * DAY_MS;
+    const globalKey = `${rule}:${dayStart}`;
+    let globalBucket = this.globalBuckets.get(globalKey);
+    if (!globalBucket || globalBucket.resetAt <= now) {
+      globalBucket = { count: 0, resetAt: dayStart + DAY_MS };
+      this.globalBuckets.set(globalKey, globalBucket);
+    }
+    if (globalBucket.count >= perDayGlobal) {
+      return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((globalBucket.resetAt - now) / 1000)) };
+    }
+    globalBucket.count += 1;
+    this.prune(now);
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
   private prune(now: number): void {
     if (this.ipBuckets.size > 4000) {
       for (const [key, bucket] of this.ipBuckets) if (bucket.resetAt <= now) this.ipBuckets.delete(key);
@@ -69,4 +86,21 @@ export function clientIpFromHeaders(headers: Record<string, string | undefined>)
   const real = headers["x-real-ip"];
   if (real) return real.trim().slice(0, 64) || "unknown";
   return "local";
+}
+
+export class LlmBudgetExceededError extends Error {
+  readonly retryAfterSeconds: number;
+  constructor(retryAfterSeconds: number) {
+    super("Daily LLM/Jev call budget exhausted");
+    this.name = "LlmBudgetExceededError";
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/** Consume one unit from the global daily LLM/Jev call budget (D16: 400/day, configurable). */
+export function consumeLlmBudget(ctx: {
+  rateLimits: RateLimiter;
+  config: { rateLimits: { llmGlobalPerDay: number } };
+}): RateLimitResult {
+  return ctx.rateLimits.hitGlobal("llm", ctx.config.rateLimits.llmGlobalPerDay);
 }

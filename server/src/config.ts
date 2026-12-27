@@ -106,6 +106,7 @@ const rawSchema = z.object({
   RATE_DRILL_PER_HOUR_PER_IP: z.coerce.number().int().min(1).optional(),
   RATE_DRILL_GLOBAL_PER_DAY: z.coerce.number().int().min(1).optional(),
   RATE_UPLOAD_PER_HOUR_PER_IP: z.coerce.number().int().min(1).optional(),
+  RATE_UPLOAD_GLOBAL_PER_DAY: z.coerce.number().int().min(1).optional(),
   RATE_LLM_GLOBAL_PER_DAY: z.coerce.number().int().min(1).optional(),
 });
 
@@ -119,6 +120,7 @@ export interface RateLimits {
   drillPerHourPerIp: number;
   drillGlobalPerDay: number;
   uploadPerHourPerIp: number;
+  uploadGlobalPerDay: number;
   llmGlobalPerDay: number;
 }
 
@@ -177,6 +179,7 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     drillPerHourPerIp: e.RATE_DRILL_PER_HOUR_PER_IP ?? RATE_LIMIT_DEFAULTS.drillPerHourPerIp,
     drillGlobalPerDay: e.RATE_DRILL_GLOBAL_PER_DAY ?? RATE_LIMIT_DEFAULTS.drillGlobalPerDay,
     uploadPerHourPerIp: e.RATE_UPLOAD_PER_HOUR_PER_IP ?? RATE_LIMIT_DEFAULTS.uploadPerHourPerIp,
+    uploadGlobalPerDay: e.RATE_UPLOAD_GLOBAL_PER_DAY ?? RATE_LIMIT_DEFAULTS.uploadGlobalPerDay,
     llmGlobalPerDay: e.RATE_LLM_GLOBAL_PER_DAY ?? RATE_LIMIT_DEFAULTS.llmGlobalPerDay,
   };
   const appUrl = e.APP_URL.replace(/\/+$/, "");

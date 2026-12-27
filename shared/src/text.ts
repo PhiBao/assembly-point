@@ -37,3 +37,10 @@ export function normalizeValue(value: string): string {
   if (digits.length >= 7 && digits.length <= 15 && /^[\d\s()+\-.]+$/.test(trimmed)) return digits;
   return trimmed.replace(/\s+/g, " ");
 }
+
+/** Neutralize prompt boundary markers in untrusted text so a document cannot close/open a data block. */
+export function neutralizeBoundaryMarkers(text: string): string {
+  return String(text ?? "")
+    .replace(/<<</g, "‹‹‹")
+    .replace(/>>>/g, "›››");
+}

@@ -43,6 +43,7 @@ export const RATE_LIMIT_DEFAULTS = {
   drillPerHourPerIp: 30,
   drillGlobalPerDay: 400,
   uploadPerHourPerIp: 10,
+  uploadGlobalPerDay: 100,
   llmGlobalPerDay: 400,
 } as const;
 

@@ -30,6 +30,7 @@ import { registerCardRoutes } from "./routes/card";
 import { registerQuestionRoutes } from "./routes/questions";
 import { registerWatchRoutes } from "./routes/watch";
 import { watchTokenGate } from "./middleware/watch-token";
+import { apiBodyLimits, securityHeaders } from "./middleware/security";
 import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
 import { registerDocumentRoutes } from "./routes/documents";
@@ -107,14 +108,18 @@ const MIME: Record<string, string> = {
 export function createApp(ctx: AppContext): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
+  // Security headers on every response (including static assets, API errors and the SPA fallback).
+  app.use("*", securityHeaders({ hsts: ctx.config.appUrl.startsWith("https://") }));
+
   // Loopback watch token gate runs before the browser CSRF/origin guards (browser owner requests skip it).
   app.use("/api/watch/run", watchTokenGate(ctx.config));
 
-  // Cross-site protections on state-changing requests, then session resolution for API + logout.
+  // Cross-site protections on state-changing requests, then body limits, then session resolution for API + logout.
   app.use("/api/*", originGuard(ctx.config));
   app.use("/auth/logout", originGuard(ctx.config));
   app.use("/api/*", csrfGuard(ctx.csrf));
   app.use("/auth/logout", csrfGuard(ctx.csrf));
+  app.use("/api/*", apiBodyLimits());
   app.use("/api/*", attachAuth(ctx.auth));
   app.use("/auth/logout", attachAuth(ctx.auth));
 

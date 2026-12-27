@@ -3,7 +3,7 @@ import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
 import { AskError, askHouse, type AskActor, type AskDeps } from "../services/ask";
-import { clientIpFromHeaders } from "../middleware/ratelimit";
+import { clientIpFromHeaders, consumeLlmBudget } from "../middleware/ratelimit";
 import { MAX_AUDIO_BYTES, MAX_AUDIO_SECONDS } from "../../../shared/src/constants";
 
 const JsonAskSchema = z.object({
@@ -90,6 +90,16 @@ export function registerAskRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     }
     if (!question) return c.json({ error: { code: "invalid_request", message: "Ask a question first." } }, 400);
     if (question.length > 500) return c.json({ error: { code: "invalid_request", message: "Keep questions under 500 characters." } }, 400);
+
+    // Global daily LLM/Jev call budget (D16) — one Ask consumes one Jev grounding call.
+    const llmBudget = consumeLlmBudget(ctx);
+    if (!llmBudget.allowed) {
+      c.header("Retry-After", String(llmBudget.retryAfterSeconds));
+      return c.json(
+        { error: { code: "rate_limited", message: "The house's daily fact-check budget is used up. Try again tomorrow (UTC)." } },
+        429,
+      );
+    }
 
     const actor: AskActor = {
       householdId: auth.householdId,

@@ -4,14 +4,35 @@ import { DRILLS, getDrill } from "../../../shared/src/drills";
 import { DrillEngineDeps, getDrillRun, getLatestDrillRun, runDrill } from "../services/drills";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
 import type { DrillCatalogEntry, DrillChange, VerdictStatus } from "../../../shared/src/types";
+import { clientIpFromHeaders, consumeLlmBudget, LlmBudgetExceededError } from "../middleware/ratelimit";
+import type { DecisionModel } from "../services/drills";
+
+/** Wrap the Jev decision model so every actual Jev call consumes one unit of the global daily budget. */
+function budgetedDecision(ctx: AppContext): DecisionModel {
+  return {
+    async ask(state, questions) {
+      const budget = consumeLlmBudget(ctx);
+      if (!budget.allowed) throw new LlmBudgetExceededError(budget.retryAfterSeconds);
+      return ctx.jev.ask(state, questions);
+    },
+  };
+}
 
 export function engineDeps(ctx: AppContext): DrillEngineDeps {
   return {
     db: ctx.db,
     retriever: ctx.pinecone,
-    decision: ctx.jev,
+    decision: budgetedDecision(ctx),
     namespaces: ctx.config.pineconeNamespaces,
   };
+}
+
+function rateLimited(c: any, retryAfterSeconds: number) {
+  c.header("Retry-After", String(retryAfterSeconds));
+  return c.json(
+    { error: { code: "rate_limited", message: "Too many drill runs right now. Please wait a bit and try again." } },
+    429,
+  );
 }
 
 function runStatuses(ctx: AppContext, runId: number): Map<string, VerdictStatus> {
@@ -85,6 +106,15 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
     if (auth instanceof Response) return auth;
     const key = c.req.param("key");
     if (!getDrill(key)) return c.json({ error: { code: "unknown_drill", message: "That drill does not exist." } }, 404);
+    const ip = clientIpFromHeaders({
+      "x-forwarded-for": c.req.header("x-forwarded-for"),
+      "x-real-ip": c.req.header("x-real-ip"),
+    });
+    const limit = ctx.rateLimits.hit("drill", ip, {
+      perHourPerIp: ctx.config.rateLimits.drillPerHourPerIp,
+      perDayGlobal: ctx.config.rateLimits.drillGlobalPerDay,
+    });
+    if (!limit.allowed) return rateLimited(c, limit.retryAfterSeconds);
     try {
       const prev = ctx.db.get<{ id: number }>(
         "SELECT id FROM drill_runs WHERE household_id = ? AND drill_key = ? ORDER BY id DESC LIMIT 1",
@@ -100,7 +130,8 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
       const { previousRunId, changes } = changesForRun(ctx, auth.householdId, key, run.runId);
       return c.json({ ...run, previousRunId: prev ? previousRunId : null, changes: prev ? changes : [] });
     } catch (e: any) {
-      return c.json({ error: { code: "drill_failed", message: String(e?.message ?? "The drill could not run.").slice(0, 200) } }, 500);
+      console.error(JSON.stringify({ event: "drill.failed", type: e?.name ?? "Error" }));
+      return c.json({ error: { code: "drill_failed", message: "The drill could not run." } }, 500);
     }
   });
 

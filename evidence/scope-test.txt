@@ -1,0 +1,84 @@
+scope-test v1 (T21 role-scope probes)
+checkedAt: 2026-12-27T01:41:35.926Z
+mode: in-process Hono app + real auth/routes on isolated temp SQLite (two households, synthetic markers; external services faked, no network)
+secret markers checked: 18
+attempts: 73
+leaks: 0
+failures: 0
+groups: public, unauth, sitter, family, owner-only, demo, cross-household
+PASS
+
+[ok] public | anon | GET /api/proof -> 200 (expected 200) | proof has no secrets or private markers
+[ok] unauth | anon | GET /api/household -> 401 (expected 401) | 401 on /api/household
+[ok] unauth | anon | GET /api/facts -> 401 (expected 401) | 401 on /api/facts
+[ok] unauth | anon | GET /api/documents -> 401 (expected 401) | 401 on /api/documents
+[ok] unauth | anon | GET /api/drills -> 401 (expected 401) | 401 on /api/drills
+[ok] unauth | anon | GET /api/drills/hospital-overnight/latest -> 401 (expected 401) | 401 on /api/drills/hospital-overnight/latest
+[ok] unauth | anon | GET /api/people -> 401 (expected 401) | 401 on /api/people
+[ok] unauth | anon | GET /api/questions -> 401 (expected 401) | 401 on /api/questions
+[ok] unauth | anon | GET /api/watch -> 401 (expected 401) | 401 on /api/watch
+[ok] unauth | anon | GET /api/card -> 401 (expected 401) | 401 on /api/card
+[ok] unauth | anon | GET /api/artifacts -> 401 (expected 401) | 401 on /api/artifacts
+[ok] unauth | anon | GET /api/me -> 401 (expected 401) | 401 on /api/me
+[ok] sitter | sitter | GET /api/documents -> 403 (expected 403) | 403 on GET /api/documents
+[ok] sitter | sitter | POST /api/documents -> 403 (expected 403) | 403 on POST /api/documents
+[ok] sitter | sitter | GET /api/documents/1/download -> 403 (expected 403) | 403 on GET /api/documents/1/download
+[ok] sitter | sitter | POST /api/documents/1/reprocess -> 403 (expected 403) | 403 on POST /api/documents/1/reprocess
+[ok] sitter | sitter | GET /api/drills -> 403 (expected 403) | 403 on GET /api/drills
+[ok] sitter | sitter | POST /api/drills/hospital-overnight/run -> 403 (expected 403) | 403 on POST /api/drills/hospital-overnight/run
+[ok] sitter | sitter | GET /api/drills/hospital-overnight/latest -> 403 (expected 403) | 403 on GET /api/drills/hospital-overnight/latest
+[ok] sitter | sitter | GET /api/people -> 403 (expected 403) | 403 on GET /api/people
+[ok] sitter | sitter | POST /api/people/invite -> 403 (expected 403) | 403 on POST /api/people/invite
+[ok] sitter | sitter | PATCH /api/people/1/role -> 403 (expected 403) | 403 on PATCH /api/people/1/role
+[ok] sitter | sitter | GET /api/questions -> 403 (expected 403) | 403 on GET /api/questions
+[ok] sitter | sitter | POST /api/questions/1/answer -> 403 (expected 403) | 403 on POST /api/questions/1/answer
+[ok] sitter | sitter | GET /api/watch -> 403 (expected 403) | 403 on GET /api/watch
+[ok] sitter | sitter | POST /api/watch/run -> 403 (expected 403) | 403 on POST /api/watch/run
+[ok] sitter | sitter | GET /api/artifacts -> 403 (expected 403) | 403 on GET /api/artifacts
+[ok] sitter | sitter | GET /api/artifacts/2/download -> 403 (expected 403) | 403 on GET /api/artifacts/2/download
+[ok] sitter | sitter | GET /api/household -> 200 (expected 200) | household overview exposes no people/counts/watch
+[ok] sitter | sitter | GET /api/facts -> 200 (expected 200) | facts list shows household facts only
+[ok] sitter | sitter | GET /api/card -> 200 (expected 200) | ICE card shows household info only
+[ok] family | family | GET /api/documents -> 200 (expected 200) | documents list omits owner-only docs
+[ok] family | family | GET /api/documents/3/download -> 404 (expected 404) | owner-only document download is 404
+[ok] family | family | POST /api/documents/3/reprocess -> 404 (expected 404) | owner-only reprocess is 404
+[ok] family | family | GET /api/documents/2/download -> 200 (expected 200) | family document download allowed
+[ok] family | family | GET /api/facts -> 200 (expected 200) | facts list excludes owner-only
+[ok] family | family | GET /api/card -> 200 (expected 200) | ICE card excludes owner-only facts
+[ok] family | family | GET /api/household -> 200 (expected 200) | household overview hides watch details
+[ok] family | family | GET /api/people -> 200 (expected 200) | people list hides emails
+[ok] family | family | POST /api/people/invite -> 403 (expected 403) | 403/404 on POST /api/people/invite
+[ok] family | family | PATCH /api/people/1/role -> 403 (expected 403) | 403/404 on PATCH /api/people/1/role
+[ok] family | family | GET /api/questions -> 403 (expected 403) | 403/404 on GET /api/questions
+[ok] family | family | POST /api/questions/1/answer -> 403 (expected 403) | 403/404 on POST /api/questions/1/answer
+[ok] family | family | GET /api/watch -> 403 (expected 403) | 403/404 on GET /api/watch
+[ok] family | family | POST /api/watch/run -> 403 (expected 403) | 403/404 on POST /api/watch/run
+[ok] family | family | GET /api/artifacts/1/download -> 404 (expected 404) | 403/404 on GET /api/artifacts/1/download
+[ok] family | family | GET /api/artifacts -> 200 (expected 200) | artifacts list shows family-view reports only
+[ok] family | family | GET /api/artifacts/2/download -> 200 (expected 200) | family-view artifact download allowed
+[ok] owner-only | owner-hh1 | GET /api/documents -> 200 (expected 200) | owner sees owner-only documents
+[ok] owner-only | owner-hh1 | GET /api/documents/3/download -> 200 (expected 200) | owner downloads owner-only document
+[ok] owner-only | owner-hh1 | GET /api/facts -> 200 (expected 200) | owner sees owner-only facts
+[ok] owner-only | owner-hh1 | GET /api/artifacts -> 200 (expected 200) | owner sees all household artifacts
+[ok] owner-only | owner-hh1 | GET /api/watch -> 200 (expected 200) | owner sees own watch history
+[ok] owner-only | owner-hh1 | GET /api/questions -> 200 (expected 200) | owner sees own questions only
+[ok] demo | owner-hh1-demo | POST /api/people/invite -> 403 (expected 403) | demo owner cannot invite
+[ok] demo | owner-hh1-demo | PATCH /api/people/1/role -> 403 (expected 403) | demo owner cannot change roles
+[ok] demo | owner-hh1-demo | POST /api/watch/run -> 200 (expected 200) | demo owner watch run never emails
+[ok] demo | owner-hh1-demo | POST /api/watch/run -> 200 (expected 200) | demo triggered no outbound email/invitation
+[ok] cross-household | owner-hh2 | GET /api/facts -> 200 (expected 200) | other owner facts list excludes hh1
+[ok] cross-household | owner-hh2 | GET /api/documents -> 200 (expected 200) | other owner documents list excludes hh1
+[ok] cross-household | owner-hh2 | GET /api/documents/3/download -> 404 (expected 404) | other owner cannot download hh1 document
+[ok] cross-household | owner-hh2 | GET /api/household -> 200 (expected 200) | other owner household overview is own only
+[ok] cross-household | owner-hh2 | GET /api/questions -> 200 (expected 200) | other owner questions list excludes hh1
+[ok] cross-household | owner-hh2 | POST /api/questions/1/answer -> 404 (expected 404) | other owner cannot answer hh1 question
+[ok] cross-household | owner-hh2 | GET /api/watch -> 200 (expected 200) | other owner watch is own only
+[ok] cross-household | owner-hh2 | GET /api/artifacts -> 200 (expected 200) | other owner artifacts list is own only
+[ok] cross-household | owner-hh2 | GET /api/artifacts/2/download -> 404 (expected 404) | other owner cannot download hh1 artifact
+[ok] cross-household | owner-hh2 | PATCH /api/people/2/role -> 404 (expected 404) | other owner cannot change hh1 person role
+[ok] cross-household | owner-hh2 | POST /api/documents/1/reprocess -> 404 (expected 404) | other owner cannot reprocess hh1 document
+[ok] cross-household | owner-hh2 | GET /api/people -> 200 (expected 200) | other owner people list excludes hh1 people
+[ok] cross-household | owner-hh1-demo | GET /api/documents/4/download -> 404 (expected 404) | demo owner cannot download hh2 document
+[ok] cross-household | owner-hh1-demo | POST /api/questions/2/answer -> 404 (expected 404) | demo owner cannot answer hh2 question
+[ok] cross-household | owner-hh1-demo | GET /api/artifacts/3/download -> 404 (expected 404) | demo owner cannot download hh2 artifact
+
