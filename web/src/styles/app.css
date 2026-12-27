@@ -2014,3 +2014,18 @@ details > summary {
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
+
+/* T24: long sample stamps wrap cleanly at 320 px instead of overflowing the page */
+.stamp-strip .stamp {
+  white-space: normal;
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  .stamp-strip {
+    gap: var(--space-2);
+  }
+  .stamp-strip .stamp {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+}
