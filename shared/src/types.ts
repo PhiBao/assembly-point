@@ -262,6 +262,57 @@ export interface DocumentsView {
   limits: { maxBytes: number; textExtensions: string[]; unparsedExtensions: string[] };
 }
 
+export interface FactView {
+  id: number;
+  subject: string;
+  predicate: string;
+  value: string;
+  category: string | null;
+  sensitivity: Sensitivity;
+  sourceKind: "document" | "voice" | "text" | "owner" | "seed";
+  verifiedAt: string | null;
+  expiresOn: string | null;
+  expiryState: "none" | "ok" | "soon" | "expired";
+  staleness: "verified" | "stale" | "unverified";
+  conflict: boolean;
+  conflictId: number | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Provenance fields are present for owner/family and omitted for sitter responses. */
+  quote?: string | null;
+  documentName?: string | null;
+  boxFileId?: string | null;
+}
+
+export interface ConflictFactView {
+  id: number;
+  subject: string;
+  predicate: string;
+  value: string;
+  sourceKind: string;
+  sensitivity: Sensitivity;
+  verifiedAt: string | null;
+  createdAt: string;
+  quote?: string | null;
+  documentName?: string | null;
+}
+
+export interface ConflictView {
+  id: number;
+  subjectKey: string;
+  predicate: string;
+  facts: ConflictFactView[];
+  createdAt: string;
+}
+
+export interface FactsView {
+  facts: FactView[];
+  conflicts: ConflictView[];
+  counts: { active: number; conflicts: number; stale: number };
+  canManage: boolean;
+  note?: string;
+}
+
 export interface UploadExtraction {
   status: "extracted" | "no_facts" | "failed" | "not_text";
   modelUsed?: string;

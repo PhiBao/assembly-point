@@ -368,3 +368,104 @@ p {
   background: var(--paper-deep);
   border-color: var(--blue);
 }
+
+/* T14 facts, conflicts, evidence chip */
+.evidence-chip {
+  border-left: 2px solid var(--line-strong);
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-deep);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.evidence-chip.evidence-empty {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  border-left-style: dashed;
+}
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  align-items: baseline;
+}
+.evidence-doc {
+  font-size: var(--text-mono);
+  overflow-wrap: anywhere;
+}
+.evidence-quote {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--leading-mono);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.conflict-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+.conflict-card {
+  border-color: var(--amber);
+  box-shadow: var(--shadow-1);
+}
+.conflict-option {
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+.conflict-option:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.conflict-value {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  overflow-wrap: anywhere;
+}
+.facts-list {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.fact-row {
+  display: grid;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-4) 0;
+}
+.fact-row.fact-conflict {
+  background: var(--amber-wash);
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+  border-radius: var(--radius-control);
+}
+.fact-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.fact-value {
+  overflow-wrap: anywhere;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.fact-provenance summary {
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.fact-provenance summary:focus-visible {
+  outline: var(--focus-ring) solid var(--blue);
+  outline-offset: 2px;
+}

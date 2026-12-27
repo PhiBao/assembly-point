@@ -1,4 +1,4 @@
-import type { DocumentsView, DrillCatalogEntry, DrillRunView, HouseholdView, MeView, PeopleView, Role, UploadResult } from "@shared/types";
+import type { ConflictView, DocumentsView, DrillCatalogEntry, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -95,6 +95,37 @@ export const api = {
   uploadDocument: (form: FormData) => request<UploadResult>("/api/documents", { method: "POST", body: form }),
   reprocessDocument: (id: number) => request<UploadResult & { ok: true }>(`/api/documents/${id}/reprocess`, { method: "POST" }),
   documentDownloadUrl: (id: number) => `/api/documents/${id}/download`,
+  facts: () => request<FactsView>("/api/facts"),
+  addFact: (input: {
+    subject: string;
+    predicate: string;
+    value: string;
+    quote?: string;
+    category?: string;
+    sensitivity?: Sensitivity;
+    expiresOn?: string;
+  }) =>
+    request<{ ok: true; fact: FactView | null; conflicts: ConflictView[]; indexed: boolean }>("/api/facts", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  resolveConflict: (factId: number, conflictId: number) =>
+    request<{
+      conflict: { id: number; status: string; resolvedFactId: number | null };
+      winningFact: { id: number; subject: string; predicate: string; value: string };
+      supersededIds: number[];
+      record: { documentId: number; name: string; boxFileId: string | null };
+    }>(`/api/facts/${factId}/resolve-conflict`, { method: "POST", body: JSON.stringify({ conflictId }) }),
+  verifyFact: (factId: number, expiresOn?: string) =>
+    request<{ fact: { id: number; subject: string; predicate: string; value: string; verifiedAt: string; expiresOn: string | null }; record: { documentId: number; name: string; boxFileId: string | null } }>(
+      `/api/facts/${factId}/verify`,
+      { method: "POST", body: JSON.stringify(expiresOn ? { expiresOn } : {}) },
+    ),
+  verifyDocument: (docId: number, expiresOn?: string) =>
+    request<{ ok: true; document: { id: number; name: string; expiresOn: string | null }; record: { documentId: number; name: string; boxFileId: string | null } }>(
+      `/api/documents/${docId}/verify`,
+      { method: "POST", body: JSON.stringify(expiresOn ? { expiresOn } : {}) },
+    ),
   people: () => request<PeopleView>("/api/people"),
   invite: (email: string, role: Role) =>
     request<{ ok: true; invitation: { id: string; email: string; role: Role; state: string; expiresAt: string | null } }>(
