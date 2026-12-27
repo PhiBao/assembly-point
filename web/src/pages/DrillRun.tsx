@@ -31,6 +31,7 @@ export function DrillRun() {
   const [run, setRun] = useState<DrillRunView | null>(null);
   const [facts, setFacts] = useState<FactView[]>([]);
   const [scenario, setScenario] = useState("");
+  const [sample, setSample] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -64,9 +65,12 @@ export function DrillRun() {
       }
       try {
         const catalog = await api.drills();
-        setScenario(catalog.drills.find((d) => d.key === key)?.scenario ?? "");
+        const entry = catalog.drills.find((d) => d.key === key);
+        setScenario(entry?.scenario ?? "");
+        setSample(entry ? !entry.portable : false);
       } catch {
         setScenario("");
+        setSample(false);
       }
       await refreshFacts();
     } catch (e) {
@@ -288,7 +292,10 @@ export function DrillRun() {
 
           {!run && !error && (
             <PaperCard className="stack">
-              <p className="eyebrow">Drill {key}</p>
+              <p className="eyebrow">
+                Drill {key}
+                {sample && <span className="sample-tag">Sample drill</span>}
+              </p>
               <h1>This drill hasn't been run yet.</h1>
               <p className="muted">Run it to check every requirement against the house's documents, facts and access.</p>
               <div>
@@ -303,7 +310,10 @@ export function DrillRun() {
             <>
               <div className="row drill-header">
                 <div>
-                  <p className="eyebrow">Drill {run.drillKey}</p>
+                  <p className="eyebrow">
+                    Drill {run.drillKey}
+                    {sample && <span className="sample-tag">Sample drill</span>}
+                  </p>
                   <h1>{run.title}</h1>
                   {scenario && <p className="drill-scenario">{scenario}</p>}
                 </div>

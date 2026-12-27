@@ -28,7 +28,7 @@ import { EvidenceRetriever, SearchContext, buildJevEvidenceState, searchVisibleE
 import type { JevQuestionInput } from "./jev";
 import type { PineconeMatch } from "./pinecone";
 import { logAudit } from "./audit";
-import { buildHandoffFromParts } from "./handoff";
+import { buildHandoffFromParts, deriveHouseholdProfile, findInsuranceCard, helperNameFromPeople, resolveProfileTokens, type HouseholdProfile } from "./handoff";
 
 export interface DecisionModel {
   ask(state: string, questions: Record<string, JevQuestionInput>): Promise<{ model?: string; answers: Record<string, number>; ms?: number }>;
@@ -140,13 +140,57 @@ function failMessage(check: DeterministicCheck): string {
     case "knowledgeContainsAll":
       return check.onFail === "unknown" ? "Not documented in the book yet." : "A required detail is missing from the book.";
     case "handoffField":
-      return check.field === "pickup_authorized"
-        ? "The signed pickup authorization does not name the sitter on duty."
-        : "The sitter handoff is missing allergy or epinephrine location details.";
+      if (check.field === "pickup_authorized") return "The signed pickup authorization does not name the sitter on duty.";
+      if (check.field === "insurance_card") return "No health insurance member card with an insurer, member ID and the child as a dependent was found.";
+      return "The sitter handoff is missing allergy or epinephrine location details.";
   }
 }
 
-export function evaluateDeterministicCheck(check: DeterministicCheck, ctx: CheckContext): { outcome: "pass" | "unmet" | "unknown"; hit: string; failure?: string } {
+/** Resolve {child}/{helper} tokens in wording using the household's derived profile. */
+export function resolveRequirementForProfile(req: RequirementSpec, profile: HouseholdProfile): RequirementSpec {
+  const r = (text: string) => resolveProfileTokens(text, profile);
+  return {
+    ...req,
+    title: r(req.title),
+    jevSatisfies: r(req.jevSatisfies),
+    jevContradiction: r(req.jevContradiction),
+    retrievalQuery: r(req.retrievalQuery),
+    fixHint: r(req.fixHint),
+    checks: req.checks.map((c) => {
+      if ((c.type === "noOpenConflict" || c.type === "factValue") && c.subjectIncludes) {
+        if (c.subjectIncludes.includes("{child}") && !profile.childName) {
+          const { subjectIncludes: _drop, ...rest } = c;
+          return rest;
+        }
+        return { ...c, subjectIncludes: r(c.subjectIncludes).toLowerCase() };
+      }
+      return c;
+    }),
+  };
+}
+
+export function resolveRequirementTitleForHousehold(db: Db, householdId: number, title: string): string {
+  const profile = deriveHouseholdProfile({
+    docs: listDocuments(db, householdId),
+    people: listPeople(db, householdId),
+  });
+  return resolveProfileTokens(title, profile);
+}
+
+function checkWithProfile(check: DeterministicCheck, ctx: CheckContext): DeterministicCheck {
+  if ((check.type === "noOpenConflict" || check.type === "factValue") && check.subjectIncludes?.includes("{")) {
+    const profile = deriveHouseholdProfile(ctx);
+    if (check.subjectIncludes.includes("{child}") && !profile.childName) {
+      const { subjectIncludes: _drop, ...rest } = check;
+      return rest;
+    }
+    return { ...check, subjectIncludes: resolveProfileTokens(check.subjectIncludes, profile).toLowerCase() };
+  }
+  return check;
+}
+
+export function evaluateDeterministicCheck(rawCheck: DeterministicCheck, ctx: CheckContext): { outcome: "pass" | "unmet" | "unknown"; hit: string; failure?: string } {
+  const check = checkWithProfile(rawCheck, ctx);
   const fail = (outcome: "unmet" | "unknown"): { outcome: "unmet" | "unknown"; hit: string; failure: string } => ({
     outcome,
     hit: `${check.type}:fail:${outcome}`,
@@ -248,6 +292,28 @@ export function evaluateDeterministicCheck(check: DeterministicCheck, ctx: Check
               failure: handoff.helperName
                 ? `The signed pickup authorization does not name ${handoff.helperName[0].toUpperCase() + handoff.helperName.slice(1)}. An owner note alone is not authorization.`
                 : "No signed pickup authorization naming the sitter was found.",
+            };
+      }
+      if (check.field === "insurance_card") {
+        // Structure-based, name-agnostic: insurer + member ID + child named as dependent.
+        const childName = handoff.childName ?? deriveHouseholdProfile(ctx).childName;
+        const ins = findInsuranceCard(ctx.docs, childName);
+        // A child name can come from the card itself when no other doc names them.
+        const effective =
+          ins.present
+            ? ins
+            : (() => {
+                const anyCard = findInsuranceCard(ctx.docs, null);
+                return anyCard.present ? anyCard : ins;
+              })();
+        const ok = Boolean(effective.present && effective.memberId && effective.insurer && (effective.dependentName || !childName));
+        return ok
+          ? { outcome: "pass", hit: "handoffField:insurance_card:pass" }
+          : {
+              ...fail(check.onFail),
+              failure: childName
+                ? `No health insurance member card naming ${childName} with an insurer and member ID was found.`
+                : "No health insurance member card with an insurer, member ID and dependent was found.",
             };
       }
       const ok = handoff.reachability.allergyInfo && handoff.reachability.epinephrineLocations;
@@ -503,9 +569,11 @@ export async function runDrill(deps: DrillEngineDeps, input: RunDrillInput): Pro
     now: started,
   };
   const searchCtx: SearchContext = { householdId: input.householdId, generation: household.generation, role: "owner" };
+  const profile = deriveHouseholdProfile(ctx);
   const summary: DrillRunSummary = { met: 0, unmet: 0, unknown: 0, total: drill.requirements.length };
   const verdicts: VerdictView[] = [];
-  for (const req of drill.requirements) {
+  for (const baseReq of drill.requirements) {
+    const req = resolveRequirementForProfile(baseReq, profile);
     const result = await evaluateRequirement(req, ctx, deps, searchCtx);
     summary[result.status] += 1;
     db.run(
@@ -593,7 +661,8 @@ export function getDrillRun(db: Db, householdId: number, runId: number, viewerRo
   if (!row) return null;
   const drill = getDrill(row.drill_key);
   const verdictRows = db.all<VerdictRow>("SELECT * FROM verdicts WHERE run_id = ? ORDER BY id", runId);
-  const byKey = new Map((drill?.requirements ?? []).map((r) => [r.key, r]));
+  const profile = deriveHouseholdProfile({ docs: listDocuments(db, householdId), people: listPeople(db, householdId) });
+  const byKey = new Map((drill?.requirements ?? []).map((r) => [r.key, resolveRequirementForProfile(r, profile)]));
   let verdicts: VerdictView[] = verdictRows.map((v) => {
     const req = byKey.get(v.requirement_key);
     return {

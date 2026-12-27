@@ -74,7 +74,7 @@ export type DeterministicCheck =
     }
   | {
       type: "handoffField";
-      field: "pickup_authorized" | "allergy_epinephrine";
+      field: "pickup_authorized" | "allergy_epinephrine" | "insurance_card";
       onFail: "unmet" | "unknown";
     };
 
@@ -101,6 +101,8 @@ export interface DrillSpec {
   title: string;
   scenario: string;
   split: "tuning" | "heldout";
+  /** True when checks are derived from household/document profile fields rather than fixture-specific literals. */
+  portable: boolean;
   requirements: RequirementSpec[];
 }
 
@@ -274,6 +276,7 @@ export interface DrillCatalogEntry {
   title: string;
   scenario: string;
   split: "tuning" | "heldout";
+  portable: boolean;
   requirementCount: number;
   latest: { runId: number; finishedAt: string; summary: DrillRunSummaryView } | null;
 }

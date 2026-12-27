@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { AppContext } from "../app";
 import { DRILLS, getDrill } from "../../../shared/src/drills";
-import { DrillEngineDeps, getDrillRun, getLatestDrillRun, runDrill } from "../services/drills";
+import { DrillEngineDeps, getDrillRun, getLatestDrillRun, resolveRequirementTitleForHousehold, runDrill } from "../services/drills";
 import { rolesRequired, type AppEnv } from "../auth/middleware";
 import type { DrillCatalogEntry, DrillChange, VerdictStatus } from "../../../shared/src/types";
 import { clientIpFromHeaders, consumeLlmBudget, LlmBudgetExceededError } from "../middleware/ratelimit";
@@ -61,7 +61,14 @@ export function changesForRun(
   for (const req of drill?.requirements ?? []) {
     const a = before.get(req.key);
     const b = after.get(req.key);
-    if (a && b && a !== b) changes.push({ requirementKey: req.key, title: req.title, from: a, to: b });
+    if (a && b && a !== b) {
+      changes.push({
+        requirementKey: req.key,
+        title: resolveRequirementTitleForHousehold(ctx.db, householdId, req.title),
+        from: a,
+        to: b,
+      });
+    }
   }
   return { previousRunId: prev.id, changes };
 }
@@ -93,6 +100,7 @@ export function registerDrillRoutes(app: Hono<AppEnv>, ctx: AppContext): void {
         title: drill.title,
         scenario: drill.scenario,
         split: drill.split,
+        portable: drill.portable,
         requirementCount: drill.requirements.length,
         latest,
       };

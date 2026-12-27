@@ -40,6 +40,7 @@ export function DrillCard({
       <div className="row drill-card-top">
         <span className="mono muted">
           {drill.code} · {drill.title.toUpperCase()}
+          {!drill.portable && <span className="sample-tag">Sample drill</span>}
         </span>
         <span className={`stamp stamp-lg stamp-${state.tone} stamp-tilt`}>{state.word}</span>
       </div>

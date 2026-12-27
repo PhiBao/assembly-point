@@ -364,7 +364,7 @@ async function structuredHandoffAnswer(
       let suffix = "";
       if (mentionsHelper && handoff.helperName) {
         const onList = pickup.adults.some((a) =>
-          a.toLowerCase().split(/[^a-z0-9]+/).includes(handoff.helperName as string),
+          a.toLowerCase().split(/[^a-z0-9]+/).includes((handoff.helperName as string).toLowerCase()),
         );
         suffix = onList
           ? ` ${displayNameFromToken(handoff.helperName)} is on the signed pickup list.`

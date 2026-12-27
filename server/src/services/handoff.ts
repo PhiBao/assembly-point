@@ -109,6 +109,143 @@ export function deriveChildName(docs: DocumentRow[]): string | null {
   return null;
 }
 
+/** First name of the household's sitter/helper (prefers an active sitter, then lowest id). */
+export function helperNameFromPeople(people: PersonRow[]): string | null {
+  const sitters = people
+    .filter((p) => p.role === "sitter")
+    .sort((a, b) => Number(b.active === 1) - Number(a.active === 1) || a.id - b.id);
+  const sitter = sitters[0];
+  if (!sitter) return null;
+  const tok = firstToken(sitter.display_name);
+  return tok ? tok[0].toUpperCase() + tok.slice(1) : null;
+}
+
+export interface InsuranceCardProfile {
+  present: boolean;
+  documentId: number | null;
+  documentName: string | null;
+  boxFileId: string | null;
+  insurer: string | null;
+  memberId: string | null;
+  dependentName: string | null;
+  quote: string | null;
+}
+
+export interface HouseholdProfile {
+  childName: string | null;
+  helperName: string | null;
+  insurance: InsuranceCardProfile;
+}
+
+const EMPTY_INSURANCE: InsuranceCardProfile = {
+  present: false,
+  documentId: null,
+  documentName: null,
+  boxFileId: null,
+  insurer: null,
+  memberId: null,
+  dependentName: null,
+  quote: null,
+};
+
+/**
+ * Find a health-insurance member card in the household's documents by structure, not by file name:
+ * needs an insurer/plan line, a member ID field, and the child named as a dependent/member.
+ */
+export function findInsuranceCard(docs: DocumentRow[], childName: string | null): InsuranceCardProfile {
+  const child = childName?.toLowerCase() ?? null;
+  const candidates: Array<InsuranceCardProfile & { score: number }> = [];
+  for (const doc of docs) {
+    const text = doc.extracted_text ?? "";
+    if (!text.trim()) continue;
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const memberLine = lines.find((l) =>
+      /(?:member\s*id|member\s*#|member\s+number|subscriber\s*id|subscriber\s*#)\s*[:#-]\s*[A-Z0-9][A-Z0-9-]{2,}/i.test(l),
+    );
+    if (!memberLine) continue;
+    const memberId = /(?:member\s*id|member\s*#|member\s+number|subscriber\s*id|subscriber\s*#)\s*[:#-]\s*([A-Z0-9][A-Z0-9-]{2,})/i.exec(memberLine)?.[1] ?? null;
+    if (!memberId) continue;
+    // Exclude property/auto policies that happen to carry an ID.
+    if (/\b(renters|homeowners|auto\s+insurance|vehicle)\b/i.test(text) && !/\b(health|medical|member\s+card)\b/i.test(text)) continue;
+    const healthSignal = /\b(health|medical|member\s+card|plan\s*:|insurer\s*:|ppo|hmo|subscriber|dependent)\b/i.test(text);
+    if (!healthSignal) continue;
+    const dependentLine = lines.find((l) =>
+      /^\s*(?:dependent|patient|child|member)\s*:\s*[^\n]+/i.test(l) && (!child || new RegExp(`\\b${child.replace(/[^a-z0-9]/g, "")}\\b`, "i").test(l)),
+    );
+    const mentionsChild = child
+      ? new RegExp(`\\b${child.replace(/[^a-z0-9]/g, "")}\\b`, "i").test(text)
+      : Boolean(dependentLine);
+    const dependentName = child
+      ? dependentLine
+        ? childName
+        : mentionsChild
+          ? childName
+          : null
+      : dependentLine?.replace(/^\s*(?:dependent|patient|child|member)\s*:\s*/i, "").split(/[\s,(]/)[0] ?? null;
+    if (!dependentName) continue;
+    const planLine = lines.find((l) => /^\s*(?:plan|insurer|insurance|carrier)\s*:\s*\S/i.test(l));
+    const heading = lines.find((l) => /^\s*#?\s*\S/.test(l)) ?? "";
+    const insurerFromPlan = planLine?.replace(/^\s*(?:plan|insurer|insurance|carrier)\s*:\s*/i, "").replace(/\s+PPO|\s+HMO|\s+EPO/i, "").trim();
+    const insurerFromHeading = heading
+      .replace(/^\s*#?\s*/, "")
+      .split(/\s+[—–-]\s+|\s+-\s+/)[0]
+      ?.replace(/\b(member card|insurance card|copy)\b.*$/i, "")
+      .trim();
+    const insurer = insurerFromPlan || insurerFromHeading || null;
+    if (!insurer) continue;
+    const quoteOriginal = (dependentLine ?? memberLine).trim();
+    const quote = quoteIsSubstring(quoteOriginal, text) ? quoteOriginal : memberLine.trim();
+    candidates.push({
+      present: true,
+      documentId: doc.id,
+      documentName: doc.name,
+      boxFileId: doc.box_file_id,
+      insurer,
+      memberId,
+      dependentName: childName ?? dependentName,
+      quote,
+      score: 1,
+    });
+  }
+  if (candidates.length === 0) return EMPTY_INSURANCE;
+  candidates.sort((a, b) => b.score - a.score || (b.documentId ?? 0) - (a.documentId ?? 0));
+  const { score: _score, ...best } = candidates[0];
+  return best;
+}
+
+function canonicalCap(name: string): string {
+  return name ? name[0].toUpperCase() + name.slice(1).toLowerCase() : name;
+}
+
+function possessive(name: string): string {
+  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
+
+/** Replace profile tokens in requirement wording ({child}, {child_poss}, {helper}, ...). */
+export function resolveProfileTokens(text: string, profile: Pick<HouseholdProfile, "childName" | "helperName">): string {
+  const child = profile.childName ? canonicalCap(profile.childName) : "the child";
+  const helper = profile.helperName ? canonicalCap(profile.helperName) : "the sitter";
+  return text
+    .replaceAll("{child}", child)
+    .replaceAll("{Child}", child)
+    .replaceAll("{child_lower}", child.toLowerCase())
+    .replaceAll("{child_poss}", possessive(child))
+    .replaceAll("{helper}", helper)
+    .replaceAll("{Helper}", helper)
+    .replaceAll("{helper_lower}", helper.toLowerCase())
+    .replaceAll("{helper_poss}", possessive(helper));
+}
+
+export function deriveHouseholdProfile(parts: Pick<HandoffParts, "docs" | "people">): HouseholdProfile {
+  const childName = deriveChildName(parts.docs);
+  const helperName = helperNameFromPeople(parts.people);
+  return {
+    childName,
+    helperName,
+    insurance: findInsuranceCard(parts.docs, childName),
+  };
+}
+
 function extractBulletAdults(block: string): string[] {
   const names: string[] = [];
   for (const line of block.split(/\r?\n/)) {
@@ -243,8 +380,7 @@ export function buildHandoffFromParts(parts: HandoffParts, role: Role, now: Date
   const docsById = new Map(parts.docs.map((d) => [d.id, d]));
   const nowMs = now.getTime();
 
-  const sitter = parts.people.find((p) => p.role === "sitter");
-  const helperName = sitter ? firstToken(sitter.display_name) : null;
+  const helperName = helperNameFromPeople(parts.people);
   const childName = deriveChildName(visibleDocs);
 
   const contacts: HandoffContact[] = visibleFacts
@@ -345,7 +481,7 @@ export function buildHandoffFromParts(parts: HandoffParts, role: Role, now: Date
     insuranceDocs,
     omittedConflicts,
     reachability: {
-      helperPickupAuthorized: Boolean(helperName && pickup.adults.some((a) => normalizeName(a).split(" ").includes(helperName))),
+      helperPickupAuthorized: Boolean(helperName && pickup.adults.some((a) => normalizeName(a).split(" ").includes(helperName.toLowerCase()))),
       allergyInfo: allergyReachable,
       epinephrineLocations: epiReachable,
       hasContacts: contacts.length > 0,

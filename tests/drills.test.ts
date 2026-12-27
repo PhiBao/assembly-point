@@ -49,9 +49,10 @@ class TestPinecone {
   async searchDocuments(namespace: string, query: string, opts: any = {}) {
     if (namespace !== "docs") return [];
     const qTokens = tokens(query);
-    const hh = this.db.get<{ generation: string }>("SELECT generation FROM households WHERE id = 1")!;
+    const hid = Number(opts?.filter?.household_id?.$eq ?? 1);
+    const hh = this.db.get<{ generation: string }>("SELECT generation FROM households WHERE id = ?", hid)!;
     const chunks: any[] = [];
-    for (const d of listDocuments(this.db, 1)) {
+    for (const d of listDocuments(this.db, hid)) {
       for (const [i, text] of chunkDocumentText(d.extracted_text ?? "").entries()) {
         const lower = text.toLowerCase();
         const hits = qTokens.filter((t) => lower.includes(t)).length;
@@ -232,7 +233,7 @@ function seedGoldenDb(): Db {
   return db;
 }
 
-function setup() {
+function setup(overrides: Record<string, string> = {}) {
   const config = parseConfig({
     APP_URL,
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
@@ -243,6 +244,7 @@ function setup() {
     WORKOS_REDIRECT_URI: `${APP_URL}/auth/callback`,
     DEMO_MODE: "1",
     DATA_DIR: "./data-test-unused",
+    ...overrides,
   });
   const db = seedGoldenDb();
   const fake = new FakeWorkOs();
@@ -553,7 +555,7 @@ describe("T15 drill reports and artifacts", () => {
     const reportJson = JSON.parse(jsonFile.bytes.toString("utf8"));
     expect(md).toContain("# Drill report — Hospital overnight");
     expect(md).toContain("**2 MET · 2 UNMET · 1 UNKNOWN** (of 5 requirements)");
-    expect(md).toContain("### D1.3 — Sam's health insurance card with his member ID is in the vault and findable. — **MET**");
+    expect(md).toContain("### D1.3 — Sam's health insurance card with their member ID is in the vault and findable. — **MET**");
     expect(md).toContain("health-insurance-card.md");
     expect(md).toContain("Jev satisfies 0.93 · contradiction 0.03");
     expect(md).toContain("### D1.4 — Sam's pediatrician contact is recorded and unambiguous. — **UNKNOWN**");
@@ -655,5 +657,335 @@ describe("T15 drill reports and artifacts", () => {
     const unauth = new Jar();
     expect((await call(app, unauth, "GET", "/api/artifacts")).status).toBe(401);
     expect((await call(app, unauth, "GET", `/api/artifacts/${report.artifact.id}/download`)).status).toBe(401);
+  });
+});
+
+// ---------- T27.4 portable hospital drill (unseen households, profile-derived checks) ----------
+
+function seedUnseenHousehold(
+  db: Db,
+  input: {
+    id: number;
+    name: string;
+    orgId: string;
+    gen: string;
+    ownerName: string;
+    ownerEmail: string;
+    ownerUserId: string;
+    sitterName: string;
+    sitterActive: boolean;
+  },
+) {
+  const now = "2026-12-27T00:00:00.000Z";
+  db.run("INSERT INTO households (id, name, is_demo, generation, created_at) VALUES (?, ?, 0, ?, ?)", input.id, input.name, input.gen, now);
+  db.run(
+    "INSERT INTO people (household_id, workos_user_id, display_name, email, role, active, verified_at, created_at) VALUES (?, ?, ?, ?, 'owner', 1, ?, ?)",
+    input.id,
+    input.ownerUserId,
+    input.ownerName,
+    input.ownerEmail,
+    now,
+    now,
+  );
+  db.run(
+    "INSERT INTO people (household_id, display_name, email, role, active, verified_at, created_at) VALUES (?, ?, ?, 'sitter', ?, ?, ?)",
+    input.id,
+    input.sitterName,
+    `${input.sitterName.split(/\s+/)[0].toLowerCase()}@unseen.example`,
+    input.sitterActive ? 1 : 0,
+    input.sitterActive ? now : null,
+    now,
+  );
+  setSetting(db, `workos.org_household.${input.orgId}`, String(input.id));
+  setSetting(db, `household.workos_org.${input.id}`, input.orgId);
+}
+
+function unseenJar(app: Hono<AppEnv>, fake: FakeWorkOs, orgId: string, userId: string, email: string, name: string) {
+  fake.sessionIdentity = {
+    sessionId: `session_${orgId}`,
+    user: { id: userId, email, name },
+    organizationId: orgId,
+    roleSlug: "owner",
+  };
+  const jar = new Jar();
+  jar.set("ap_workos", "sealed-test");
+  return jar;
+}
+
+async function uploadDocViaRoute(
+  app: Hono<AppEnv>,
+  jar: Jar,
+  input: { name: string; text: string; category: string; sensitivity?: string },
+) {
+  const form = new FormData();
+  form.set("file", new File([input.text], input.name, { type: "text/markdown" }));
+  form.set("category", input.category);
+  form.set("sensitivity", input.sensitivity ?? "household");
+  const res = await call(app, jar, "POST", "/api/documents", { form });
+  expect(res.status, await res.clone().text()).toBe(201);
+  return (await res.json()) as any;
+}
+
+describe("T27.4 portable hospital drill — unseen households via upload", () => {
+  it("marks only D1 portable in the catalog; D2–D6 remain sample drills", async () => {
+    const { app } = setup();
+    const owner = await demoJar(app, "owner");
+    const res = await call(app, owner, "GET", "/api/drills");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    const byKey = Object.fromEntries(body.drills.map((d: any) => [d.key, d]));
+    expect(byKey["hospital-overnight"].portable).toBe(true);
+    for (const k of ["power-cut", "sitter-locked-out", "phone-stolen", "pipe-burst", "storm-evacuation"]) {
+      expect(byKey[k].portable).toBe(false);
+    }
+  });
+
+  it("unseen household A: derives child/helper/insurer from renamed docs, detects missing helper on the signed pickup form, and uploading the signed form flips only D1.1", async () => {
+    const { app, db, fake, openrouter } = setup();
+    seedUnseenHousehold(db, {
+      id: 3,
+      name: "Willow House",
+      orgId: "org_willow",
+      gen: "gen-willow",
+      ownerName: "Priya Rao",
+      ownerEmail: "priya@willow.example",
+      ownerUserId: "user_willow_owner",
+      sitterName: "Nora Quinn",
+      sitterActive: true,
+    });
+    openrouter.responder = (docText) => {
+      if (docText.includes("Cedar Clinic")) {
+        return {
+          facts: [
+            {
+              subject: "Ivy",
+              predicate: "pediatrician_phone",
+              value: "(555) 010-4411",
+              quote: "Pediatrician: Dr. Hannah Lee — (555) 010-4411",
+            },
+          ],
+        };
+      }
+      return { facts: [] };
+    };
+    const owner = unseenJar(app, fake, "org_willow", "user_willow_owner", "priya@willow.example", "Priya Rao");
+    expect((await call(app, owner, "GET", "/api/me")).status).toBe(200);
+
+    await uploadDocViaRoute(app, owner, {
+      name: "harbor-member-card.md",
+      category: "insurance",
+      text: [
+        "# Blue Harbor Health — Member Card",
+        "Plan: Blue Harbor HMO",
+        "Member: Priya Rao (primary)",
+        "Dependent: Ivy Rao (child)",
+        "Member ID: BH-5521-9",
+        "Effective through: 2027-12-31",
+      ].join("\n"),
+    });
+    await uploadDocViaRoute(app, owner, {
+      name: "cedar-clinic-summary.md",
+      category: "medical",
+      text: [
+        "# Cedar Clinic — Patient Summary",
+        "Patient: Ivy Rao (DOB 2019-03-04)",
+        "Pediatrician: Dr. Hannah Lee — (555) 010-4411",
+        "Allergies: severe sesame allergy (epinephrine auto-injector prescribed).",
+        "Epinephrine: locations: hall closet and school health office.",
+      ].join("\n"),
+    });
+    // Planted gap: signed pickup form names the parents but not the sitter on duty (Nora).
+    await uploadDocViaRoute(app, owner, {
+      name: "cedar-grove-pickup-2026.md",
+      category: "school",
+      text: [
+        "# Cedar Grove School — Authorized Pickup Form",
+        "Student: Ivy Rao, Grade 2",
+        "Date signed: 2026-08-15",
+        "Authorized adults:",
+        "- Priya Rao (mother)",
+        "- Arjun Rao (father)",
+        "- Neighbor Sam Patel (emergency only)",
+      ].join("\n"),
+    });
+
+    const first = await runDrillRoute(app, owner, "hospital-overnight");
+    expect(first.summary).toEqual({ met: 4, unmet: 1, unknown: 0, total: 5 });
+    const byKey = (run: any) => Object.fromEntries(run.verdicts.map((v: any) => [v.requirementKey, v]));
+    let v = byKey(first);
+    expect(v["D1.1"].status).toBe("unmet");
+    expect(v["D1.1"].rationale).toMatch(/does not name Nora/i);
+    expect(v["D1.2"].status).toBe("met");
+    expect(v["D1.2"].title).toContain("Nora");
+    expect(v["D1.2"].fixHint).toContain("Nora");
+    expect(v["D1.3"].status).toBe("met");
+    expect(v["D1.3"].evidence.documentName).toBe("harbor-member-card.md");
+    expect(v["D1.3"].title).toContain("Ivy");
+    expect(v["D1.4"].status).toBe("met");
+    expect(v["D1.4"].title).toBe("Ivy's pediatrician contact is recorded and unambiguous.");
+    expect(v["D1.5"].status).toBe("met");
+    expect(v["D1.5"].title).toContain("Ivy");
+    expect(JSON.stringify(first)).not.toContain("Pinewood");
+    expect(JSON.stringify(first)).not.toContain("AP-8842");
+
+    // Fix: upload the school's signed pickup authorization naming the sitter.
+    const fixedDoc = await uploadDocViaRoute(app, owner, {
+      name: "cedar-grove-pickup-signed-update.md",
+      category: "school",
+      text: [
+        "# Cedar Grove School — Authorized Pickup Form (updated)",
+        "Student: Ivy Rao, Grade 2",
+        "Date signed: 2026-12-20",
+        "Authorized adults:",
+        "- Priya Rao (mother)",
+        "- Arjun Rao (father)",
+        "- Nora Quinn (sitter)",
+      ].join("\n"),
+    });
+    expect(fixedDoc.document?.name ?? fixedDoc.doc?.name).toBe("cedar-grove-pickup-signed-update.md");
+
+    const second = await runDrillRoute(app, owner, "hospital-overnight");
+    expect(second.summary).toEqual({ met: 5, unmet: 0, unknown: 0, total: 5 });
+    expect(second.changes).toEqual([{ requirementKey: "D1.1", title: expect.stringContaining("Nora"), from: "unmet", to: "met" }]);
+    const v2 = byKey(second);
+    expect(v2["D1.1"].evidence.documentName).toBe("cedar-grove-pickup-signed-update.md");
+    expect(v2["D1.1"].evidence.quote).toContain("Nora Quinn");
+    expect(v2["D1.1"].evidence.quoteVerified).toBe(true);
+  });
+
+  it("unseen household B: different child/helper/insurer; missing member ID fails D1.3 and a corrected member card flips only D1.3", async () => {
+    const { app, db, fake, openrouter } = setup();
+    seedUnseenHousehold(db, {
+      id: 3,
+      name: "Cedar House",
+      orgId: "org_cedar",
+      gen: "gen-cedar",
+      ownerName: "Marcus Bell",
+      ownerEmail: "marcus@cedar.example",
+      ownerUserId: "user_cedar_owner",
+      sitterName: "Tess Kim",
+      sitterActive: true,
+    });
+    openrouter.responder = (docText) => {
+      if (docText.includes("Lakeview Pediatrics")) {
+        return {
+          facts: [
+            {
+              subject: "Leo",
+              predicate: "pediatrician_phone",
+              value: "(555) 010-7788",
+              quote: "Pediatrician: Dr. Omar Diaz — (555) 010-7788",
+            },
+          ],
+        };
+      }
+      return { facts: [] };
+    };
+    const owner = unseenJar(app, fake, "org_cedar", "user_cedar_owner", "marcus@cedar.example", "Marcus Bell");
+    expect((await call(app, owner, "GET", "/api/me")).status).toBe(200);
+
+    // Planted gap: insurance card has plan + dependent but no member ID.
+    await uploadDocViaRoute(app, owner, {
+      name: "coastal-plan-card.md",
+      category: "insurance",
+      text: [
+        "# Harborview Mutual — Member Card",
+        "Plan: Harborview Mutual HMO",
+        "Member: Marcus Bell (primary)",
+        "Dependent: Leo Park (child)",
+        "Group: HM-440",
+      ].join("\n"),
+    });
+    await uploadDocViaRoute(app, owner, {
+      name: "lakeview-pickup.md",
+      category: "school",
+      text: [
+        "# Lakeview School — Authorized Pickup Form",
+        "Student: Leo Park, Grade 4",
+        "Date signed: 2026-09-01",
+        "Authorized adults:",
+        "- Marcus Bell (father)",
+        "- Tess Kim (sitter)",
+      ].join("\n"),
+    });
+    await uploadDocViaRoute(app, owner, {
+      name: "lakeview-pediatrics-summary.md",
+      category: "medical",
+      text: [
+        "# Lakeview Pediatrics — Patient Summary",
+        "Patient: Leo Park (DOB 2017-11-02)",
+        "Pediatrician: Dr. Omar Diaz — (555) 010-7788",
+        "Allergies: severe peanut allergy (epinephrine auto-injector prescribed).",
+        "Epinephrine: locations: kitchen drawer and school nurse office.",
+      ].join("\n"),
+    });
+
+    const first = await runDrillRoute(app, owner, "hospital-overnight");
+    expect(first.summary).toEqual({ met: 4, unmet: 1, unknown: 0, total: 5 });
+    const byKey = (run: any) => Object.fromEntries(run.verdicts.map((v: any) => [v.requirementKey, v]));
+    let v = byKey(first);
+    expect(v["D1.3"].status).toBe("unmet");
+    expect(v["D1.3"].rationale).toMatch(/member ID/i);
+    expect(v["D1.1"].status).toBe("met");
+    expect(v["D1.1"].evidence.quote).toContain("Tess Kim");
+    expect(v["D1.2"].title).toContain("Tess");
+    expect(v["D1.4"].status).toBe("met");
+    expect(v["D1.4"].title).toBe("Leo's pediatrician contact is recorded and unambiguous.");
+    expect(v["D1.5"].status).toBe("met");
+    expect(JSON.stringify(first)).not.toContain("Pinewood");
+
+    // Fix: upload the corrected card with member ID.
+    await uploadDocViaRoute(app, owner, {
+      name: "harborview-member-card-2027.md",
+      category: "insurance",
+      text: [
+        "# Harborview Mutual — Member Card (2027)",
+        "Plan: Harborview Mutual HMO",
+        "Insurer: Harborview Mutual",
+        "Member: Marcus Bell (primary)",
+        "Dependent: Leo Park (child)",
+        "Member ID: HM-7740-2",
+      ].join("\n"),
+    });
+    const second = await runDrillRoute(app, owner, "hospital-overnight");
+    expect(second.summary).toEqual({ met: 5, unmet: 0, unknown: 0, total: 5 });
+    expect(second.changes).toEqual([{ requirementKey: "D1.3", title: expect.stringContaining("Leo"), from: "unmet", to: "met" }]);
+    const v2 = byKey(second);
+    expect(v2["D1.3"].evidence.documentName).toBe("harborview-member-card-2027.md");
+    expect(v2["D1.3"].evidence.quoteVerified).toBe(true);
+  });
+
+  it("D1.5 reachability fails when epinephrine locations are absent from the sitter handoff and passes when present", async () => {
+    const { evaluateDeterministicCheck } = await import("../server/src/services/drills");
+    const now = new Date("2026-12-27T00:00:00.000Z");
+    const allergyNoLoc = {
+      id: 1,
+      household_id: 9,
+      box_file_id: "b1",
+      name: "allergy-plan.md",
+      category: "medical",
+      sensitivity: "household" as const,
+      mime: "text/markdown",
+      sha256: "s1",
+      extracted_text: "Student: Mira Sen\nAllergies: severe peanut allergy.",
+      expires_on: null,
+      status: "parsed",
+      source: "upload",
+      uploaded_by: "seed",
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    };
+    const pickup = { ...allergyNoLoc, id: 2, box_file_id: "b2", name: "pickup.md", extracted_text: "Student: Mira Sen\nDate signed: 2026-09-01\nAuthorized adults:\n- Asha Sen (mother)\n- Ravi Sen (father)" };
+    const base = { docs: [allergyNoLoc, pickup] as any[], facts: [], people: [], conflicts: [], now };
+    const before = evaluateDeterministicCheck({ type: "handoffField", field: "allergy_epinephrine", onFail: "unmet" }, base);
+    expect(before.outcome).toBe("unmet");
+    expect(before.failure).toMatch(/epinephrine|allergy/i);
+    const withLoc = {
+      ...allergyNoLoc,
+      id: 3,
+      extracted_text: "Student: Mira Sen\nAllergies: severe peanut allergy.\nEpinephrine: locations: front hall shelf and school office.",
+    };
+    const after = evaluateDeterministicCheck({ type: "handoffField", field: "allergy_epinephrine", onFail: "unmet" }, { ...base, docs: [withLoc, pickup] as any[] });
+    expect(after.outcome).toBe("pass");
   });
 });

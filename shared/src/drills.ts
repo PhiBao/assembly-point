@@ -5,6 +5,7 @@ const R = (r: RequirementSpec): RequirementSpec => r;
 export const DRILLS: DrillSpec[] = [
   {
     key: "hospital-overnight",
+    portable: true,
     code: "D1",
     title: "Hospital overnight",
     scenario: "Maya is in the hospital overnight; Dev is out of town.",
@@ -12,55 +13,50 @@ export const DRILLS: DrillSpec[] = [
     requirements: [
       R({
         key: "D1.1",
-        title: "The sitter on duty is authorized to collect Sam from school.",
+        title: "The sitter on duty ({helper}) is authorized to collect {child} from school.",
         jevSatisfies:
-          "Does the signed pickup authorization name the sitter on duty as authorized to collect Sam from school?",
-        jevContradiction: "Does the signed pickup authorization show that the sitter on duty is not authorized to collect Sam from school?",
-        retrievalQuery: "signed pickup authorization sitter authorized to collect Sam from school",
+          "Does the signed pickup authorization name {helper}, the sitter on duty, as authorized to collect {child} from school?",
+        jevContradiction:
+          "Does the signed pickup authorization show that {helper} is not authorized to collect {child} from school?",
+        retrievalQuery: "signed pickup authorization {helper} authorized to collect {child} from school",
         checks: [{ type: "handoffField", field: "pickup_authorized", onFail: "unmet" }],
         fixKind: "upload-document",
-        fixHint: "Upload the school's signed pickup authorization naming the sitter. An owner note alone is not authorization.",
+        fixHint: "Upload the school's signed pickup authorization naming {helper}. An owner note alone is not authorization.",
         source: "ready.gov · Make A Plan (household needs: school-age children)",
       }),
       R({
         key: "D1.2",
-        title: "A helper with the sitter role has active access to the house plan and emergency card.",
+        title: "A helper with the sitter role ({helper}) has active access to the house plan and emergency card.",
         jevSatisfies:
-          "Does the access record show Jules has the sitter role and active access to the house plan and emergency card?",
-        jevContradiction: "Does the evidence contradict that Jules has active sitter access to the house plan and emergency card?",
-        retrievalQuery: "active sitter role access to the house plan and emergency card",
+          "Does the access record show {helper} has the sitter role and active access to the house plan and emergency card?",
+        jevContradiction: "Does the evidence contradict that {helper} has active sitter access to the house plan and emergency card?",
+        retrievalQuery: "active sitter role access to the house plan and emergency card {helper}",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",
-        fixHint: "Invite or activate Jules as a sitter.",
+        fixHint: "Invite or activate {helper} as a sitter.",
         source: "ready.gov · Make A Plan (who will care for dependents or pets)",
       }),
       R({
         key: "D1.3",
-        title: "Sam's health insurance card with his member ID is in the vault and findable.",
-        jevSatisfies: "Does the evidence list Sam Alvarez as a dependent on a health insurance plan with a member ID?",
-        jevContradiction: "Does the evidence contradict that Sam Alvarez is listed as a dependent on a health insurance plan with a member ID?",
-        retrievalQuery: "Sam health insurance card member ID Pinewood",
-        checks: [
-          {
-            type: "docContains",
-            nameIncludes: "health-insurance-card",
-            contains: ["AP-8842-01", "Pinewood"],
-            onFail: "unmet",
-          },
-        ],
+        title: "{child_poss} health insurance card with their member ID is in the vault and findable.",
+        jevSatisfies: "Does the evidence list {child} as a dependent on a health insurance plan with a member ID and an insurer?",
+        jevContradiction:
+          "Does the evidence contradict that {child} is listed as a dependent on a health insurance plan with a member ID?",
+        retrievalQuery: "{child} health insurance card member ID dependent plan insurer",
+        checks: [{ type: "handoffField", field: "insurance_card", onFail: "unmet" }],
         fixKind: "upload-document",
-        fixHint: "Upload Sam's health insurance card.",
+        fixHint: "Upload {child_poss} health insurance card showing the insurer, member ID and {child} as a dependent.",
         source: "FEMA · Safeguard Critical Documents and Valuables",
       }),
       R({
         key: "D1.4",
-        title: "Sam's pediatrician contact is recorded and unambiguous.",
-        jevSatisfies: "Does the evidence state a single current pediatrician contact (name and phone number) for Sam?",
-        jevContradiction: "Does the evidence show the pediatrician contact is missing, ambiguous, or contradicted by another value?",
-        retrievalQuery: "Sam pediatrician contact phone number",
+        title: "{child_poss} pediatrician contact is recorded and unambiguous.",
+        jevSatisfies: "Does the evidence state a single current pediatrician contact (name and phone number) for {child}?",
+        jevContradiction: "Does the evidence show {child_poss} pediatrician contact is missing, ambiguous, or contradicted by another value?",
+        retrievalQuery: "{child} pediatrician contact phone number",
         checks: [
-          { type: "noOpenConflict", subjectIncludes: "sam", predicate: "pediatrician_phone", onConflict: "unknown" },
-          { type: "factValue", predicate: "pediatrician_phone", subjectIncludes: "sam", onFail: "unknown" },
+          { type: "noOpenConflict", subjectIncludes: "{child}", predicate: "pediatrician_phone", onConflict: "unknown" },
+          { type: "factValue", predicate: "pediatrician_phone", subjectIncludes: "{child}", onFail: "unknown" },
         ],
         fixKind: "resolve-conflict",
         fixHint: "Choose the correct pediatrician number.",
@@ -68,20 +64,22 @@ export const DRILLS: DrillSpec[] = [
       }),
       R({
         key: "D1.5",
-        title: "Sam's allergy and epinephrine location information is available to whoever is caring for him.",
+        title: "{child_poss} allergy and epinephrine location information is available to whoever is caring for {child}.",
         jevSatisfies:
-          "Does the evidence state the child's allergy and where the epinephrine auto-injectors are kept?",
-        jevContradiction: "Does the evidence show the child's allergy information or epinephrine location is missing or contradicted?",
-        retrievalQuery: "child allergy epinephrine auto-injector locations where kept",
+          "Does the evidence state {child_poss} allergy and where the epinephrine auto-injectors are kept?",
+        jevContradiction:
+          "Does the evidence show {child_poss} allergy information or epinephrine location is missing or contradicted?",
+        retrievalQuery: "{child} allergy epinephrine auto-injector locations where kept",
         checks: [{ type: "handoffField", field: "allergy_epinephrine", onFail: "unmet" }],
         fixKind: "upload-document",
-        fixHint: "Add the allergy action plan with the allergy and every epinephrine location.",
+        fixHint: "Add {child_poss} allergy action plan with the allergy and every epinephrine location.",
         source: "ready.gov · Make A Plan (household needs: medical needs)",
       }),
     ],
   },
   {
     key: "power-cut",
+    portable: false,
     code: "D2",
     title: "Power cut for 24 hours",
     scenario: "A winter storm cuts power for 24 hours.",
@@ -169,6 +167,7 @@ export const DRILLS: DrillSpec[] = [
   },
   {
     key: "sitter-locked-out",
+    portable: false,
     code: "D3",
     title: "Sitter locked out at 9pm",
     scenario: "Jules is locked out at 9pm while you're away.",
@@ -232,6 +231,7 @@ export const DRILLS: DrillSpec[] = [
   },
   {
     key: "phone-stolen",
+    portable: false,
     code: "D4",
     title: "Phone stolen on the way to the airport",
     scenario: "Maya's phone is stolen on the way to the airport; return date is March 1, 2027.",
@@ -308,6 +308,7 @@ export const DRILLS: DrillSpec[] = [
   },
   {
     key: "pipe-burst",
+    portable: false,
     code: "D5",
     title: "Pipe burst while away",
     scenario: "A pipe bursts while you're away for the weekend.",
@@ -389,6 +390,7 @@ export const DRILLS: DrillSpec[] = [
   },
   {
     key: "storm-evacuation",
+    portable: false,
     code: "D6",
     title: "Winter storm evacuation",
     scenario: "A winter storm forces evacuation for 72 hours.",

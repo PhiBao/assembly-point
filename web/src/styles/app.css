@@ -2063,3 +2063,22 @@ details > summary {
   line-height: var(--leading-small);
   overflow-wrap: anywhere;
 }
+
+/* T27.4 sample drill marker (D2–D6 are fixture-shaped until generalized like D1) */
+.sample-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
