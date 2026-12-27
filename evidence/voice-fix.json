@@ -1,0 +1,67 @@
+{
+  "version": "voice-fix-v1",
+  "recordedAt": "2026-12-27T00:50:25.220Z",
+  "commit": "e8f5ba6",
+  "appBase": "https://assembly-point-hl3m.sprites.app",
+  "sttModel": "nova-3",
+  "ttsModel": "aura-2-thalia-en",
+  "checks": {
+    "voiceFixD21": {
+      "recordingMs": 5200,
+      "rawTranscript": "The go bag is in the hall closet with water, flashlights, and batteries. The go bag.",
+      "corrected": false,
+      "savedText": "The go bag is in the hall closet with water, flashlights, and batteries. The go bag.",
+      "saved": true,
+      "autoRerun": true,
+      "notice": "Answer saved to the house. Re-run complete — 1 check changed: D2.1 UNMET → MET.",
+      "d21Stamp": "MET",
+      "summary": {
+        "met": 3,
+        "unmet": 1,
+        "unknown": 1,
+        "total": 5
+      },
+      "changes": [
+        {
+          "requirementKey": "D2.1",
+          "title": "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
+          "from": "unmet",
+          "to": "met"
+        }
+      ],
+      "fact": {
+        "id": 161,
+        "sourceKind": "voice",
+        "value": "The go bag is in the hall closet with water, flashlights, and batteries. The go bag.",
+        "quote": "The go bag is in the hall closet with water, flashlights, and batteries. The go bag.",
+        "documentName": "record-fact-go-bag-20261227005039-3bd8.txt",
+        "sensitivity": "household"
+      }
+    },
+    "tts": {
+      "openedPanel": true,
+      "clickedReadAloud": true,
+      "speakRequests": [
+        {
+          "name": "/api/voice/speak",
+          "durationMs": 6169,
+          "transferSize": 71148,
+          "responseStatus": 200
+        }
+      ],
+      "ui": {
+        "btn": "Playing…",
+        "fallbackNote": ""
+      },
+      "mode": "deepgram"
+    },
+    "degradedFallback": {
+      "transcribeFailedUiShown": true,
+      "errorText": "Voice input could not be transcribed right now. Type your answer instead. You can type your answer below.",
+      "typedFallbackUsable": true,
+      "ttsFallbackShown": true,
+      "ttsFallbackNote": "Deepgram voice is unavailable right now — using your browser's voice instead."
+    }
+  },
+  "passed": true
+}
