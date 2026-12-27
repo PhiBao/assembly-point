@@ -1,5 +1,5 @@
 scope-test v1 (T21 role-scope probes)
-checkedAt: 2026-12-27T01:41:35.926Z
+checkedAt: 2026-12-27T01:43:53.613Z
 mode: in-process Hono app + real auth/routes on isolated temp SQLite (two households, synthetic markers; external services faked, no network)
 secret markers checked: 18
 attempts: 73

@@ -1,0 +1,26 @@
+egress lockdown v1 (T21 live test)
+checkedAt: 2026-12-27T01:51:55.405Z
+commit: 8f81abc
+sprite: assembly-point (org kiter)
+
+policy (final):
+{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*","action":"deny"}]}
+
+deny-all attempt:
+policy: {"rules":[{"domain":"*","action":"deny"}]}
+direct egress from sprite: BLOCKED (fetch https://example.com -> EAI_AGAIN)
+drills/ask/voice/proof/automation via sprite.internal gateway: PASS
+WorkOS login under deny-all: FAIL - callback issued cookie but /api/me 401; WorkOS SDK jose JWKS fetch goes directly to api.workos.com (not via gateway)
+
+final minimum policy:
+direct egress from sprite: BLOCKED (EAI_AGAIN)
+drill_ui_run: PASS (path /drills/hospital-overnight; 2 MET / 2 UNMET / 1 UNKNOWN)
+ask: PASS (answered from Box document vet-record-milo.md; no dairy)
+tts: PASS (HTTP 200 audio/mpeg 12384 bytes)
+stt: PASS (HTTP 200 transcript length 72)
+proof connectors configured: Box=yes, Pinecone=yes, TypeSafe Jev=yes, OpenRouter=yes, Deepgram=yes, WorkOS=yes, AgentMail=yes
+workos_authkit_login: PASS (kind=workos, role=owner, /api/me=200)
+readiness-watch automation run under final policy: exit 0 (last_error null)
+
+result: PASS - only api.workos.com allowed outbound (public JWKS only, no credential); all other egress denied; provider calls use the internal connector gateway
+passed: true
