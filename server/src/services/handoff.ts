@@ -12,13 +12,16 @@ import {
 } from "./facts";
 import { CAN_READ_SENSITIVITY } from "../../../shared/src/constants";
 import { quoteIsSubstring } from "../../../shared/src/text";
-import type { Role } from "../../../shared/src/types";
+import type { HelperPreviewView, Role } from "../../../shared/src/types";
 
 export interface HandoffContact {
   name: string;
   phone: string;
   verifiedAt: string | null;
   fresh: boolean;
+  documentName: string | null;
+  quote: string | null;
+  boxFileId: string | null;
 }
 
 export interface HandoffPickup {
@@ -385,12 +388,18 @@ export function buildHandoffFromParts(parts: HandoffParts, role: Role, now: Date
 
   const contacts: HandoffContact[] = visibleFacts
     .filter((f) => f.predicate === "emergency_contact")
-    .map((f) => ({
-      name: f.subject,
-      phone: f.value,
-      verifiedAt: f.verified_at,
-      fresh: isFresh(f.verified_at, nowMs, 365),
-    }))
+    .map((f) => {
+      const doc = f.source_document_id ? docsById.get(f.source_document_id) : undefined;
+      return {
+        name: f.subject,
+        phone: f.value,
+        verifiedAt: f.verified_at,
+        fresh: isFresh(f.verified_at, nowMs, 365),
+        documentName: doc?.name ?? null,
+        quote: f.quote ?? null,
+        boxFileId: f.box_file_id ?? doc?.box_file_id ?? null,
+      };
+    })
     .sort((a, b) => Number(b.fresh) - Number(a.fresh) || a.name.localeCompare(b.name));
 
   const pickup = parsePickup(visibleDocs, visibleFacts, role);
@@ -498,4 +507,114 @@ export function buildHandoff(db: Db, householdId: number, role: Role, now: Date 
     conflicts: listOpenConflicts(db, householdId),
   };
   return buildHandoffFromParts(parts, role, now);
+}
+
+
+/**
+ * Owner-only preview of exactly what an active sitter session can retrieve right now.
+ * Uses the same role-filtered handoff as the sitter Ask/card paths; never mutates state or widens access.
+ */
+export function buildHelperPreview(db: Db, householdId: number, now: Date = new Date()): HelperPreviewView {
+  const docs = listDocuments(db, householdId);
+  const facts = listFacts(db, householdId, { activeOnly: true });
+  const people = listPeople(db, householdId);
+  const conflicts = listOpenConflicts(db, householdId);
+  const handoff = buildHandoffFromParts({ docs, facts, people, conflicts }, "sitter", now);
+  const sitter = people
+    .filter((p) => p.role === "sitter")
+    .sort((a, b) => Number(b.active === 1) - Number(a.active === 1) || a.id - b.id)[0];
+  const helperActive = sitter?.active === 1;
+  const hiddenFamilyFacts = facts.filter((f) => f.sensitivity === "family").length;
+  const hiddenOwnerOnlyFacts = facts.filter((f) => f.sensitivity === "owner_only").length;
+  const hiddenFamilyDocs = docs.filter((d) => d.sensitivity === "family").length;
+  const hiddenOwnerOnlyDocs = docs.filter((d) => d.sensitivity === "owner_only").length;
+  const pendingPickupClaims = facts.filter((f) => f.predicate === "pickup_authorized" && f.source_kind !== "document").length;
+  const pickupAuthorized = handoff.reachability.helperPickupAuthorized;
+  const allergyInfo = handoff.reachability.allergyInfo;
+  const epinephrineLocations = handoff.reachability.epinephrineLocations;
+  const helperLabel = handoff.helperName ?? "the sitter";
+
+  const notes: string[] = [];
+  notes.push(`Family-only records stay gated (${hiddenFamilyFacts} fact${hiddenFamilyFacts === 1 ? "" : "s"}, ${hiddenFamilyDocs} document${hiddenFamilyDocs === 1 ? "" : "s"}).`);
+  notes.push(`Owner-only records stay gated (${hiddenOwnerOnlyFacts} fact${hiddenOwnerOnlyFacts === 1 ? "" : "s"}, ${hiddenOwnerOnlyDocs} document${hiddenOwnerOnlyDocs === 1 ? "" : "s"}).`);
+  if (!helperActive) notes.push(`The sitter role (${helperLabel}) is inactive — access checks fail until an owner activates it.`);
+  if (!handoff.pickup.signed || handoff.pickup.adults.length === 0) notes.push("No signed pickup authorization with authorized adults is on file.");
+  else if (!pickupAuthorized) notes.push(`The signed pickup authorization does not name ${helperLabel}.`);
+  if (pendingPickupClaims > 0) notes.push(`${pendingPickupClaims} owner-stated pickup claim${pendingPickupClaims === 1 ? " is" : "s are"} pending and never count as authorization.`);
+  if (!allergyInfo) notes.push("No allergy information is reachable in the sitter handoff.");
+  if (!epinephrineLocations) notes.push("No epinephrine storage locations are reachable in the sitter handoff.");
+  if (handoff.omittedConflicts > 0) notes.push(`${handoff.omittedConflicts} open conflict${handoff.omittedConflicts === 1 ? " is" : "s are"} withheld from the sitter until the owner resolves ${handoff.omittedConflicts === 1 ? "it" : "them"}.`);
+
+  const sourceNames = new Set<string>();
+  for (const c of handoff.contacts) if (c.documentName) sourceNames.add(c.documentName);
+  if (handoff.pickup.documentName) sourceNames.add(handoff.pickup.documentName);
+  for (const a of handoff.allergies) if (a.documentName) sourceNames.add(a.documentName);
+  for (const l of handoff.epinephrine.locations) sourceNames.add(l.documentName);
+  if (handoff.epinephrine.documentName) sourceNames.add(handoff.epinephrine.documentName);
+
+  return {
+    generatedAt: now.toISOString(),
+    helperName: handoff.helperName,
+    helperActive,
+    helperRole: "sitter",
+    childName: handoff.childName,
+    reachable: {
+      contacts: handoff.contacts,
+      pickup: {
+        signed: handoff.pickup.signed,
+        adults: handoff.pickup.adults,
+        quote: handoff.pickup.quote,
+        documentName: handoff.pickup.documentName,
+        boxFileId: handoff.pickup.boxFileId,
+      },
+      allergies: handoff.allergies,
+      epinephrine: handoff.epinephrine,
+    },
+    gated: {
+      pickupAuthorization: pickupAuthorized,
+      allergyInfo,
+      epinephrineLocations,
+      hiddenFamilyFacts,
+      hiddenOwnerOnlyFacts,
+      hiddenFamilyDocs,
+      hiddenOwnerOnlyDocs,
+      omittedConflicts: handoff.omittedConflicts,
+      pendingPickupClaims,
+      notes,
+    },
+    checks: [
+      {
+        key: "D1.1",
+        label: "Signed pickup authorization names the sitter on duty",
+        pass: pickupAuthorized,
+        detail: pickupAuthorized
+          ? `${helperLabel} is named on ${handoff.pickup.documentName ?? "the signed form"}.`
+          : handoff.pickup.adults.length > 0
+            ? `The signed form lists ${handoff.pickup.adults.join(", ")} but not ${helperLabel}.`
+            : "No signed pickup authorization is on file.",
+      },
+      {
+        key: "D1.2",
+        label: "Sitter role is active",
+        pass: helperActive,
+        detail: helperActive ? `${helperLabel} has active sitter access.` : `${helperLabel} is inactive and cannot sign in as a helper yet.`,
+      },
+      {
+        key: "D1.5",
+        label: "Allergy and epinephrine locations are reachable",
+        pass: allergyInfo && epinephrineLocations,
+        detail:
+          allergyInfo && epinephrineLocations
+            ? `Reachable with ${handoff.epinephrine.locations.length} epinephrine location${handoff.epinephrine.locations.length === 1 ? "" : "s"}.`
+            : !allergyInfo
+              ? "Allergy information is missing from the sitter handoff."
+              : "Epinephrine storage locations are missing from the sitter handoff.",
+      },
+    ],
+    sources: [...sourceNames],
+    evaluationNote:
+      "Evaluation note: this preview reuses the same role-filtered handoff and deterministic rules as an active sitter session. Automated rules and model decisions are exercised by the deciding test; human usability trials have not been run by the builder unless the founder collects them separately (recorded only in docs/VALIDATION.md when real quotes exist).",
+    disclosure:
+      "Opening this preview does not activate the sitter or change access. It shows exactly what an active sitter session can retrieve from the role-filtered handoff; gated records are counted, never shown.",
+  };
 }

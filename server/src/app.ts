@@ -33,6 +33,7 @@ import { watchTokenGate } from "./middleware/watch-token";
 import { apiBodyLimits, securityHeaders } from "./middleware/security";
 import { RateLimiter } from "./middleware/ratelimit";
 import { registerFixRoutes } from "./routes/fixes";
+import { registerHandoffRoutes } from "./routes/handoff";
 import { registerDocumentRoutes } from "./routes/documents";
 
 export interface AppContext {
@@ -135,6 +136,7 @@ export function createApp(ctx: AppContext): Hono<AppEnv> {
   registerDrillRoutes(app, ctx);
   registerArtifactRoutes(app, ctx);
   registerFixRoutes(app, ctx);
+  registerHandoffRoutes(app, ctx);
   registerVoiceRoutes(app, ctx);
   registerAskRoutes(app, ctx);
   registerQuestionRoutes(app, ctx);

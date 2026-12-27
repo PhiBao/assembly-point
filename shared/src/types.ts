@@ -158,6 +158,55 @@ export interface FixtureManifest {
 }
 
 // ---------- API/domain shapes (concrete DB schema lives in server/src/schema.sql) ----------
+export interface HelperPreviewView {
+  generatedAt: string;
+  helperName: string | null;
+  helperActive: boolean;
+  helperRole: "sitter";
+  childName: string | null;
+  reachable: {
+    contacts: Array<{
+      name: string;
+      phone: string;
+      verifiedAt: string | null;
+      fresh: boolean;
+      documentName: string | null;
+      quote: string | null;
+      boxFileId: string | null;
+    }>;
+    pickup: {
+      signed: boolean;
+      adults: string[];
+      quote: string | null;
+      documentName: string | null;
+      boxFileId: string | null;
+    };
+    allergies: Array<{ subject: string; value: string; documentName: string | null; quote: string | null }>;
+    epinephrine: {
+      locations: Array<{ location: string; documentName: string; boxFileId: string | null; quote: string }>;
+      documentName: string | null;
+      boxFileId: string | null;
+      quote: string | null;
+    };
+  };
+  gated: {
+    pickupAuthorization: boolean;
+    allergyInfo: boolean;
+    epinephrineLocations: boolean;
+    hiddenFamilyFacts: number;
+    hiddenOwnerOnlyFacts: number;
+    hiddenFamilyDocs: number;
+    hiddenOwnerOnlyDocs: number;
+    omittedConflicts: number;
+    pendingPickupClaims: number;
+    notes: string[];
+  };
+  checks: Array<{ key: string; label: string; pass: boolean; detail: string }>;
+  sources: string[];
+  evaluationNote: string;
+  disclosure: string;
+}
+
 export interface RecordView {
   documentId: number;
   name: string;

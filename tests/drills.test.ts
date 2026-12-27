@@ -1141,3 +1141,126 @@ describe("T27.6 transactional sitter activation and fix retry", () => {
     expect(box.uploads.length).toBe(uploadsAfterFirst);
   });
 });
+
+describe("T27.7 owner helper preview ('Test as helper')", () => {
+  it("shows the role-filtered handoff with sources, gated counts and no owner/family leaks; auth is owner-only", async () => {
+    const { app, db, fake } = setup();
+    const unauth = new Jar();
+    expect((await call(app, unauth, "GET", "/api/handoff/helper-preview")).status).toBe(401);
+    const sitter = await demoJar(app, "sitter");
+    expect((await call(app, sitter, "GET", "/api/handoff/helper-preview")).status).toBe(403);
+    const family = await familyJar(app, fake);
+    expect((await call(app, family, "GET", "/api/handoff/helper-preview")).status).toBe(403);
+
+    const owner = await demoJar(app, "owner");
+    const docsBefore = listDocuments(db, 1).length;
+    const factsBefore = listFacts(db, 1, { activeOnly: true }).length;
+    const res = await call(app, owner, "GET", "/api/handoff/helper-preview");
+    expect(res.status, await res.clone().text()).toBe(200);
+    const preview = (await res.json()) as any;
+    // Read-only: opening the preview never changes access or records.
+    expect(db.get<any>("SELECT active FROM people WHERE household_id = 1 AND role = 'sitter'").active).toBe(0);
+    expect(listDocuments(db, 1)).toHaveLength(docsBefore);
+    expect(listFacts(db, 1, { activeOnly: true })).toHaveLength(factsBefore);
+
+    expect(preview).toMatchObject({
+      helperName: "Jules",
+      helperActive: false,
+      helperRole: "sitter",
+      childName: "Sam",
+    });
+    expect(preview.reachable.pickup.signed).toBe(true);
+    expect(preview.reachable.pickup.adults).toEqual(["Maya Alvarez", "Dev Alvarez", "Rosa Alvarez"]);
+    expect(preview.reachable.pickup.documentName).toBe("pickup-authorization.md");
+    expect(preview.reachable.pickup.quote).toContain("Authorized adults");
+    expect(preview.reachable.contacts.map((c: any) => c.name)).toEqual(expect.arrayContaining(["Rosa Alvarez", "Henderson family"]));
+    expect(preview.reachable.contacts.find((c: any) => c.name === "Rosa Alvarez")).toMatchObject({
+      phone: "(555) 010-5501",
+      documentName: expect.any(String),
+    });
+    expect(preview.reachable.contacts.find((c: any) => c.name === "Rosa Alvarez").quote).toBeTruthy();
+    expect(preview.reachable.allergies.map((a: any) => a.value)).toContain("severe peanut allergy");
+    expect(preview.reachable.allergies[0].documentName).toBeTruthy();
+    const locs = preview.reachable.epinephrine.locations.map((l: any) => l.location);
+    expect(locs).toEqual(expect.arrayContaining(["kitchen cabinet", "school health office"]));
+    for (const l of preview.reachable.epinephrine.locations) {
+      expect(l.documentName).toBeTruthy();
+      expect(l.quote).toBeTruthy();
+    }
+    const checks = Object.fromEntries(preview.checks.map((c: any) => [c.key, c]));
+    expect(checks["D1.1"].pass).toBe(false);
+    expect(checks["D1.1"].detail).toMatch(/does not name Jules|not Jules/i);
+    expect(checks["D1.2"].pass).toBe(false);
+    expect(checks["D1.5"].pass).toBe(true);
+    expect(preview.gated).toMatchObject({
+      pickupAuthorization: false,
+      allergyInfo: true,
+      epinephrineLocations: true,
+      hiddenOwnerOnlyFacts: expect.any(Number),
+      hiddenFamilyFacts: expect.any(Number),
+    });
+    expect(preview.gated.hiddenOwnerOnlyDocs).toBeGreaterThanOrEqual(1);
+    expect(preview.gated.notes.join(" ")).toMatch(/Owner-only records stay gated/);
+    expect(preview.gated.notes.join(" ")).toMatch(/Family-only records stay gated/);
+    expect(preview.gated.notes.join(" ")).toMatch(/inactive/);
+    expect(preview.sources).toEqual(expect.arrayContaining(["pickup-authorization.md"]));
+    expect(preview.evaluationNote).toMatch(/human usability trials have not been run/i);
+    expect(preview.disclosure).toMatch(/does not activate|never activates/i);
+
+    // Sitter preview must not leak gated family/owner-only secrets or values.
+    const raw = JSON.stringify(preview);
+    expect(raw).not.toContain("levothyroxine");
+    expect(raw).not.toContain("passport-maya");
+    expect(raw).not.toContain("2027-04-15");
+    expect(raw).not.toContain("X00000000");
+    expect(raw).not.toContain("PR-2299-1");
+  });
+
+  it("differs before/after fixing gaps: signed pickup naming Jules + activating sitter flip preview checks and sources", async () => {
+    const { app, box, openrouter } = setup();
+    const owner = await demoJar(app, "owner");
+    const before = (await (await call(app, owner, "GET", "/api/handoff/helper-preview")).json()) as any;
+    expect(before.checks.find((c: any) => c.key === "D1.1").pass).toBe(false);
+    expect(before.checks.find((c: any) => c.key === "D1.2").pass).toBe(false);
+    expect(before.gated.pickupAuthorization).toBe(false);
+
+    // Fix the gap: upload a signed pickup authorization naming Jules, then activate the sitter.
+    openrouter.responder = () => ({ facts: [] });
+    box.failUpload = false;
+    await uploadDocViaRoute(app, owner, {
+      name: "signed-pickup-authorization-2026.md",
+      category: "school",
+      text: [
+        "Riverbend Elementary — Authorized Pickup Form",
+        "Student: Sam Alvarez, Grade 3",
+        "Date signed: 2026-12-20",
+        "Authorized adults:",
+        "- Maya Alvarez (mother)",
+        "- Dev Alvarez (father)",
+        "- Rosa Alvarez (grandmother)",
+        "- Jules (sitter)",
+      ].join("\n"),
+    });
+    const activate = await call(app, owner, "POST", "/api/demo/people/activate-sitter", { json: {} });
+    expect(activate.status, await activate.clone().text()).toBe(200);
+
+    const after = (await (await call(app, owner, "GET", "/api/handoff/helper-preview")).json()) as any;
+    expect(after.helperActive).toBe(true);
+    expect(after.checks.find((c: any) => c.key === "D1.1").pass).toBe(true);
+    expect(after.checks.find((c: any) => c.key === "D1.2").pass).toBe(true);
+    expect(after.checks.find((c: any) => c.key === "D1.5").pass).toBe(true);
+    expect(after.gated.pickupAuthorization).toBe(true);
+    expect(after.gated.notes.join(" ")).not.toMatch(/inactive/);
+    expect(after.reachable.pickup.documentName).toBe("signed-pickup-authorization-2026.md");
+    expect(after.reachable.pickup.adults).toContain("Jules");
+    expect(after.reachable.pickup.quote).toContain("Jules (sitter)");
+    expect(after.reachable.allergies.length).toBeGreaterThan(0);
+    expect(after.reachable.epinephrine.locations.length).toBeGreaterThanOrEqual(2);
+    expect(after.sources).toContain("signed-pickup-authorization-2026.md");
+    // Still scoped: activation/pickup fixes do not expose family/owner-only records in the preview.
+    const raw = JSON.stringify(after);
+    expect(raw).not.toContain("levothyroxine");
+    expect(raw).not.toContain("2027-04-15");
+    expect(raw).not.toContain("passport-maya");
+  });
+});

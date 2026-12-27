@@ -1,4 +1,4 @@
-import type { ArtifactView, AskResponse, CardView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HouseholdView, MeView, PeopleView, ProofView, QuestionView, RecordView, Role, Sensitivity, UploadResult } from "@shared/types";
+import type { ArtifactView, AskResponse, CardView, ConflictView, DocumentsView, DrillCatalogEntry, DrillRunSummaryView, DrillRunView, FactView, FactsView, HelperPreviewView, HouseholdView, MeView, PeopleView, ProofView, QuestionView, RecordView, Role, Sensitivity, UploadResult } from "@shared/types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -161,6 +161,7 @@ export const api = {
   reprocessDocument: (id: number) => request<UploadResult & { ok: true }>(`/api/documents/${id}/reprocess`, { method: "POST" }),
   documentDownloadUrl: (id: number) => `/api/documents/${id}/download`,
   facts: () => request<FactsView>("/api/facts"),
+  helperPreview: () => request<HelperPreviewView>("/api/handoff/helper-preview"),
   addFact: (input: {
     subject: string;
     predicate: string;

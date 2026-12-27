@@ -2091,3 +2091,78 @@ details > summary {
 .evidence-list .evidence-chip {
   width: 100%;
 }
+
+/* T27.7 helper preview on the hospital drill */
+.helper-preview-card {
+  gap: var(--space-3);
+}
+.helper-preview-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.helper-preview-head > div {
+  flex: 1 1 280px;
+}
+.helper-preview-head h3 {
+  margin: 0 0 var(--space-2);
+}
+.helper-preview-panel {
+  border-top: var(--border-rule) solid var(--line);
+  padding-top: var(--space-4);
+}
+.helper-checks {
+  display: grid;
+  gap: var(--space-2);
+}
+.helper-check {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.helper-check-pass {
+  border-left: 4px solid var(--green);
+}
+.helper-check-fail {
+  border-left: 4px solid var(--red);
+}
+.helper-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+@media (min-width: 820px) {
+  .helper-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.helper-block h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h4, 1.05rem);
+}
+.helper-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  overflow-wrap: anywhere;
+}
+.helper-quote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.helper-gated {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+.helper-disclosure {
+  margin: 0;
+}
