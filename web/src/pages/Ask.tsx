@@ -84,6 +84,7 @@ export function Ask() {
   const [questions, setQuestions] = useState<QuestionView[]>([]);
   const [openCount, setOpenCount] = useState(0);
   const [answerOpenId, setAnswerOpenId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function loadQuestions() {
     try {
@@ -124,6 +125,7 @@ export function Ask() {
     setAsking(true);
     setPhase("asking");
     setError(null);
+    setNotice(null);
     setResult(null);
     try {
       const res = await api.askText(q);
@@ -143,6 +145,7 @@ export function Ask() {
     setAsking(true);
     setPhase("asking");
     setError(null);
+    setNotice(null);
     setResult(null);
     try {
       const res = await api.askAudio(recording.blob, recording.durationMs);
@@ -210,6 +213,12 @@ export function Ask() {
             <p className="muted">{SCOPE_NOTE[me.role]}</p>
           </div>
 
+          {notice && (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          )}
+
           <div className="chip-row" aria-label="Example questions">
             {EXAMPLES[me.role].map((chip) => (
               <button
@@ -273,6 +282,7 @@ export function Ask() {
                 <OwnerAnswerBox
                   questionId={result.questionId}
                   onSaved={() => {
+                    setNotice("Answer saved to the book — ask the question again to hear it with a citation.");
                     void loadQuestions();
                   }}
                 />
@@ -318,6 +328,7 @@ export function Ask() {
                         questionId={q.id}
                         onSaved={() => {
                           setAnswerOpenId(null);
+                          setNotice("Answer saved to the book — ask the question again to hear it with a citation.");
                           void loadQuestions();
                         }}
                       />
