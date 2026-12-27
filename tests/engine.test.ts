@@ -486,10 +486,12 @@ describe("golden household drill engine", () => {
     const retriever: EvidenceRetriever = {
       async searchDocuments(namespace, query, opts) {
         if (namespace === "docs" && query.includes("passport copy and health insurance card")) {
+          // A high-scoring record must not change the relative floor or displace the documents.
           return [
+            { id: "r", score: 0.9, text: ACCESS_RECORD_TEXT, metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(access.id), doc_name: access.name, kind: "record" } },
             { id: "p", score: 0.799, text: passport.extracted_text ?? "", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "owner_only", doc_id: String(passport.id), doc_name: passport.name, kind: "doc" } },
-            { id: "i", score: 0.784, text: insurance.extracted_text ?? "", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(insurance.id), doc_name: insurance.name, kind: "doc" } },
-            { id: "r", score: 0.78, text: ACCESS_RECORD_TEXT, metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(access.id), doc_name: access.name, kind: "record" } },
+            { id: "i", score: 0.778, text: insurance.extracted_text ?? "", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(insurance.id), doc_name: insurance.name, kind: "doc" } },
+            { id: "n", score: 0.74, text: "unrelated low chunk", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: "999", doc_name: "other.md", kind: "doc" } },
           ];
         }
         return base.searchDocuments(namespace, query, opts);
@@ -509,6 +511,7 @@ describe("golden household drill engine", () => {
     expect(d42.evidence.pineconeScore).toBeCloseTo(0.799);
     const d42State = states.find((s) => s.includes("passport and insurance"))!;
     expect(d42State).toContain("passport");
+    expect(d42State).toContain("Pinewood Health — Member Card");
     expect(d42State).not.toContain("Active roles");
   });
 

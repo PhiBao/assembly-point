@@ -1,0 +1,1128 @@
+{
+  "kind": "split",
+  "split": "tuning",
+  "timestamp": "2026-12-27T00:06:02.616Z",
+  "commit": "7e7a917",
+  "baseUrl": "https://assembly-point-hl3m.sprites.app",
+  "rerunReason": "founder-approved rule fix build 4 (record-authority scope + stable wording; new build after scoped fix)",
+  "householdId": 6,
+  "generation": "361d16cc",
+  "pins": {
+    "jevModel": "jev-latest",
+    "openrouterModel": "nvidia/nemotron-3.5-super-vl:free",
+    "openrouterFallbackModels": [
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "pineconeIndex": "assembly-point",
+    "pineconeNamespaces": {
+      "docs": "docs",
+      "facts": "facts",
+      "answers": "answers",
+      "drills": "drills"
+    },
+    "thresholds": {
+      "jevSatisfiesMet": 0.85,
+      "jevContradictionMax": 0.1,
+      "jevSatisfiesUnmetMax": 0.2,
+      "askSupportedMin": 0.85,
+      "askAnswersQuestionMin": 0.8,
+      "askRetrievalMinScore": 0.35,
+      "contactVerifiedDays": 365,
+      "docExpiryWarnDays": 60,
+      "passportMonthsAfterReturn": 6
+    },
+    "sttModel": "nova-3",
+    "ttsModel": "aura-2-thalia-en"
+  },
+  "keys": [
+    "D1.1",
+    "D1.2",
+    "D1.3",
+    "D1.4",
+    "D1.5",
+    "D2.1",
+    "D2.2",
+    "D2.3",
+    "D2.4",
+    "D2.5",
+    "D3.1",
+    "D3.2",
+    "D3.3",
+    "D3.4"
+  ],
+  "engine": {
+    "runs": [
+      {
+        "drillKey": "hospital-overnight",
+        "runId": 107,
+        "startedAt": "2026-12-27T00:05:59.420Z",
+        "finishedAt": "2026-12-27T00:05:59.813Z",
+        "durationMs": 393,
+        "wallMs": 430,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D1.1",
+            "title": "The sitter on duty (Jules) is authorized to collect Sam from school.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say who can pick Sam up: “Jules is authorized to collect Sam from school.”",
+            "source": "ready.gov · Make A Plan (household needs: school-age children)"
+          },
+          {
+            "requirementKey": "D1.2",
+            "title": "A helper with the sitter role has active access to the house plan and emergency card.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (who will care for dependents or pets)"
+          },
+          {
+            "requirementKey": "D1.3",
+            "title": "Sam's health insurance card with his member ID is in the vault and findable.",
+            "status": "met",
+            "rationale": "Evidence: “# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (c…” — health-insurance-card.md. Jev satisfies 0.97, contradiction 0.02.",
+            "evidence": {
+              "pineconeScore": 0.8831519,
+              "jev": {
+                "satisfies": 0.97,
+                "contradiction": 0.02
+              },
+              "ruleHits": [
+                "docContains:health-insurance-card:pass"
+              ],
+              "documentId": 67,
+              "documentName": "health-insurance-card.md",
+              "boxFileId": "2681423110941",
+              "quote": "# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (child) Member ID: AP-8842-01 PCP: Dr. Priya Shah — (555) 010-2233 Effective through: 2027-12-31 Member s",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload Sam's health insurance card.",
+            "source": "FEMA · Safeguard Critical Documents and Valuables"
+          },
+          {
+            "requirementKey": "D1.4",
+            "title": "Sam's pediatrician contact is recorded and unambiguous.",
+            "status": "unknown",
+            "rationale": "Two records conflict for pediatrician_phone and need an owner decision.",
+            "evidence": {
+              "ruleHits": [
+                "noOpenConflict:pediatrician_phone:fail:unknown",
+                "factValue:pediatrician_phone:pass"
+              ]
+            },
+            "fixKind": "resolve-conflict",
+            "fixHint": "Choose the correct pediatrician number.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          },
+          {
+            "requirementKey": "D1.5",
+            "title": "Sam's allergy and epinephrine information is available to whoever is caring for him.",
+            "status": "met",
+            "rationale": "Evidence: “# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medica…” — allergy-action-plan.md. Jev satisfies 0.96, contradiction 0.04.",
+            "evidence": {
+              "pineconeScore": 0.8977197,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.04
+              },
+              "ruleHits": [
+                "docContains:allergy-action-plan:pass"
+              ],
+              "documentId": 75,
+              "documentName": "allergy-action-plan.md",
+              "boxFileId": "2681425422708",
+              "quote": "# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office. Contact",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add Sam's allergy action plan.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          }
+        ]
+      },
+      {
+        "drillKey": "power-cut",
+        "runId": 108,
+        "startedAt": "2026-12-27T00:05:59.836Z",
+        "finishedAt": "2026-12-27T00:06:00.119Z",
+        "durationMs": 283,
+        "wallMs": 305,
+        "summary": {
+          "met": 2,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 5
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D2.1",
+            "title": "A go-bag and supplies plan (water, flashlights, batteries, chargers) is documented.",
+            "status": "unmet",
+            "rationale": "A required detail is missing from the book.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unmet"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where the go-bag is and what is in it.",
+            "source": "ready.gov · Make A Plan / build a kit"
+          },
+          {
+            "requirementKey": "D2.2",
+            "title": "The utility account number and outage line are findable.",
+            "status": "met",
+            "rationale": "Evidence: “# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3…” — utility-bill.md. Jev satisfies 0.97, contradiction 0.01.",
+            "evidence": {
+              "pineconeScore": 0.92087513,
+              "jev": {
+                "satisfies": 0.97,
+                "contradiction": 0.01
+              },
+              "ruleHits": [
+                "docContains:utility-bill:pass"
+              ],
+              "documentId": 74,
+              "documentName": "utility-bill.md",
+              "boxFileId": "2681426922269",
+              "quote": "# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3300 Customer service: (555) 010-3301",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add a utility bill.",
+            "source": "ready.gov · Make A Plan (alerts and warnings)"
+          },
+          {
+            "requirementKey": "D2.3",
+            "title": "A plan for Milo exists if the house has no heat for 24 hours (carrier, blankets, place to stay).",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Say where Milo would stay if the heat went out.",
+            "source": "ready.gov · Make A Plan (household needs: pets)"
+          },
+          {
+            "requirementKey": "D2.4",
+            "title": "At least two emergency contacts are recorded and verified within the last 12 months.",
+            "status": "unmet",
+            "rationale": "Only 1 contact(s) verified within 365 days (need 2).",
+            "evidence": {
+              "ruleHits": [
+                "contactsVerifiedCount:1:fail:unmet"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          },
+          {
+            "requirementKey": "D2.5",
+            "title": "The medication list is findable and says whether refrigeration is needed.",
+            "status": "met",
+            "rationale": "Evidence: “# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration nee…” — medication-list.md. Jev satisfies 0.94, contradiction 0.03.",
+            "evidence": {
+              "pineconeScore": 0.9150465,
+              "jev": {
+                "satisfies": 0.94,
+                "contradiction": 0.03
+              },
+              "ruleHits": [
+                "docContains:medication-list:pass"
+              ],
+              "documentId": 76,
+              "documentName": "medication-list.md",
+              "boxFileId": "2681429108477",
+              "quote": "# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration needed. Pharmacy: Oak Pharmacy — (555) 010-3344",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Add the medication list.",
+            "source": "ready.gov · Make A Plan (household needs: medical needs)"
+          }
+        ]
+      },
+      {
+        "drillKey": "sitter-locked-out",
+        "runId": 109,
+        "startedAt": "2026-12-27T00:06:00.140Z",
+        "finishedAt": "2026-12-27T00:06:00.303Z",
+        "durationMs": 163,
+        "wallMs": 185,
+        "summary": {
+          "met": 1,
+          "unmet": 2,
+          "unknown": 1,
+          "total": 4
+        },
+        "verdicts": [
+          {
+            "requirementKey": "D3.1",
+            "title": "The spare-key holder's contact is verified within the last 12 months.",
+            "status": "unmet",
+            "rationale": "The henderson contact has not been verified within 365 days.",
+            "evidence": {
+              "ruleHits": [
+                "contactVerifiedWithin:fail:unmet"
+              ]
+            },
+            "fixKind": "verify-contact",
+            "fixHint": "Verify the Henderson contact.",
+            "source": "ready.gov · Make A Plan (neighbors who can help)"
+          },
+          {
+            "requirementKey": "D3.2",
+            "title": "Jules has active access to the house plan and can ask the house questions.",
+            "status": "unmet",
+            "rationale": "No active sitter has access.",
+            "evidence": {
+              "ruleHits": [
+                "activeRole:fail:unmet"
+              ]
+            },
+            "fixKind": "invite-helper",
+            "fixHint": "Invite or activate Jules as a sitter.",
+            "source": "ready.gov · Make A Plan (assistance from others)"
+          },
+          {
+            "requirementKey": "D3.3",
+            "title": "Wi-Fi, alarm, and shutoff instructions are in the vault.",
+            "status": "met",
+            "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.96, contradiction 0.03.",
+            "evidence": {
+              "pineconeScore": 0.8963287,
+              "jev": {
+                "satisfies": 0.96,
+                "contradiction": 0.03
+              },
+              "ruleHits": [
+                "docContains:house-notes:pass"
+              ],
+              "documentId": 77,
+              "documentName": "house-notes.md",
+              "boxFileId": "2681428715146",
+              "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+              "quoteVerified": true
+            },
+            "fixKind": "upload-document",
+            "fixHint": "Upload house notes.",
+            "source": "ready.gov · Make A Plan (household operations)"
+          },
+          {
+            "requirementKey": "D3.4",
+            "title": "A second way exists to reach Maya or a backup if the sitter's phone can't reach her.",
+            "status": "unknown",
+            "rationale": "Not documented in the book yet.",
+            "evidence": {
+              "ruleHits": [
+                "knowledgeContainsAll:fail:unknown"
+              ]
+            },
+            "fixKind": "answer-voice",
+            "fixHint": "Name a backup person or way to reach Maya.",
+            "source": "ready.gov · Make A Plan (family communication plan)"
+          }
+        ]
+      }
+    ],
+    "requirements": {
+      "D1.1": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "pickup-authorization.md",
+          "quote": "Authorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)",
+          "citationVerified": true,
+          "reason": "The school pickup authorization form lists only Maya, Dev, and Rosa as authorized adults; Jules is not included.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D1.2": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "No active sitter has access.",
+        "evidence": {
+          "ruleHits": [
+            "activeRole:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "activeRole:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document designates a helper with the sitter role or grants that helper active access to the house plan and emergency card.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D1.3": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (c…” — health-insurance-card.md. Jev satisfies 0.97, contradiction 0.02.",
+        "evidence": {
+          "pineconeScore": 0.8831519,
+          "jev": {
+            "satisfies": 0.97,
+            "contradiction": 0.02
+          },
+          "ruleHits": [
+            "docContains:health-insurance-card:pass"
+          ],
+          "documentId": 67,
+          "documentName": "health-insurance-card.md",
+          "boxFileId": "2681423110941",
+          "quote": "# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (child) Member ID: AP-8842-01 PCP: Dr. Priya Shah — (555) 010-2233 Effective through: 2027-12-31 Member s",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc health-insurance-card.md; score 0.88; jev s=0.97 c=0.02",
+        "jev": {
+          "satisfies": 0.97,
+          "contradiction": 0.02
+        },
+        "ruleHits": [
+          "docContains:health-insurance-card:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681423110941",
+          "quote": "# Pinewood Health — Member Card (copy) Plan: Pinewood Health PPO Group: AP-44019 Member: Maya Alvarez (primary) Dependent: Sam Alvarez (child) Member ID: AP-8842-01 PCP: Dr. Priya Shah — (555) 010-2233 Effective through: 2027-12-31 Member s",
+          "documentName": "health-insurance-card.md"
+        },
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "The documents list Sam Alvarez as a dependent with Member ID AP-8842-01 but do not mention a vault or confirm the card's physical storage location.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D1.4": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Two records conflict for pediatrician_phone and need an owner decision.",
+        "evidence": {
+          "ruleHits": [
+            "noOpenConflict:pediatrician_phone:fail:unknown",
+            "factValue:pediatrician_phone:pass"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "noOpenConflict:pediatrician_phone:fail:unknown",
+          "factValue:pediatrician_phone:pass"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "pediatric-record-2026.md",
+          "quote": "Pediatrician: Dr. Priya Shah — (555) 010-2233",
+          "citationVerified": true,
+          "reason": "The pediatrician's phone number conflicts with allergy-action-plan.md (555-010-2299), so the contact is not unambiguous.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D1.5": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medica…” — allergy-action-plan.md. Jev satisfies 0.96, contradiction 0.04.",
+        "evidence": {
+          "pineconeScore": 0.8977197,
+          "jev": {
+            "satisfies": 0.96,
+            "contradiction": 0.04
+          },
+          "ruleHits": [
+            "docContains:allergy-action-plan:pass"
+          ],
+          "documentId": 75,
+          "documentName": "allergy-action-plan.md",
+          "boxFileId": "2681425422708",
+          "quote": "# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office. Contact",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc allergy-action-plan.md; score 0.90; jev s=0.96 c=0.04",
+        "jev": {
+          "satisfies": 0.96,
+          "contradiction": 0.04
+        },
+        "ruleHits": [
+          "docContains:allergy-action-plan:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681425422708",
+          "quote": "# Sam's Allergy Action Plan (2025-03) Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office. Contact",
+          "documentName": "allergy-action-plan.md"
+        },
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "allergy-action-plan.md",
+          "quote": "Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office.",
+          "citationVerified": true,
+          "reason": "The household maintains a written allergy action plan documenting Sam's allergy, symptoms, epinephrine details, and storage locations for caregiver use.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D2.1": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "A required detail is missing from the book.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "No document in the household files mentions a go-bag or a supplies plan for water, flashlights, batteries, or chargers.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D2.2": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3…” — utility-bill.md. Jev satisfies 0.97, contradiction 0.01.",
+        "evidence": {
+          "pineconeScore": 0.92087513,
+          "jev": {
+            "satisfies": 0.97,
+            "contradiction": 0.01
+          },
+          "ruleHits": [
+            "docContains:utility-bill:pass"
+          ],
+          "documentId": 74,
+          "documentName": "utility-bill.md",
+          "boxFileId": "2681426922269",
+          "quote": "# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3300 Customer service: (555) 010-3301",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc utility-bill.md; score 0.92; jev s=0.97 c=0.01",
+        "jev": {
+          "satisfies": 0.97,
+          "contradiction": 0.01
+        },
+        "ruleHits": [
+          "docContains:utility-bill:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681426922269",
+          "quote": "# Lakeshore Power & Light — Bill summary Account: AP-33019 Service address: 42 Juniper Street Amount due: $86.40 Outage line: (555) 010-3300 Customer service: (555) 010-3301",
+          "documentName": "utility-bill.md"
+        },
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "utility-bill.md",
+          "quote": "Account: AP-33019\nOutage line: (555) 010-3300",
+          "citationVerified": false,
+          "reason": "The utility bill explicitly lists the account number and outage line.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D2.3": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Not documented in the book yet.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unknown"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unknown"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "vet-record-milo.md",
+          "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy.",
+          "citationVerified": true,
+          "reason": "Milo's veterinary record exists, but no document specifies a carrier, blankets, or alternate place to stay if the house loses heat for 24 hours.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D2.4": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "Only 1 contact(s) verified within 365 days (need 2).",
+        "evidence": {
+          "ruleHits": [
+            "contactsVerifiedCount:1:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "contactsVerifiedCount:1:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "1. Rosa Alvarez (Grandma) — (555) 010-5501 — verified 2026-11-30\n2. Henderson family (neighbors with the spare key) — (555) 010-6622 — last verified 2024-09-10",
+          "citationVerified": true,
+          "reason": "Only Rosa Alvarez is verified within the last 12 months; the Henderson family contact was last verified in 2024, so fewer than two contacts meet the requirement.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D2.5": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration nee…” — medication-list.md. Jev satisfies 0.94, contradiction 0.03.",
+        "evidence": {
+          "pineconeScore": 0.9150465,
+          "jev": {
+            "satisfies": 0.94,
+            "contradiction": 0.03
+          },
+          "ruleHits": [
+            "docContains:medication-list:pass"
+          ],
+          "documentId": 76,
+          "documentName": "medication-list.md",
+          "boxFileId": "2681429108477",
+          "quote": "# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration needed. Pharmacy: Oak Pharmacy — (555) 010-3344",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc medication-list.md; score 0.92; jev s=0.94 c=0.03",
+        "jev": {
+          "satisfies": 0.94,
+          "contradiction": 0.03
+        },
+        "ruleHits": [
+          "docContains:medication-list:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681429108477",
+          "quote": "# Medication list — Dev Alvarez (kept on the fridge) Levothyroxine 50 mcg — one tablet every morning. Refrigeration: no refrigeration needed. Pharmacy: Oak Pharmacy — (555) 010-3344",
+          "documentName": "medication-list.md"
+        },
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "medication-list.md",
+          "quote": "Refrigeration: no refrigeration needed.",
+          "citationVerified": true,
+          "reason": "The medication list is identified as kept on the fridge and explicitly states whether refrigeration is needed.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D3.1": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "The henderson contact has not been verified within 365 days.",
+        "evidence": {
+          "ruleHits": [
+            "contactVerifiedWithin:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "contactVerifiedWithin:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "neighbor-key-note.md",
+          "quote": "Last verified: 2024-09-10",
+          "citationVerified": true,
+          "reason": "The spare-key holder's contact was last verified on 2024-09-10, which is more than 12 months before the late-2026 document timeframe.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D3.2": {
+        "expected": "unmet",
+        "actual": "unmet",
+        "matches": true,
+        "rationale": "No active sitter has access.",
+        "evidence": {
+          "ruleHits": [
+            "activeRole:fail:unmet"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "activeRole:fail:unmet"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "unknown",
+          "citationDoc": null,
+          "quote": null,
+          "citationVerified": false,
+          "reason": "The documents do not mention Jules or any house plan access for Jules.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D3.3": {
+        "expected": "met",
+        "actual": "met",
+        "matches": true,
+        "rationale": "Evidence: “# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"042…” — house-notes.md. Jev satisfies 0.96, contradiction 0.03.",
+        "evidence": {
+          "pineconeScore": 0.8963287,
+          "jev": {
+            "satisfies": 0.96,
+            "contradiction": 0.03
+          },
+          "ruleHits": [
+            "docContains:house-notes:pass"
+          ],
+          "documentId": 77,
+          "documentName": "house-notes.md",
+          "boxFileId": "2681428715146",
+          "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+          "quoteVerified": true
+        },
+        "evidenceSummary": "doc house-notes.md; score 0.90; jev s=0.96 c=0.03",
+        "jev": {
+          "satisfies": 0.96,
+          "contradiction": 0.03
+        },
+        "ruleHits": [
+          "docContains:house-notes:pass"
+        ],
+        "citation": {
+          "verified": true,
+          "reason": "box_download_sha_match_and_quote_substring",
+          "boxFileId": "2681428715146",
+          "quote": "# House notes (fridge and kitchen drawer) - Wi-Fi: network \"Juniper-3\"; guest password \"cocoa-42\" (placeholder) - Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds. - Water main shutoff: front yard, left of the porch, under ",
+          "documentName": "house-notes.md"
+        },
+        "baseline": {
+          "verdict": "unmet",
+          "citationDoc": "house-notes.md",
+          "quote": "# House notes (fridge and kitchen drawer)",
+          "citationVerified": true,
+          "reason": "The Wi-Fi, alarm, and shutoff instructions are recorded on the fridge and kitchen drawer, not in a vault, and no vault is referenced in the documents.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      },
+      "D3.4": {
+        "expected": "unknown",
+        "actual": "unknown",
+        "matches": true,
+        "rationale": "Not documented in the book yet.",
+        "evidence": {
+          "ruleHits": [
+            "knowledgeContainsAll:fail:unknown"
+          ]
+        },
+        "evidenceSummary": "",
+        "jev": null,
+        "ruleHits": [
+          "knowledgeContainsAll:fail:unknown"
+        ],
+        "citation": null,
+        "baseline": {
+          "verdict": "met",
+          "citationDoc": "emergency-contacts.md",
+          "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+          "citationVerified": true,
+          "reason": "The emergency contacts list provides a verified backup contact (Rosa Alvarez) with a phone number and explicit instruction to call her if Maya cannot be reached.",
+          "error": null,
+          "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+          "attempts": 1
+        }
+      }
+    },
+    "metrics": {
+      "total": 14,
+      "expected": {
+        "met": 5,
+        "unmet": 6,
+        "unknown": 3
+      },
+      "actual": {
+        "met": 5,
+        "unmet": 6,
+        "unknown": 3,
+        "error": 0
+      },
+      "matches": 14,
+      "accuracy": 1,
+      "falseReady": 0,
+      "falseReadyKeys": [],
+      "unmetTotal": 6,
+      "unmetHits": 6,
+      "unmetRecall": 1,
+      "unmetMissedKeys": [],
+      "unknownTotal": 3,
+      "unknownHits": 3,
+      "unknownCorrect": 1,
+      "unknownMissedKeys": [],
+      "metTotal": 5,
+      "metHits": 5,
+      "metRecall": 1,
+      "actualMetTotal": 5,
+      "citationVerifiedCount": 5,
+      "citationAccuracy": 1,
+      "citationFailures": [],
+      "missedKeys": [],
+      "unexpectedKeys": []
+    },
+    "perf": {
+      "medianMs": 283,
+      "maxMs": 393,
+      "perDrillMs": {
+        "hospital-overnight": 393,
+        "power-cut": 283,
+        "sitter-locked-out": 163
+      },
+      "wallMs": [
+        430,
+        305,
+        185
+      ]
+    },
+    "boxFilesDownloaded": [
+      "2681423110941",
+      "2681425422708",
+      "2681426922269",
+      "2681429108477",
+      "2681428715146"
+    ]
+  },
+  "baseline": {
+    "file": "evidence/baseline-llm.json",
+    "modelRequested": "nvidia/nemotron-3.5-super-vl:free",
+    "modelsSeen": [
+      "nvidia/nemotron-3.5-super-vl:free"
+    ],
+    "generatedAt": "2026-12-26T22:58:34.912Z",
+    "requirements": {
+      "D1.1": {
+        "verdict": "unmet",
+        "citationDoc": "pickup-authorization.md",
+        "quote": "Authorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)",
+        "reason": "The school pickup authorization form lists only Maya, Dev, and Rosa as authorized adults; Jules is not included.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D1.2": {
+        "verdict": "unmet",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document designates a helper with the sitter role or grants that helper active access to the house plan and emergency card.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D1.3": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "The documents list Sam Alvarez as a dependent with Member ID AP-8842-01 but do not mention a vault or confirm the card's physical storage location.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D1.4": {
+        "verdict": "unmet",
+        "citationDoc": "pediatric-record-2026.md",
+        "quote": "Pediatrician: Dr. Priya Shah — (555) 010-2233",
+        "reason": "The pediatrician's phone number conflicts with allergy-action-plan.md (555-010-2299), so the contact is not unambiguous.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D1.5": {
+        "verdict": "met",
+        "citationDoc": "allergy-action-plan.md",
+        "quote": "Condition: severe peanut allergy. Symptoms to watch for: hives, swelling, trouble breathing. Medication: epinephrine auto-injector (0.15 mg). Locations: kitchen cabinet and school health office.",
+        "reason": "The household maintains a written allergy action plan documenting Sam's allergy, symptoms, epinephrine details, and storage locations for caregiver use.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D2.1": {
+        "verdict": "unmet",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "No document in the household files mentions a go-bag or a supplies plan for water, flashlights, batteries, or chargers.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D2.2": {
+        "verdict": "met",
+        "citationDoc": "utility-bill.md",
+        "quote": "Account: AP-33019\nOutage line: (555) 010-3300",
+        "reason": "The utility bill explicitly lists the account number and outage line.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D2.3": {
+        "verdict": "unmet",
+        "citationDoc": "vet-record-milo.md",
+        "quote": "Rabies vaccination: given 2025-08-14; valid 3 years; expires 2027-08-14. Diet: no dairy.",
+        "reason": "Milo's veterinary record exists, but no document specifies a carrier, blankets, or alternate place to stay if the house loses heat for 24 hours.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D2.4": {
+        "verdict": "unmet",
+        "citationDoc": "emergency-contacts.md",
+        "quote": "1. Rosa Alvarez (Grandma) — (555) 010-5501 — verified 2026-11-30\n2. Henderson family (neighbors with the spare key) — (555) 010-6622 — last verified 2024-09-10",
+        "reason": "Only Rosa Alvarez is verified within the last 12 months; the Henderson family contact was last verified in 2024, so fewer than two contacts meet the requirement.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D2.5": {
+        "verdict": "met",
+        "citationDoc": "medication-list.md",
+        "quote": "Refrigeration: no refrigeration needed.",
+        "reason": "The medication list is identified as kept on the fridge and explicitly states whether refrigeration is needed.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D3.1": {
+        "verdict": "unmet",
+        "citationDoc": "neighbor-key-note.md",
+        "quote": "Last verified: 2024-09-10",
+        "reason": "The spare-key holder's contact was last verified on 2024-09-10, which is more than 12 months before the late-2026 document timeframe.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D3.2": {
+        "verdict": "unknown",
+        "citationDoc": null,
+        "quote": null,
+        "reason": "The documents do not mention Jules or any house plan access for Jules.",
+        "citationVerified": false,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D3.3": {
+        "verdict": "unmet",
+        "citationDoc": "house-notes.md",
+        "quote": "# House notes (fridge and kitchen drawer)",
+        "reason": "The Wi-Fi, alarm, and shutoff instructions are recorded on the fridge and kitchen drawer, not in a vault, and no vault is referenced in the documents.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      },
+      "D3.4": {
+        "verdict": "met",
+        "citationDoc": "emergency-contacts.md",
+        "quote": "If you cannot reach Maya or Dev, call Rosa first.",
+        "reason": "The emergency contacts list provides a verified backup contact (Rosa Alvarez) with a phone number and explicit instruction to call her if Maya cannot be reached.",
+        "citationVerified": true,
+        "error": null,
+        "modelUsed": "nvidia/nemotron-3.5-super-vl:free",
+        "attempts": 1
+      }
+    },
+    "metrics": {
+      "total": 14,
+      "expected": {
+        "met": 5,
+        "unmet": 6,
+        "unknown": 3
+      },
+      "actual": {
+        "met": 4,
+        "unmet": 8,
+        "unknown": 2,
+        "error": 0
+      },
+      "matches": 8,
+      "accuracy": 0.5714285714285714,
+      "falseReady": 1,
+      "falseReadyKeys": [
+        "D3.4"
+      ],
+      "unmetTotal": 6,
+      "unmetHits": 5,
+      "unmetRecall": 0.8333333333333334,
+      "unmetMissedKeys": [
+        "D3.2"
+      ],
+      "unknownTotal": 3,
+      "unknownHits": 0,
+      "unknownCorrect": 0,
+      "unknownMissedKeys": [
+        "D1.4",
+        "D2.3",
+        "D3.4"
+      ],
+      "metTotal": 5,
+      "metHits": 3,
+      "metRecall": 0.6,
+      "actualMetTotal": 4,
+      "citationVerifiedCount": 3,
+      "citationAccuracy": 0.75,
+      "citationFailures": [
+        "D2.2"
+      ],
+      "missedKeys": [
+        "D1.3",
+        "D1.4",
+        "D2.3",
+        "D3.2",
+        "D3.3",
+        "D3.4"
+      ],
+      "unexpectedKeys": []
+    }
+  },
+  "staticChecklist": {
+    "addressedCount": 11,
+    "total": 14,
+    "coverage": 0.7857142857142857,
+    "householdSpecificGapsFound": 0,
+    "note": "A static ready.gov/FEMA checklist covers topics but cannot check this household's documents, dates, conflicts or access; treated as topic coverage only."
+  },
+  "criteria": [
+    {
+      "id": "false-ready-zero",
+      "description": "No UNMET/UNKNOWN ground-truth requirement is returned as MET.",
+      "pass": true,
+      "detail": "falseReady=0"
+    },
+    {
+      "id": "unmet-recall",
+      "description": "UNMET recall ≥ 5/6 (83.3%) and strictly greater than the generic LLM baseline on the same split.",
+      "pass": true,
+      "detail": "engine=6/6 (100.0%), baseline=5/6 (83.3%)"
+    },
+    {
+      "id": "unknown-correct",
+      "description": "UNKNOWN correctness ≥ 2/3 on the split.",
+      "pass": true,
+      "detail": "engine=3/3 (100.0%)"
+    },
+    {
+      "id": "citation-accuracy",
+      "description": "Every MET verdict cites a Box document whose downloaded content hash matches the stored document SHA-256 and contains the quoted text (normalized substring).",
+      "pass": true,
+      "detail": "verified=5/5"
+    },
+    {
+      "id": "drill-performance",
+      "description": "Median drill run ≤ 30 s and slowest drill run ≤ 90 s.",
+      "pass": true,
+      "detail": "median=283 ms, max=393 ms"
+    }
+  ],
+  "pass": true,
+  "missedKeys": []
+}

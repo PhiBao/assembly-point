@@ -192,7 +192,7 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D3.1",
         title: "The spare-key holder's contact is verified within the last 12 months.",
-        jevSatisfies: "Does the evidence state that the Henderson contact is verified within the last 12 months?",
+        jevSatisfies: "Does the evidence state that the Henderson contact is verified?",
         jevContradiction: "Does the evidence contradict that the Henderson contact was verified within the last 12 months?",
         retrievalQuery: "Henderson spare key contact last verified",
         checks: [
@@ -367,8 +367,7 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D5.3",
         title: "Someone with access (the verified spare-key holder or a sitter) has verified access and knows the shutoff.",
-        jevSatisfies:
-          "Does the evidence state that the Henderson spare-key contact is verified within the last 12 months?",
+        jevSatisfies: "Does the evidence state that the Henderson contact is verified?",
         jevContradiction: "Does the evidence contradict that the Henderson spare-key contact was verified within the last 12 months?",
         retrievalQuery: "verified Henderson spare key water shutoff access",
         checks: [

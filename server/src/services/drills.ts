@@ -303,14 +303,24 @@ export async function evaluateRequirement(
   // Keep only evidence close to the top match (relative relevance floor) so unrelated nearest neighbours
   // do not muddy the decision. For record-based requirements (conflict resolution, role access, contact
   // verification), generated records state the current truth and supersede older source-document text when
-  // they appear near the top. Document-upload requirements ignore generated records and stay document-backed.
-  const topScore = matches[0]?.score ?? 0;
-  const nearTop = matches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
+  // they appear near the top. Document-upload requirements ignore generated records entirely (they are
+  // removed before the relative floor is computed) so records can never displace their documents.
   const recordsAllowed = RECORD_AUTHORITATIVE_FIX_KINDS.has(requirement.fixKind);
+  const eligibleMatches = recordsAllowed ? matches : matches.filter((m) => m.metadata?.kind !== "record");
+  const topScore = eligibleMatches[0]?.score ?? 0;
+  const nearTop = eligibleMatches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
   const recordsNearTop = recordsAllowed ? nearTop.filter((m) => m.metadata?.kind === "record") : [];
-  const stateMatches =
-    recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop.filter((m) => recordsAllowed || m.metadata?.kind !== "record");
-  const authoritativeMatch = stateMatches[0] ?? matches[0];
+  const stateMatches = recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop;
+  const authoritativeMatch = stateMatches[0] ?? eligibleMatches[0];
+  if (stateMatches.length === 0 || !authoritativeMatch) {
+    return {
+      requirement,
+      status: "unknown",
+      rationale: "No matching evidence was found in the book — I can't call this ready.",
+      evidence: { ruleHits: [...det.hits, "retrieval:no_matches"] },
+      ruleHits: [...det.hits, "retrieval:no_matches"],
+    };
+  }
   const state = buildJevEvidenceState(requirement.title, stateMatches, stateMatches.length);
   let jev: { answers: Record<string, number>; model?: string };
   try {
