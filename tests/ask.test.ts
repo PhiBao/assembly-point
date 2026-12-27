@@ -718,6 +718,7 @@ describe("T17 owner inbox and learning loop", () => {
     expect(JSON.stringify(sAsk)).not.toContain(ans.fact.documentName);
 
     // Family can ask and gets the answered citation from the new record.
+    jev.prefer = ["garage by the bikes"];
     const family = await familyJar(app, fake);
     const fAsk = (await (await call(app, family, "POST", "/api/ask", { json: { text: "Where is the lemonade stand?" } })).json()) as any;
     expect(fAsk.status).toBe("answered");
