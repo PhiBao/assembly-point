@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Assembly Point — social card template</title>
+    <style>
+      @font-face {
+        font-family: "Fraunces";
+        src: url("../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2") format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Archivo";
+        src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2") format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plex Mono";
+        src: url("../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #f3eee2;
+        color: #1c2521;
+        font-family: "Archivo", sans-serif;
+      }
+      .stage {
+        width: 1200px;
+        height: 630px;
+        padding: 32px;
+        background: #f3eee2;
+      }
+      .sheet {
+        width: 1136px;
+        height: 566px;
+        background: #fbf8f0;
+        border: 1px solid #b9ae97;
+        border-left: 8px solid #d2472b;
+        border-radius: 2px;
+        box-shadow: 0 1px 0 rgba(28, 37, 33, 0.12);
+        padding: 38px 48px 34px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .brand-name {
+        font-family: "Fraunces", serif;
+        font-weight: 600;
+        font-size: 46px;
+        line-height: 1;
+        letter-spacing: -0.01em;
+      }
+      .kicker {
+        font-family: "Plex Mono", monospace;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #4f5a54;
+      }
+      .main {
+        margin-top: 4px;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-family: "Fraunces", serif;
+        font-weight: 600;
+        font-size: 68px;
+        line-height: 1.03;
+        letter-spacing: -0.02em;
+        max-width: 950px;
+      }
+      .lede {
+        margin: 0;
+        font-family: "Archivo", sans-serif;
+        font-size: 23px;
+        line-height: 32px;
+        color: #4f5a54;
+        max-width: 950px;
+      }
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 2px solid #1c2521;
+        padding-top: 18px;
+      }
+      .stamp {
+        display: inline-flex;
+        align-items: center;
+        border: 2px solid #1e5b48;
+        background: #dde8e1;
+        color: #1e5b48;
+        border-radius: 2px;
+        padding: 6px 14px;
+        font-family: "Archivo", sans-serif;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+        transform: rotate(-1.6deg);
+      }
+      .stamp-caption {
+        margin-left: 16px;
+        font-family: "Plex Mono", monospace;
+        font-size: 13px;
+        color: #4f5a54;
+      }
+      .partners {
+        font-family: "Plex Mono", monospace;
+        font-size: 13px;
+        color: #4f5a54;
+        text-align: right;
+        line-height: 20px;
+      }
+      .partner-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="sheet">
+        <div class="top">
+          <div class="brand">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="62" height="62" aria-hidden="true">
+              <rect x="2" y="2" width="60" height="60" rx="14" fill="#1C2521" />
+              <g fill="none" stroke="#F3EEE2" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 14.5 L24.5 24.5" />
+                <path d="M24.5 16.5 V24.5 H16.5" />
+                <path d="M49.5 14.5 L39.5 24.5" />
+                <path d="M39.5 16.5 V24.5 H47.5" />
+                <path d="M14.5 49.5 L24.5 39.5" />
+                <path d="M16.5 39.5 H24.5 V47.5" />
+                <path d="M49.5 49.5 L39.5 39.5" />
+                <path d="M47.5 39.5 H39.5 V47.5" />
+              </g>
+              <circle cx="32" cy="32" r="6.5" fill="#D2472B" />
+            </svg>
+            <span class="brand-name">Assembly Point</span>
+          </div>
+          <div class="kicker">Household readiness · tested</div>
+        </div>
+
+        <div class="main">
+          <h1>The fire drill your family never runs.</h1>
+          <p class="lede">
+            Assembly Point runs fire drills for your family's worst days — the hospital week, the power cut, the sitter locked
+            out — and fixes what would fail before it happens.
+          </p>
+        </div>
+
+        <div class="bottom">
+          <div class="partner-row">
+            <span class="stamp">MET — cited to Box</span>
+            <span class="stamp-caption">MET / UNMET / UNKNOWN, never guessed.</span>
+          </div>
+          <div class="partners">
+            Box · Pinecone · TypeSafe Jev<br />Deepgram · WorkOS<br />Built for Fly.io Hack-mas 2026
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

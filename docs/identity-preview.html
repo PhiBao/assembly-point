@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Assembly Point — identity preview</title>
+    <style>
+      @font-face {
+        font-family: "Fraunces";
+        src: url("../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2") format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Archivo";
+        src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2") format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plex Mono";
+        src: url("../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1200px;
+        height: 820px;
+        overflow: hidden;
+        background: #f3eee2;
+        color: #1c2521;
+        font-family: "Archivo", sans-serif;
+      }
+      .page {
+        padding: 36px 44px;
+        height: 820px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #1c2521;
+        padding-bottom: 10px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #4f5a54;
+      }
+      h1 {
+        margin: 2px 0 0;
+        font-family: "Fraunces", serif;
+        font-size: 36px;
+        line-height: 42px;
+        font-weight: 600;
+      }
+      .mono {
+        font-family: "Plex Mono", monospace;
+        font-size: 12px;
+        color: #4f5a54;
+        line-height: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 18px;
+      }
+      .card {
+        background: #fbf8f0;
+        border: 1px solid #b9ae97;
+        border-radius: 2px;
+        box-shadow: 0 1px 0 rgba(28, 37, 33, 0.12);
+        padding: 20px 22px;
+      }
+      .lockup {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .wordmark {
+        font-family: "Fraunces", serif;
+        font-weight: 600;
+        font-size: 46px;
+        letter-spacing: -0.01em;
+        line-height: 1;
+      }
+      .compact {
+        font-family: "Archivo", sans-serif;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .tagline {
+        margin: 14px 0 0;
+        color: #4f5a54;
+        font-size: 15px;
+        line-height: 22px;
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 26px;
+        margin-top: 10px;
+      }
+      .size-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .icon-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 74px;
+        height: 74px;
+        border: 1px dashed #d6cdbb;
+        background: #f3eee2;
+      }
+      .icon-stage img {
+        display: block;
+      }
+      .ticks {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .stamp {
+        display: inline-flex;
+        align-items: center;
+        border: 2px solid currentColor;
+        border-radius: 2px;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .met {
+        color: #1e5b48;
+        background: #dde8e1;
+      }
+      .unmet {
+        color: #8f1f17;
+        background: #f1d9d4;
+      }
+      .unknown {
+        color: #8a5a0b;
+        background: #f2e4c8;
+      }
+      .tabs {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 8px 8px 0 0;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tab-light {
+        background: #ffffff;
+        color: #23262b;
+        border: 1px solid #d9dce1;
+      }
+      .tab-dark {
+        background: #202124;
+        color: #e8eaed;
+        border: 1px solid #3c4043;
+      }
+      .tab img {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+      }
+      .tab .x {
+        margin-left: auto;
+        opacity: 0.55;
+        font-size: 15px;
+      }
+      .og-row {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 18px;
+        flex: 1;
+        min-height: 0;
+      }
+      .og-preview {
+        width: 100%;
+        display: block;
+        border: 1px solid #b9ae97;
+        border-radius: 2px;
+      }
+      .file-list {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 4px;
+      }
+      .file-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid #e7dfcf;
+        padding-bottom: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="head">
+        <div>
+          <div class="eyebrow">Identity · mark, wordmark, favicon assets and social card</div>
+          <h1>Assembly Point</h1>
+        </div>
+        <div class="mono" style="text-align: right">ink #1C2521 · signal #D2472B · paper #F3EEE2<br />theme-color #1C2521</div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="lockup">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="92" height="92" aria-hidden="true">
+              <rect x="2" y="2" width="60" height="60" rx="14" fill="#1C2521" />
+              <g fill="none" stroke="#F3EEE2" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 14.5 L24.5 24.5" />
+                <path d="M24.5 16.5 V24.5 H16.5" />
+                <path d="M49.5 14.5 L39.5 24.5" />
+                <path d="M39.5 16.5 V24.5 H47.5" />
+                <path d="M14.5 49.5 L24.5 39.5" />
+                <path d="M16.5 39.5 H24.5 V47.5" />
+                <path d="M49.5 49.5 L39.5 39.5" />
+                <path d="M47.5 39.5 H39.5 V47.5" />
+              </g>
+              <circle cx="32" cy="32" r="6.5" fill="#D2472B" />
+            </svg>
+            <div>
+              <div class="wordmark">Assembly Point</div>
+              <div class="compact" style="margin-top: 8px">Assembly Point · compact label</div>
+            </div>
+          </div>
+          <p class="tagline">
+            The mark: four inward-pointing arrows from the corners around a solid centre dot — the assembly point on a fire
+            drill map. The wordmark is Fraunces 600; the compact label is Archivo 700 uppercase.
+          </p>
+          <div class="ticks">
+            <span class="stamp met">MET — ready</span>
+            <span class="stamp unmet">UNMET — gap</span>
+            <span class="stamp unknown">UNKNOWN — asked Maya</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Favicon at real sizes</div>
+          <div class="sizes">
+            <div class="size-box">
+              <div class="icon-stage"><img src="../web/public/favicon-32.png" width="16" height="16" alt="16 px favicon" /></div>
+              <span class="mono">16 px · ICO</span>
+            </div>
+            <div class="size-box">
+              <div class="icon-stage"><img src="../web/public/favicon-32.png" width="32" height="32" alt="32 px favicon" /></div>
+              <span class="mono">32 px · PNG</span>
+            </div>
+            <div class="size-box">
+              <div class="icon-stage" style="width: 90px; height: 90px">
+                <img src="../web/public/apple-touch-icon.png" width="74" height="74" alt="Apple touch icon" />
+              </div>
+              <span class="mono">180 px · Apple touch</span>
+            </div>
+            <div class="size-box">
+              <div class="icon-stage"><img src="../web/public/favicon.svg" width="48" height="48" alt="SVG favicon" /></div>
+              <span class="mono">SVG · scalable</span>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab tab-light">
+              <img src="../web/public/favicon-32.png" width="16" height="16" alt="" />
+              <span>Assembly Point — the fire drill your family never runs</span>
+              <span class="x">×</span>
+            </div>
+            <div class="tab tab-dark">
+              <img src="../web/public/favicon-32.png" width="16" height="16" alt="" />
+              <span>Assembly Point — the fire drill your family never runs</span>
+              <span class="x">×</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="og-row">
+        <div class="card" style="padding: 14px">
+          <div class="eyebrow" style="margin-bottom: 8px">Social card · og.png (1200×630)</div>
+          <img class="og-preview" src="../web/public/og.png" alt="Assembly Point social card" />
+        </div>
+        <div class="card">
+          <div class="eyebrow">Served assets and metadata</div>
+          <ul class="file-list mono">
+            <li><span>/favicon.svg</span><span>image/svg+xml · 200</span></li>
+            <li><span>/favicon-32.png</span><span>32×32 PNG · 200</span></li>
+            <li><span>/apple-touch-icon.png</span><span>180×180 PNG · 200</span></li>
+            <li><span>/favicon.ico</span><span>16/32/48 ICO · 200</span></li>
+            <li><span>/og.png</span><span>1200×630 PNG · 200</span></li>
+            <li><span>theme-color</span><span>#1C2521</span></li>
+            <li><span>og:title · og:image · twitter:card</span><span>in index.html</span></li>
+          </ul>
+          <p class="tagline" style="margin-top: 12px">
+            The browser tab uses the ink rounded-square field with the red centre dot and four inward arrows. No framework
+            default icon remains.
+          </p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
