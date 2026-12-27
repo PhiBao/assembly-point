@@ -294,13 +294,14 @@ export async function evaluateRequirement(
     };
   }
   // Keep only evidence close to the top match (relative relevance floor) so unrelated nearest neighbours
-  // do not muddy the decision. When the top-ranked evidence is a generated record (a fix), it is authoritative.
+  // do not muddy the decision. Generated fix records (conflict resolutions, access activations, contact
+  // verifications) state the current truth and supersede older source-document text; when any appears
+  // near the top, the evidence state and citation use the record(s) only.
   const topScore = matches[0]?.score ?? 0;
   const nearTop = matches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
-  const stateMatches =
-    nearTop[0]?.metadata?.kind === "record"
-      ? nearTop.filter((m) => m.metadata?.kind === "record").slice(0, 2)
-      : nearTop;
+  const recordsNearTop = nearTop.filter((m) => m.metadata?.kind === "record");
+  const stateMatches = recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop;
+  const authoritativeMatch = stateMatches[0] ?? matches[0];
   const state = buildJevEvidenceState(requirement.title, stateMatches, stateMatches.length);
   let jev: { answers: Record<string, number>; model?: string };
   try {
@@ -329,10 +330,10 @@ export async function evaluateRequirement(
     };
   }
 
-  // Citation: the top-ranked evidence chunk must be backed by a Box document and verify against its text.
+  // Citation: the authoritative evidence chunk must be backed by a Box document and verify against its text.
   let citation: { match: PineconeMatch; doc: DocumentRow; quote: string } | null = null;
   {
-    const m = matches[0];
+    const m = authoritativeMatch;
     const docId = Number(m?.metadata?.doc_id);
     const doc = Number.isFinite(docId) ? ctx.docs.find((d) => d.id === docId) : undefined;
     const raw = (m?.text ?? "").replace(/\s+/g, " ").trim();
@@ -344,7 +345,7 @@ export async function evaluateRequirement(
 
   const jevJson = { model: jev.model, answers: { satisfies, contradiction } };
   const evidence: VerdictEvidence = {
-    pineconeScore: matches[0]?.score,
+    pineconeScore: authoritativeMatch?.score,
     jev: { satisfies, contradiction },
     ruleHits: det.hits,
   };

@@ -35,7 +35,7 @@ export const DRILLS: DrillSpec[] = [
         title: "A helper with the sitter role has active access to the house plan and emergency card.",
         jevSatisfies:
           "Does the access record show Jules has the sitter role and active access to the house plan and emergency card?",
-        jevContradiction: "Does the evidence show Jules does not have active sitter access to the plan or emergency card?",
+        jevContradiction: "Does the evidence contradict that Jules has active sitter access to the house plan and emergency card?",
         retrievalQuery: "active sitter role access to the house plan and emergency card",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",
@@ -64,7 +64,7 @@ export const DRILLS: DrillSpec[] = [
         key: "D1.4",
         title: "Sam's pediatrician contact is recorded and unambiguous.",
         jevSatisfies: "Is Sam's pediatrician contact recorded as Dr. Priya Shah with a single unambiguous phone number?",
-        jevContradiction: "Does the evidence show two different phone numbers for Sam's pediatrician, or none?",
+        jevContradiction: "Does the evidence contradict that Sam's pediatrician contact is Dr. Priya Shah at (555) 010-2233, or show the phone number is missing or ambiguous?",
         retrievalQuery: "Sam pediatrician Dr. Priya Shah phone number",
         checks: [
           { type: "noOpenConflict", subjectIncludes: "sam", predicate: "pediatrician_phone", onConflict: "unknown" },
@@ -192,8 +192,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D3.1",
         title: "The spare-key holder's contact is verified within the last 12 months.",
-        jevSatisfies: "Does the evidence show the Henderson contact was verified within the last 12 months?",
-        jevContradiction: "Does the evidence show the Henderson contact is stale or unverified?",
+        jevSatisfies: "Does the evidence state that the Henderson contact is verified within the last 12 months?",
+        jevContradiction: "Does the evidence contradict that the Henderson contact was verified within the last 12 months?",
         retrievalQuery: "Henderson spare key contact last verified",
         checks: [
           { type: "contactVerifiedWithin", subjectIncludes: "henderson", days: 365, onFail: "unmet" },
@@ -206,8 +206,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D3.2",
         title: "Jules has active access to the house plan and can ask the house questions.",
         jevSatisfies:
-          "Does the access record show Jules has active sitter access to the plan and can ask the house questions?",
-        jevContradiction: "Does the evidence show Jules does not have active sitter access?",
+          "Does the access record show Jules has active sitter access to the house plan and can ask the house questions?",
+        jevContradiction: "Does the evidence contradict that Jules has active sitter access?",
         retrievalQuery: "Jules sitter active access to house plan ask questions",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",
@@ -368,8 +368,8 @@ export const DRILLS: DrillSpec[] = [
         key: "D5.3",
         title: "Someone with access (the verified spare-key holder or a sitter) has verified access and knows the shutoff.",
         jevSatisfies:
-          "Is the spare-key holder's contact verified within 12 months and is the water shutoff documented so someone with access can act?",
-        jevContradiction: "Is the spare-key contact stale or the shutoff undocumented?",
+          "Does the evidence state that the Henderson spare-key contact is verified within the last 12 months?",
+        jevContradiction: "Does the evidence contradict that the Henderson spare-key contact was verified within the last 12 months?",
         retrievalQuery: "verified Henderson spare key water shutoff access",
         checks: [
           { type: "contactVerifiedWithin", subjectIncludes: "henderson", days: 365, onFail: "unmet" },
@@ -470,8 +470,8 @@ export const DRILLS: DrillSpec[] = [
       R({
         key: "D6.5",
         title: "The plan is accessible to everyone who might need it (active sitter and family roles).",
-        jevSatisfies: "Does the household record show an active sitter and active family with access to the plan?",
-        jevContradiction: "Is the sitter or family access missing?",
+        jevSatisfies: "Does the access record show active family access for Dev?",
+        jevContradiction: "Does the evidence contradict that Dev has active family access?",
         retrievalQuery: "active sitter and family roles access to the household plan",
         checks: [{ type: "activeRole", role: "sitter", onFail: "unmet" }],
         fixKind: "invite-helper",

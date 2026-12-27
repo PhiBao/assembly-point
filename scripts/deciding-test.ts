@@ -424,11 +424,22 @@ interface CitationVerifier {
 
 /** Verifies every MET verdict by downloading its Box file through the connector and checking SHA-256 + quote substring. */
 function makeCitationVerifier(db: Db, householdId: number, box: BoxService): CitationVerifier {
-  const rows = db.all<{ id: number; name: string; box_file_id: string | null; sha256: string | null; extracted_text: string | null }>(
-    "SELECT id, name, box_file_id, sha256, extracted_text FROM documents WHERE household_id = ?",
-    householdId,
-  );
-  const byBoxId = new Map(rows.filter((r) => r.box_file_id).map((r) => [r.box_file_id as string, r]));
+  interface DocRow {
+    id: number;
+    name: string;
+    box_file_id: string | null;
+    sha256: string | null;
+    extracted_text: string | null;
+  }
+  const loadRows = () =>
+    new Map(
+      db
+        .all<DocRow>("SELECT id, name, box_file_id, sha256, extracted_text FROM documents WHERE household_id = ?", householdId)
+        .filter((r) => r.box_file_id)
+        .map((r) => [r.box_file_id as string, r]),
+    );
+  // Document rows are reloaded before each verification pass: fix routes create new record documents after startup.
+  let byBoxId = loadRows();
   const downloads = new Map<string, { ok: boolean; shaMatch: boolean; text: string | null; error?: string }>();
   const downloadedIds = new Set<string>();
 
@@ -452,6 +463,7 @@ function makeCitationVerifier(db: Db, householdId: number, box: BoxService): Cit
 
   return {
     async verifyVerdicts(verdicts: VerdictLike[]) {
+      byBoxId = loadRows();
       const out: Record<string, CitationVerdict> = {};
       for (const v of verdicts) {
         if (v.status !== "met") continue;

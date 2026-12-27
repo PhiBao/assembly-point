@@ -6,10 +6,11 @@ import {
   FactNotFoundError,
   getDemoHousehold,
   getFact,
+  listFacts,
   resolveConflict,
   verifyFact,
 } from "../services/facts";
-import { createEvidenceRecord, upsertFactChunk } from "../services/records";
+import { contactVerificationRecordText, conflictResolutionRecordText, createEvidenceRecord, upsertFactChunk } from "../services/records";
 import { logAudit } from "../services/audit";
 
 /**
@@ -35,10 +36,13 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
     try {
       const res = resolveConflict(ctx.db, household.id, conflictId, factId, "Demo owner");
       const winner = res.winningFact;
-      const recordText =
-        `Conflict resolved: ${winner.subject} ${winner.predicate} is ${winner.value}. ` +
-        `This is the single current, unambiguous value; ${res.supersededIds.length} other record(s) were superseded. ` +
-        `Chosen from: ${winner.quote ?? winner.value}`;
+      const recordText = conflictResolutionRecordText({
+        subject: winner.subject,
+        predicate: winner.predicate,
+        value: winner.value,
+        quote: winner.quote,
+        day: new Date().toISOString().slice(0, 10),
+      });
       const record = await createEvidenceRecord(ctx, household, {
         namePrefix: `conflict-${winner.predicate}`,
         text: recordText,
@@ -113,10 +117,21 @@ export function registerFixRoutes(app: Hono, ctx: AppContext): void {
       const fact = verifyFact(ctx.db, household.id, factId);
       const when = fact.verified_at!;
       const day = when.slice(0, 10);
-      const recordText =
-        `Contact verification record. ${fact.subject} (${fact.predicate}) — ${fact.value}. ` +
-        `Verified within the last 12 months on ${day} by the owner. Current status: verified. ` +
-        `This supersedes the earlier last-verified date ${before.verified_at ? before.verified_at.slice(0, 10) : "(none)"}.`;
+      const nowMs = Date.now();
+      const verifiedContacts = listFacts(ctx.db, household.id, { activeOnly: true })
+        .filter((f) => {
+          if (f.predicate !== "emergency_contact" || !f.verified_at) return false;
+          const t = Date.parse(f.verified_at);
+          return Number.isFinite(t) && nowMs - t >= 0 && nowMs - t <= 365 * 86400000;
+        })
+        .map((f) => ({ subject: f.subject, value: f.value, verifiedAt: f.verified_at as string }));
+      const recordText = contactVerificationRecordText({
+        subject: fact.subject,
+        predicate: fact.predicate,
+        value: fact.value,
+        day,
+        verifiedContacts,
+      });
       const record = await createEvidenceRecord(ctx, household, {
         namePrefix: `verify-${fact.subject}`,
         text: recordText,

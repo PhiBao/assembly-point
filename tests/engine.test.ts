@@ -18,6 +18,8 @@ import {
 } from "../server/src/services/facts";
 import { DrillEngineDeps, DecisionModel, getDrillRun, getLatestDrillRun, redactVerdictsForRole, runDrill } from "../server/src/services/drills";
 import { EvidenceRetriever, chunkDocumentText } from "../server/src/services/retrieval";
+import { contactVerificationRecordText } from "../server/src/services/records";
+import { ACCESS_RECORD_TEXT } from "../shared/src/constants";
 import type { PineconeMatch } from "../server/src/services/pinecone";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -29,9 +31,6 @@ const NOW = new Date("2026-12-26T22:00:00.000Z");
 const GEN = "testgen";
 const HOUSEHOLD_ID = 1;
 const NAMESPACES = { docs: "docs", facts: "facts", answers: "answers", drills: "drills" };
-
-const ACCESS_RECORD_TEXT =
-  "Active roles: sitter (Jules), family (Dev), owner (Maya). Access record: Jules has active sitter access to the house plan and emergency card, and can ask the house questions about the home, pets and emergency information.";
 
 const STOP = new Set([
   "the", "and", "for", "with", "that", "this", "from", "into", "has", "are", "was", "have", "about", "after", "your", "you",
@@ -399,6 +398,82 @@ describe("golden household drill engine", () => {
         if (v === "met") expect(after.get(k), `${label} regressed ${k}`).toBe("met");
       }
     }
+  });
+
+  it("treats a generated fix record near the top as authoritative over a stale source document (state + citation)", async () => {
+    const { db } = seedGolden();
+    const henderson = listFacts(db, HOUSEHOLD_ID, { activeOnly: true }).find(
+      (f) => f.predicate === "emergency_contact" && f.subject.toLowerCase().includes("henderson"),
+    )!;
+    const verifiedAt = "2026-12-26T23:03:56.000Z";
+    db.run("UPDATE facts SET verified_at = ? WHERE id = ?", verifiedAt, henderson.id);
+    const recText = contactVerificationRecordText({
+      subject: "Henderson family",
+      predicate: "emergency_contact",
+      value: "(555) 010-6622",
+      day: "2026-12-26",
+      verifiedContacts: [
+        { subject: "Rosa Alvarez", value: "(555) 010-5501", verifiedAt: "2026-11-30T00:00:00Z" },
+        { subject: "Henderson family", value: "(555) 010-6622", verifiedAt },
+      ],
+    });
+    const recDoc = insertDocument(db, {
+      householdId: HOUSEHOLD_ID,
+      boxFileId: "box-record-verify-henderson",
+      name: "record-verify-henderson.txt",
+      category: "records",
+      sensitivity: "household",
+      mime: "text/plain",
+      extractedText: recText,
+      source: "record",
+      uploadedBy: "Maya",
+    });
+    const staleDoc = listDocuments(db, HOUSEHOLD_ID).find((d) => d.name === "neighbor-key-note.md")!;
+    const base = new MockRetriever(db, GEN);
+    const retriever: EvidenceRetriever = {
+      async searchDocuments(namespace, query, opts) {
+        if (namespace === "docs" && query.includes("Henderson spare key contact last verified")) {
+          // Stale source doc ranks slightly above the new record; both are inside the 95% relative floor.
+          return [
+            {
+              id: "stale-doc",
+              score: 0.868,
+              text: staleDoc.extracted_text ?? "",
+              metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(staleDoc.id), doc_name: staleDoc.name, kind: "doc" },
+            },
+            {
+              id: "verify-record",
+              score: 0.866,
+              text: recText,
+              metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(recDoc.id), doc_name: recDoc.name, kind: "record" },
+            },
+          ];
+        }
+        return base.searchDocuments(namespace, query, opts);
+      },
+    };
+    const states: string[] = [];
+    const decision: DecisionModel = {
+      async ask(state) {
+        states.push(state);
+        return { model: "mock-jev", answers: { satisfies: 0.95, contradiction: 0.02 }, ms: 1 };
+      },
+    };
+    const res = await runDrill(deps(db, { retriever, decision, now: () => new Date("2026-12-26T23:10:00Z") }), {
+      householdId: HOUSEHOLD_ID,
+      drillKey: "sitter-locked-out",
+      actor: "Maya",
+      actorRole: "owner",
+    });
+    const d31 = res.verdicts.find((v) => v.requirementKey === "D3.1")!;
+    expect(d31.status).toBe("met");
+    expect(d31.evidence.documentName).toBe(recDoc.name);
+    expect(d31.evidence.boxFileId).toBe("box-record-verify-henderson");
+    expect(d31.evidence.quote).toContain("Contact verification record");
+    expect(d31.evidence.pineconeScore).toBeCloseTo(0.866);
+    const d31State = states.find((s) => s.includes("spare-key holder's contact"))!;
+    expect(d31State).toContain("Contact verification record");
+    expect(d31State).not.toContain("Last verified: 2024-09-10");
   });
 
   it("redacts owner-only citations for family viewers without changing the verdict", async () => {

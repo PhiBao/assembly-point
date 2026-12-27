@@ -23,6 +23,72 @@ function slugify(s: string): string {
     .slice(0, 48) || "record";
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Generated conflict-resolution record text. States the single current value and its source line. */
+export function conflictResolutionRecordText(input: {
+  subject: string;
+  predicate: string;
+  value: string;
+  quote: string | null;
+  day: string;
+}): string {
+  const label = input.predicate.replace(/_/g, " ");
+  return (
+    `Current record — ${input.subject}'s ${label}: ${input.value}. ` +
+    `The owner resolved the conflicting records on ${input.day} and confirmed this is the single current ${label} for ${input.subject}. ` +
+    `Source line: ${input.quote ?? input.value}.`
+  );
+}
+
+/** Generated contact-verification record text. Lists all emergency contacts currently verified within 12 months. */
+export function contactVerificationRecordText(input: {
+  subject: string;
+  predicate: string;
+  value: string;
+  day: string;
+  verifiedContacts: Array<{ subject: string; value: string; verifiedAt: string }>;
+}): string {
+  const list = input.verifiedContacts
+    .map((c) => `${c.subject} — ${c.value} (verified ${c.verifiedAt.slice(0, 10)})`)
+    .join("; ");
+  return (
+    `Contact verification record. On ${input.day} the owner verified ${input.subject} (${input.predicate}) — ${input.value}. ` +
+    `Emergency contacts verified within the last 12 months: ${input.verifiedContacts.length} total. ${list}.`
+  );
+}
+
+/**
+ * Document indexes are eventually consistent: poll until the new record's first chunk is searchable so an
+ * immediate drill re-run sees the fix rather than stale source-document evidence.
+ */
+async function waitForSearchable(
+  pinecone: PineconeService,
+  namespace: string,
+  doc: DocumentRow,
+  queryText: string,
+  timeoutMs = 20000,
+): Promise<boolean> {
+  const chunkId = docChunkId(doc.id, 0);
+  const started = Date.now();
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const matches = await pinecone.searchDocuments(namespace, queryText.slice(0, 800), {
+        topK: 3,
+        filter: { doc_id: { $eq: String(doc.id) } },
+        includeFields: ["chunk_text", "doc_id", "doc_name", "kind"],
+        postFilter: (m) => m.id === chunkId && Number(m.metadata?.doc_id) === doc.id,
+      });
+      if (matches.some((m) => m.id === chunkId)) return true;
+    } catch {
+      /* transient gateway/Pinecone error — retry until the deadline */
+    }
+    if (Date.now() - started >= timeoutMs) break;
+    await sleep(600);
+  }
+  return false;
+}
+
 /**
  * Create a Box-backed evidence record document and index it in Pinecone (docs namespace).
  * Used for voice/text facts, conflict resolutions, contact verifications, and access activations.
@@ -69,13 +135,14 @@ export async function createEvidenceRecord(
     }),
   }));
   await deps.pinecone.upsertDocuments(deps.config.pineconeNamespaces.docs, records);
+  const searchable = await waitForSearchable(deps.pinecone, deps.config.pineconeNamespaces.docs, doc, records[0]?.text ?? text);
   logAudit(deps.db, {
     householdId: household.id,
     actorKind: "person",
     actorRole: input.actor ? "owner" : "system",
     action: "record.create",
     target: doc.name,
-    meta: { docId: doc.id, category: doc.category, sensitivity: doc.sensitivity },
+    meta: { docId: doc.id, category: doc.category, sensitivity: doc.sensitivity, searchable },
   });
   return doc;
 }
