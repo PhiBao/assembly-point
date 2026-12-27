@@ -47,6 +47,13 @@ function readManifest(): FixtureManifest {
 export async function wipeDemo(ctx: AppContext): Promise<{ wiped: boolean }> {
   const existing = getDemoHousehold(ctx.db);
   if (!existing) return { wiped: false };
+  // Release any WorkOS organization bound to the demo household so the next sign-in re-binds the new row.
+  const orgBindings = ctx.db.all<{ key: string }>(
+    "SELECT key FROM settings WHERE key LIKE 'workos.org_household.%' AND value = ?",
+    String(existing.id),
+  );
+  for (const b of orgBindings) ctx.db.run("DELETE FROM settings WHERE key = ?", b.key);
+  ctx.db.run("DELETE FROM settings WHERE key = ?", `household.workos_org.${existing.id}`);
   ctx.db.run("DELETE FROM audit_events WHERE household_id = ?", existing.id);
   ctx.db.run("DELETE FROM households WHERE id = ?", existing.id);
   for (const key of ["demo.household_id", "demo.generation"]) {

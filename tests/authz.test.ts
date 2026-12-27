@@ -6,6 +6,7 @@ import { openDb, type Db } from "../server/src/db";
 import type { AppEnv } from "../server/src/auth/middleware";
 import type { WorkOsAuth, WorkOsIdentity } from "../server/src/auth/workos";
 import type { Role } from "../shared/src/types";
+import { wipeDemo } from "../server/src/services/demo";
 
 const APP_URL = "http://localhost:8080";
 const SECRET = "test-session-secret-0123456789abcdef";
@@ -464,6 +465,23 @@ describe("T12 WorkOS AuthKit routes and session resolution", () => {
     fake.exchangeResult = { sealedSession: "sealed-test", identity: IDENTITY.unknownOrg };
     res = await app.request(`/auth/callback?code=good-code&state=st`, { headers: { cookie: jar.header() } });
     expect(res.headers.get("location")).toBe("/?auth_error=org_not_linked");
+  });
+
+  it("clears WorkOS org bindings when the demo household is wiped so a reset demo can re-bind", async () => {
+    const { ctx, db } = setup();
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'workos.org_household.org_test'")).toBeUndefined();
+    // Bind via a WorkOS identity resolving to the configured org's demo household.
+    const resolved = await ctx.auth.resolveWorkOsIdentity(IDENTITY.ownerHousehold1);
+    expect(resolved.ok).toBe(true);
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'workos.org_household.org_test'")?.value).toBe("1");
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'household.workos_org.1'")?.value).toBe("org_test");
+    db.run("INSERT INTO settings (key, value, updated_at) VALUES ('workos.org_household.org_other', '2', '2026-12-27T00:00:00Z')");
+    const out = await wipeDemo(ctx);
+    expect(out.wiped).toBe(true);
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'workos.org_household.org_test'")).toBeUndefined();
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'household.workos_org.1'")).toBeUndefined();
+    // Bindings for other households are left alone.
+    expect(db.get<{ value: string }>("SELECT value FROM settings WHERE key = 'workos.org_household.org_other'")?.value).toBe("2");
   });
 
   it("invalid or unknown WorkOS cookies yield 401 and do not fall back to demo", async () => {
