@@ -113,7 +113,9 @@ export class WorkOsAuth {
     if (!this.enabled) throw new WorkOsAuthError("workos_not_configured", "WorkOS is not configured.");
     let res: any;
     try {
-      res = await this.pub.userManagement.authenticateWithCode({
+      // Public PKCE exchange: authenticateWithCodeAndVerifier sends client_id + code_verifier with no client secret.
+      // Sealing is done locally by the SDK (the admin client's placeholder key enables sealing and is stripped by the gateway fetch).
+      res = await this.admin.userManagement.authenticateWithCodeAndVerifier({
         code,
         codeVerifier,
         clientId: this.opts.clientId,
