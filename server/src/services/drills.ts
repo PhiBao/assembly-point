@@ -42,6 +42,13 @@ const JEV_CONTRADICTION_CRITERIA = {
   false: "The evidence supports it or says nothing against it.",
 };
 
+/**
+ * Requirements fixed by creating a generated current-state record (conflict resolution, role access,
+ * contact verification). For these, a generated record near the top supersedes older source-document text.
+ * Document-upload requirements stay document-backed; records never override their documents.
+ */
+const RECORD_AUTHORITATIVE_FIX_KINDS: ReadonlySet<string> = new Set(["resolve-conflict", "invite-helper", "verify-contact"]);
+
 export interface DrillEngineDeps {
   db: Db;
   retriever?: EvidenceRetriever | null;
@@ -294,13 +301,15 @@ export async function evaluateRequirement(
     };
   }
   // Keep only evidence close to the top match (relative relevance floor) so unrelated nearest neighbours
-  // do not muddy the decision. Generated fix records (conflict resolutions, access activations, contact
-  // verifications) state the current truth and supersede older source-document text; when any appears
-  // near the top, the evidence state and citation use the record(s) only.
+  // do not muddy the decision. For record-based requirements (conflict resolution, role access, contact
+  // verification), generated records state the current truth and supersede older source-document text when
+  // they appear near the top. Document-upload requirements ignore generated records and stay document-backed.
   const topScore = matches[0]?.score ?? 0;
   const nearTop = matches.filter((m, i) => i === 0 || m.score >= topScore * 0.95).slice(0, 3);
-  const recordsNearTop = nearTop.filter((m) => m.metadata?.kind === "record");
-  const stateMatches = recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop;
+  const recordsAllowed = RECORD_AUTHORITATIVE_FIX_KINDS.has(requirement.fixKind);
+  const recordsNearTop = recordsAllowed ? nearTop.filter((m) => m.metadata?.kind === "record") : [];
+  const stateMatches =
+    recordsNearTop.length > 0 ? recordsNearTop.slice(0, 2) : nearTop.filter((m) => recordsAllowed || m.metadata?.kind !== "record");
   const authoritativeMatch = stateMatches[0] ?? matches[0];
   const state = buildJevEvidenceState(requirement.title, stateMatches, stateMatches.length);
   let jev: { answers: Record<string, number>; model?: string };

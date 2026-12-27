@@ -476,6 +476,42 @@ describe("golden household drill engine", () => {
     expect(d31State).not.toContain("Last verified: 2024-09-10");
   });
 
+  it("keeps upload-document requirements document-backed when a generated record is near the top", async () => {
+    const { db } = seedGolden();
+    const access = addAccessRecord(db);
+    const docs = listDocuments(db, HOUSEHOLD_ID);
+    const passport = docs.find((d) => d.name === "passport-maya.md")!;
+    const insurance = docs.find((d) => d.name === "health-insurance-card.md")!;
+    const base = new MockRetriever(db, GEN);
+    const retriever: EvidenceRetriever = {
+      async searchDocuments(namespace, query, opts) {
+        if (namespace === "docs" && query.includes("passport copy and health insurance card")) {
+          return [
+            { id: "p", score: 0.799, text: passport.extracted_text ?? "", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "owner_only", doc_id: String(passport.id), doc_name: passport.name, kind: "doc" } },
+            { id: "i", score: 0.784, text: insurance.extracted_text ?? "", metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(insurance.id), doc_name: insurance.name, kind: "doc" } },
+            { id: "r", score: 0.78, text: ACCESS_RECORD_TEXT, metadata: { household_id: HOUSEHOLD_ID, generation: GEN, sensitivity: "household", doc_id: String(access.id), doc_name: access.name, kind: "record" } },
+          ];
+        }
+        return base.searchDocuments(namespace, query, opts);
+      },
+    };
+    const states: string[] = [];
+    const decision: DecisionModel = {
+      async ask(state) {
+        states.push(state);
+        return { model: "mock-jev", answers: { satisfies: 0.95, contradiction: 0.02 }, ms: 1 };
+      },
+    };
+    const res = await runDrill(deps(db, { retriever, decision }), { householdId: HOUSEHOLD_ID, drillKey: "phone-stolen", actor: "Maya", actorRole: "owner" });
+    const d42 = res.verdicts.find((v) => v.requirementKey === "D4.2")!;
+    expect(d42.status).toBe("met");
+    expect(d42.evidence.documentName).toBe("passport-maya.md");
+    expect(d42.evidence.pineconeScore).toBeCloseTo(0.799);
+    const d42State = states.find((s) => s.includes("passport and insurance"))!;
+    expect(d42State).toContain("passport");
+    expect(d42State).not.toContain("Active roles");
+  });
+
   it("redacts owner-only citations for family viewers without changing the verdict", async () => {
     const { db } = seedGolden();
     const res = await runDrill(deps(db), { householdId: HOUSEHOLD_ID, drillKey: "phone-stolen", actor: "Maya" });
