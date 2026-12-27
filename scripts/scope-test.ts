@@ -206,11 +206,6 @@ function seed(db: Db) {
   const f5 = fact(2, "House", "wifi_guest", M.h2Value, "household", d4);
 
   db.run(
-    "INSERT INTO conflicts (id, household_id, subject_key, predicate, fact_ids_json, status, created_at) VALUES (1, 1, 'sam', 'pediatrician_phone', ?, 'open', ?)",
-    JSON.stringify([f1.id, f2.id]),
-    NOW,
-  );
-  db.run(
     "INSERT INTO conflicts (id, household_id, subject_key, predicate, fact_ids_json, status, created_at) VALUES (2, 2, 'house', 'wifi_guest', ?, 'open', ?)",
     JSON.stringify([f5.id, f5.id]),
     NOW,
@@ -418,7 +413,7 @@ async function runLiveProbes(baseUrlRaw: string): Promise<{ probes: Probe[]; com
   record("csrf", "demo session rejects wrong Origin", "anon", "POST", "/api/demo/session", await guardClient.request("POST", "/api/demo/session", { json: { view: "owner" }, origin: "https://evil.example" }), [403], [], ['"bad_origin"']);
   record("csrf", "demo session rejects missing CSRF token", "anon", "POST", "/api/demo/session", await guardClient.request("POST", "/api/demo/session", { json: { view: "owner" }, origin, csrf: null }), [403], [], ['"csrf_invalid"']);
 
-  for (const route of ["/api/household", "/api/facts", "/api/documents", "/api/drills", "/api/people", "/api/questions", "/api/watch", "/api/card", "/api/artifacts"]) {
+  for (const route of ["/api/household", "/api/facts", "/api/documents", "/api/drills", "/api/people", "/api/questions", "/api/watch", "/api/card", "/api/artifacts", "/api/handoff/helper-preview"]) {
     record("unauth", `401 on ${route}`, "anon", "GET", route, await anon.request("GET", route), [401], livePrivateMarkers);
   }
 
@@ -434,6 +429,7 @@ async function runLiveProbes(baseUrlRaw: string): Promise<{ probes: Probe[]; com
     "/api/watch",
     "/api/artifacts",
     "/api/documents/1/download",
+    "/api/handoff/helper-preview",
   ]) {
     record("sitter", `sitter 403 on GET ${route}`, "sitter", "GET", route, await sitter.request("GET", route), [403], livePrivateMarkers);
   }
@@ -453,6 +449,7 @@ async function runLiveProbes(baseUrlRaw: string): Promise<{ probes: Probe[]; com
   record("owner", "household overview owner role", "owner-demo", "GET", "/api/household", await owner.request("GET", "/api/household"), [200], [], ['"viewerRole":"owner"', '"The Alvarez House"']);
   record("owner", "owner sees owner-only + family facts", "owner-demo", "GET", "/api/facts", await owner.request("GET", "/api/facts"), [200], ["conn_"], ["levothyroxine", "passport_expiry"]);
   record("owner", "owner ICE card includes family medication", "owner-demo", "GET", "/api/card", await owner.request("GET", "/api/card"), [200], [], ["levothyroxine", "peanut", "Owner view"]);
+  record("owner", "owner helper preview is scoped with no owner/family leaks", "owner-demo", "GET", "/api/handoff/helper-preview", await owner.request("GET", "/api/handoff/helper-preview"), [200], ["levothyroxine", "passport-maya.md", "2027-04-15", "X00000000", "PR-2299-1"], ["reachable", "gated", "Jules", "kitchen cabinet", "human usability trials have not been run"]);
   record("owner", "owner people list includes own email", "owner-demo", "GET", "/api/people", await owner.request("GET", "/api/people"), [200], [], ["Maya Alvarez", "maya@alvarez.example"]);
   record("owner", "owner documents list includes owner-only + family docs", "owner-demo", "GET", "/api/documents", await owner.request("GET", "/api/documents"), [200], [], ["passport-maya.md", "medication-list.md"]);
   record("demo", "demo owner cannot invite", "owner-demo", "POST", "/api/people/invite", await owner.request("POST", "/api/people/invite", { json: { email: "outsider@example.test", role: "family" } }), [403], [], ['"demo_restricted"']);

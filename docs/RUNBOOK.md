@@ -49,7 +49,7 @@ Deepgram `nova-3` / `aura-2-thalia-en`.
 ```
 {"rules":[
   {"domain":"api.workos.com","action":"allow"},
-  {"domain":"api.box.com","action":"allow"},
+  {"domain":"*.box.com","action":"allow"},
   {"domain":"*","action":"deny"}
 ]}
 ```
@@ -58,8 +58,10 @@ Why these two (verified by deny-all tests, see `docs/SECURITY.md` §8):
 
 - `api.workos.com` — the WorkOS Node SDK's `jose` remote JWKS fetch uses the global fetch instead of
   the gateway-routed fetch; no credential is sent (public JWKS only).
-- `api.box.com` — the Box connector's OAuth token refresh needs this domain; API/upload/download calls
-  still go through the gateway.
+- `*.box.com` — the Box connector's OAuth token refresh needs Box domains outbound; API/upload/download
+  calls still go through the gateway. T23 found `api.box.com` sufficient at first, but a later refresh in T28
+  failed `oauth_unreachable` with only `api.box.com` allowed while `*.box.com` restored it (still Box-only;
+  no credential leaves the gateway).
 
 All other outbound traffic (including DNS and raw IP) is denied. Deploying from inside the Sprite
 needs git/pnpm network access; see §4 for the temporary-allow procedure.
@@ -97,12 +99,12 @@ allows it, then restores the minimal policy:
 ```sh
 export PATH="$HOME/.fly/bin:$PATH"
 # 1. temporarily allow GitHub for fetch/install
-printf '{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"github.com","action":"allow"},{"domain":"*","action":"deny"}]}' \
+printf '{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*.box.com","action":"allow"},{"domain":"github.com","action":"allow"},{"domain":"*","action":"deny"}]}' \
   | fly sprites network-policy set -o kiter -s assembly-point --file - --yes
 # 2. checkpoint + pull + build + restart + health
 ./scripts/deploy.sh
 # 3. restore final minimum policy
-printf '{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"*","action":"deny"}]}' \
+printf '{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*.box.com","action":"allow"},{"domain":"*","action":"deny"}]}' \
   | fly sprites network-policy set -o kiter -s assembly-point --file - --yes
 curl -fsS https://assembly-point-hl3m.sprites.app/api/health
 ```
@@ -219,11 +221,11 @@ audited.
 |---|---|
 | `/api/health` times out on first request | Cold wake from sleep (~1–4 s); retry after a few seconds. If spend limit reached, raise limit (do not without founder) or wait for UTC month rollover. |
 | Deploy fails `Could not resolve host: github.com` | Expected under final egress policy; add temporary `github.com` allow, deploy, restore final policy (§4). |
-| Box call fails `Gateway HTTP 500 (box)` with `oauth_unreachable` | Box OAuth refresh needs `api.box.com` allowed in Sprite network policy; confirm final policy (§2). |
+| Box call fails `Gateway HTTP 500 (box)` with `oauth_unreachable` | Box OAuth refresh needs Box domains allowed in Sprite network policy (`*.box.com` currently); confirm final policy (§2). |
 | WorkOS callback works but `/api/me` is 401 | SDK JWKS fetch needs `api.workos.com` allowed in egress policy; check policy. Also confirm `WORKOS_COOKIE_PASSWORD` unchanged since cookie was sealed. |
 | Sign-in redirects `/?auth_error=state_mismatch` or `exchange_failed` | OAuth state cookie expired (>10 min) or callback URL mismatch; restart from `/auth/login`; verify `WORKOS_REDIRECT_URI` matches registered redirect URI and `api.workos.com` egress. |
 | `git fetch`/`pnpm install` fails inside Sprite | Same temporary `github.com` egress allow as deploy; pnpm store is cached for lockfile. |
-| Reset fails `not_seeded` / missing Box folder | Verify Box connector allowed and `BOX_ROOT_FOLDER_ID`; ensure egress allows `api.box.com`; rerun reset. |
+| Reset fails `not_seeded` / missing Box folder | Verify Box connector allowed and `BOX_ROOT_FOLDER_ID`; ensure egress allows `*.box.com` (Box OAuth refresh); rerun reset. |
 | `GET /api/proof` shows pending scope/zero-key | Run `pnpm tsx scripts/scope-test.ts --api --base-url=<url>` and `./scripts/zero-keys.sh` (writes `evidence/`), commit; or check evidence files exist in repo. |
 | Watch automation non-zero | `fly sprites automations get -o kiter -s assembly-point readiness-watch` → `last_error`; run `/bin/sh /home/sprite/assembly-point/scripts/watch.sh` via exec; check `WATCH_TOKEN` in Sprite `.env` and `watch_runs.error`. |
 | 429 from Ask/Voice/Drill/Upload | In-memory budget exhausted for this IP/day; wait for `Retry-After` (UTC day boundary for global budgets). Restarting the service clears in-memory counters. |

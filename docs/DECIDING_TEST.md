@@ -1,4 +1,6 @@
-# Deciding test — final result: PASS on `0f3da09` (Wave 2 release re-run)
+# Deciding test — Wave 2 result: PASS on `0f3da09` (Wave 3 recheck: see `docs/RECHECK.md`)
+
+> **Update (T28, 2026-12-27):** this file records the Wave 2 release evidence on `0f3da09`. The post-Wave-3 recheck on build `3ee0fc2` is in `docs/RECHECK.md` and `evidence/recheck-wave3.{json,md}`; new runs are appended to `evidence/runs/` and `evidence/deciding-test.json` (history preserved).
 
 Run date: 2026-12-27 (UTC). Build under test: commit `0f3da09` (deployed on Sprite `assembly-point`, https://assembly-point-hl3m.sprites.app, real Box / Pinecone / TypeSafe Jev / OpenRouter connectors, egress locked down to `api.workos.com` + `api.box.com` with `*` denied). The original pass was on `c431676`; T23 re-ran the full deciding test on the Wave 2 release build through the deployed HTTP API with a real demo owner session (Origin + CSRF) after a clean demo reset. Thresholds were never changed from D10: **MET** requires deterministic checks pass + Box-verified citation quote + Jev `satisfies ≥ 0.85` and `contradiction ≤ 0.10`; UNMET on hard deterministic failure or `satisfies ≤ 0.20`; otherwise UNKNOWN.
 

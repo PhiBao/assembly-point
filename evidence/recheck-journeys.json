@@ -1,0 +1,133 @@
+{
+  "event": "recheck-journeys",
+  "at": "2026-12-27T03:44:55.050Z",
+  "logins": {
+    "sitter": 200,
+    "owner": 200
+  },
+  "questionsOpenBefore": 0,
+  "sitterConflict": [
+    {
+      "status": 200,
+      "kind": "conflict",
+      "refused": "refused",
+      "hasNumber": false,
+      "optionCount": 0,
+      "questionId": null
+    },
+    {
+      "status": 200,
+      "kind": "conflict",
+      "refused": "refused",
+      "hasNumber": false,
+      "optionCount": 0,
+      "questionId": null
+    },
+    {
+      "status": 200,
+      "kind": "conflict",
+      "refused": "refused",
+      "hasNumber": false,
+      "optionCount": 0,
+      "questionId": null
+    }
+  ],
+  "questionsOpenAfter": 0,
+  "sitterPickup": {
+    "status": 200,
+    "kind": "answered",
+    "answer": "From the house's book: “Authorized adults: - Maya Alvarez (mother) - Dev Alvarez (father) - Rosa Alvarez (grandmother)”",
+    "doc": "pickup-authorization.md",
+    "quote": "Authorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)",
+    "extraction": "structured"
+  },
+  "sitterEpinephrine": {
+    "status": 200,
+    "kind": "answered",
+    "answer": "From the house's book: “Epinephrine: two auto-injectors — one kept in the kitchen cabinet, one in the school health office.”",
+    "doc": "pediatric-record-2026.md",
+    "quote": "Epinephrine: two auto-injectors — one kept in the kitchen cabinet, one in the school health office.",
+    "extraction": "structured"
+  },
+  "sitterJulesCollect": {
+    "status": 200,
+    "kind": "answered",
+    "answer": "From the house's book: “Authorized adults: - Maya Alvarez (mother) - Dev Alvarez (father) - Rosa Alvarez (grandmother)” Jules is not on the signed pickup list. An owner note alone is not authorization.",
+    "doc": "pickup-authorization.md",
+    "quote": "Authorized adults:\n- Maya Alvarez (mother)\n- Dev Alvarez (father)\n- Rosa Alvarez (grandmother)",
+    "extraction": "structured"
+  },
+  "sitterCard": {
+    "status": 200,
+    "scopeNote": "Sitter view — owner-only and family-only documents stay private. This card shows household-visible information only. 1 conflicting record set hidden until Maya resolves it in the book.",
+    "pickupLines": [
+      "Signed authorization on file (pickup-authorization.md)",
+      "Authorized adults:",
+      "Maya Alvarez (mother)",
+      "Dev Alvarez (father)",
+      "Rosa Alvarez (grandmother)"
+    ],
+    "medicalLines": [
+      "Sam: severe peanut allergy",
+      "Epinephrine auto-injectors: kitchen cabinet; school health office"
+    ],
+    "hasFamilyMeds": false,
+    "hasOwnerOnly": false
+  },
+  "ownerConflict": {
+    "status": 200,
+    "kind": "conflict",
+    "answerHasNumber": false,
+    "optionValues": [
+      "(555) 010-2233",
+      "(555) 010-2299"
+    ],
+    "optionDocs": [
+      {
+        "value": "(555) 010-2233",
+        "documentName": "health-insurance-card.md",
+        "hasQuote": true
+      },
+      {
+        "value": "(555) 010-2233",
+        "documentName": "pediatric-record-2026.md",
+        "hasQuote": true
+      },
+      {
+        "value": "(555) 010-2299",
+        "documentName": "allergy-action-plan.md",
+        "hasQuote": true
+      }
+    ],
+    "questionId": null
+  },
+  "ownerCard": {
+    "status": 200,
+    "hasConflictedPhones": false
+  },
+  "helperPreview": {
+    "status": 200,
+    "helperName": "Jules",
+    "helperActive": false,
+    "childName": "Sam",
+    "pickupAdults": [
+      "Maya Alvarez",
+      "Dev Alvarez",
+      "Rosa Alvarez"
+    ],
+    "epinephrineLocations": [
+      "kitchen cabinet",
+      "school health office"
+    ],
+    "checks": {
+      "D1.1": false,
+      "D1.2": false,
+      "D1.5": true
+    },
+    "hasEvaluationDisclosure": true,
+    "leaksFamily": false,
+    "leaksOwner": false
+  },
+  "pass": true,
+  "commit": "3ee0fc2"
+}

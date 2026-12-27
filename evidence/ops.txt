@@ -88,3 +88,7 @@ checks: health; logged-out landing; proof (7 connectors configured, deciding tes
   rate limit 429 on 21st same-IP Ask with Retry-After; demo sitter session with vault/drills 403 and household facts/card only;
   reset script via fly exec (household 25: 12 docs, 12 facts, 1 conflict, 6 runs) and clean post-reset state
   (12 docs, 6 drills, 1 open conflict, 0 open questions).
+
+== T28 policy update ==
+network policy (current): {"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*.box.com","action":"allow"},{"domain":"*","action":"deny"}]}
+note: T28 recheck on 3ee0fc2; Box OAuth refresh required *.box.com after api.box.com-only failed oauth_unreachable; all calls still via sprite.internal gateway, no credentials in Sprite.

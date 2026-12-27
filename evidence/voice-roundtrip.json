@@ -1,7 +1,7 @@
 {
   "version": "voice-roundtrip-v1",
-  "recordedAt": "2026-12-27T02:08:09.320Z",
-  "commit": "0f3da09",
+  "recordedAt": "2026-12-27T03:42:14.788Z",
+  "commit": "3ee0fc2",
   "baseUrl": "http://127.0.0.1:8080",
   "pins": {
     "sttModel": "nova-3",
@@ -19,7 +19,7 @@
       "n": 1,
       "askedText": "Can Milo have cheese?",
       "expected": "answered",
-      "audioBytes": 71084,
+      "audioBytes": 76844,
       "transcript": "Can Milo have cheese?",
       "intelligible": true,
       "keyTermsHit": [
@@ -31,7 +31,7 @@
       "kind": null,
       "answer": "From the house's book: “Diet: no dairy.”",
       "citation": {
-        "documentId": 268,
+        "documentId": 344,
         "documentName": "vet-record-milo.md",
         "boxFileId": "2681425888198",
         "quote": "Diet: no dairy.",
@@ -39,23 +39,23 @@
         "pineconeScore": 0.7977034,
         "jev": {
           "supported": 0.97,
-          "answers_question": 0.95
+          "answers_question": 0.94
         }
       },
       "questionId": null,
-      "ms": 136,
+      "ms": 129,
       "timings": {
-        "retrievalMs": 84,
-        "jevMs": 47,
-        "ttsMs": 1940,
-        "audioMs": 247
+        "retrievalMs": 57,
+        "jevMs": 66,
+        "ttsMs": 1119,
+        "audioMs": 48
       },
-      "wallMs": 2333,
+      "wallMs": 1306,
       "tts": {
         "requested": true,
         "contentType": "audio/mpeg",
-        "base64Chars": 28992,
-        "audioBytes": 21744,
+        "base64Chars": 26688,
+        "audioBytes": 20016,
         "playable": true,
         "ttsError": null
       },
@@ -65,7 +65,7 @@
       "n": 2,
       "askedText": "Where is the water main shutoff?",
       "expected": "answered",
-      "audioBytes": 84524,
+      "audioBytes": 78764,
       "transcript": "Where is the water main shut off?",
       "intelligible": true,
       "keyTermsHit": [
@@ -76,7 +76,7 @@
       "kind": null,
       "answer": "From the house's book: “Water main shutoff: front yard, left of the porch, under the blue valve cover.”",
       "citation": {
-        "documentId": 275,
+        "documentId": 351,
         "documentName": "house-notes.md",
         "boxFileId": "2681428715146",
         "quote": "Water main shutoff: front yard, left of the porch, under the blue valve cover.",
@@ -88,20 +88,20 @@
         }
       },
       "questionId": null,
-      "ms": 176,
+      "ms": 112,
       "timings": {
-        "retrievalMs": 115,
-        "jevMs": 59,
-        "audioMs": 315
+        "retrievalMs": 58,
+        "jevMs": 50,
+        "audioMs": 48
       },
-      "wallMs": 497,
+      "wallMs": 167,
       "grounded": true
     },
     {
       "n": 3,
       "askedText": "Who is Milo's emergency vet?",
       "expected": "answered",
-      "audioBytes": 94124,
+      "audioBytes": 76844,
       "transcript": "Who is Milo's emergency vet?",
       "intelligible": true,
       "keyTermsHit": [
@@ -113,7 +113,7 @@
       "kind": null,
       "answer": "From the house's book: “Emergency vet: Night Owl Animal Hospital — (555) 010-9111”",
       "citation": {
-        "documentId": 268,
+        "documentId": 344,
         "documentName": "vet-record-milo.md",
         "boxFileId": "2681425888198",
         "quote": "Emergency vet: Night Owl Animal Hospital — (555) 010-9111",
@@ -125,20 +125,20 @@
         }
       },
       "questionId": null,
-      "ms": 149,
+      "ms": 120,
       "timings": {
-        "retrievalMs": 84,
-        "jevMs": 61,
-        "audioMs": 176
+        "retrievalMs": 55,
+        "jevMs": 62,
+        "audioMs": 47
       },
-      "wallMs": 330,
+      "wallMs": 174,
       "grounded": true
     },
     {
       "n": 4,
       "askedText": "What is the alarm code?",
       "expected": "answered",
-      "audioBytes": 53804,
+      "audioBytes": 71084,
       "transcript": "What is the alarm code?",
       "intelligible": true,
       "keyTermsHit": [
@@ -150,25 +150,25 @@
       "kind": null,
       "answer": "From the house's book: “Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds.”",
       "citation": {
-        "documentId": 275,
+        "documentId": 351,
         "documentName": "house-notes.md",
         "boxFileId": "2681428715146",
         "quote": "Alarm: keypad code \"0420\" (placeholder); disarm within 30 seconds.",
         "quoteVerified": true,
         "pineconeScore": 0.8101371,
         "jev": {
-          "supported": 0.89,
-          "answers_question": 0.94
+          "supported": 0.91,
+          "answers_question": 0.95
         }
       },
       "questionId": null,
-      "ms": 166,
+      "ms": 184,
       "timings": {
-        "retrievalMs": 83,
-        "jevMs": 81,
-        "audioMs": 597
+        "retrievalMs": 120,
+        "jevMs": 62,
+        "audioMs": 38
       },
-      "wallMs": 767,
+      "wallMs": 227,
       "grounded": true
     },
     {
@@ -187,17 +187,17 @@
       "kind": "unknown",
       "answer": "Not in the house's book — I've asked Maya. I won't guess.",
       "citation": null,
-      "questionId": 5,
-      "ms": 109,
+      "questionId": 9,
+      "ms": 203,
       "timings": {
-        "audioMs": 471
+        "audioMs": 36
       },
-      "wallMs": 585,
+      "wallMs": 244,
       "refusedLogged": true
     }
   ],
   "ownerAnswer": {
-    "questionId": 5,
+    "questionId": 9,
     "openQuestion": {
       "text": "Where are the extra baby gates?",
       "askedByRole": "sitter",
@@ -207,25 +207,25 @@
     "answerText": "The extra baby gates are in the garage behind the bikes.",
     "httpStatus": 200,
     "fact": {
-      "id": 262,
+      "id": 335,
       "subject": "Household",
-      "predicate": "answer_q5",
+      "predicate": "answer_q9",
       "value": "The extra baby gates are in the garage behind the bikes.",
       "sensitivity": "household",
-      "verifiedAt": "2026-12-27T02:08:06.880Z",
-      "documentName": "record-answer-q5-20261227020806-64b8.txt",
-      "boxFileId": "2681659845038"
+      "verifiedAt": "2026-12-27T03:42:12.463Z",
+      "documentName": "record-answer-q9-20261227034212-8669.txt",
+      "boxFileId": "2681773052672"
     },
     "questionAfter": {
-      "id": 5,
+      "id": 9,
       "text": "Where are the extra baby gates?",
       "askedByRole": "sitter",
       "askedByName": "Jules",
       "status": "answered",
       "answerText": "The extra baby gates are in the garage behind the bikes.",
-      "answerFactId": 262,
-      "createdAt": "2026-12-27T02:08:06.868Z",
-      "answeredAt": "2026-12-27T02:08:06.880Z"
+      "answerFactId": 335,
+      "createdAt": "2026-12-27T03:42:12.450Z",
+      "answeredAt": "2026-12-27T03:42:12.463Z"
     }
   },
   "reAsk": {
@@ -233,19 +233,19 @@
     "status": "answered",
     "answer": "From the house's book: “The extra baby gates are in the garage behind the bikes.”",
     "citation": {
-      "documentId": 277,
-      "documentName": "record-answer-q5-20261227020806-64b8.txt",
-      "boxFileId": "2681659845038",
+      "documentId": 353,
+      "documentName": "record-answer-q9-20261227034212-8669.txt",
+      "boxFileId": "2681773052672",
       "quote": "The extra baby gates are in the garage behind the bikes.",
       "quoteVerified": true,
       "pineconeScore": 0.8973415,
       "jev": {
-        "supported": 0.94,
+        "supported": 0.95,
         "answers_question": 0.98
       }
     },
-    "ms": 155,
-    "wallMs": 366,
+    "ms": 123,
+    "wallMs": 166,
     "learned": true
   },
   "summary": {
@@ -255,13 +255,13 @@
     "ttsPlayable": true,
     "learnedAnswerWithCitation": true,
     "answerLatencyMs": [
-      136,
-      176,
-      149,
-      166,
-      109
+      129,
+      112,
+      120,
+      184,
+      203
     ],
-    "medianAskMs": 149,
+    "medianAskMs": 129,
     "askUnder15s": true
   },
   "passed": true,

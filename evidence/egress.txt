@@ -27,3 +27,5 @@ readiness-watch automation run under final policy: exit 0 (last_error null)
 
 result: PASS - only api.workos.com (public JWKS) and api.box.com (Box OAuth refresh/API via gateway) allowed outbound; no credential leaves the gateway; all other egress denied; provider calls use the internal connector gateway
 passed: true
+
+T28 policy update (2026-12-27): Box OAuth refresh failed again with oauth_unreachable under api.box.com-only (T23 rule); allowing *.box.com restored folder list/upload/reset (reset-demo re-seeded household 31+; deciding recheck runs completed on 3ee0fc2). Final policy: {"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*.box.com","action":"allow"},{"domain":"*","action":"deny"}]}

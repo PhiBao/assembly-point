@@ -1,9 +1,9 @@
 scope-test v1 (T21/T23 role-scope probes)
-checkedAt: 2026-12-27T02:08:54.116Z
-mode: live API probes (https://assembly-point-hl3m.sprites.app, commit 0f3da09, origin https://assembly-point-hl3m.sprites.app) + in-process Hono app on isolated temp SQLite (two households, family/owner-only/cross-household; external services faked, no network)
-liveCommit: 0f3da09
+checkedAt: 2026-12-27T03:44:04.423Z
+mode: live API probes (https://assembly-point-hl3m.sprites.app, commit 3ee0fc2, origin https://assembly-point-hl3m.sprites.app) + in-process Hono app on isolated temp SQLite (two households, family/owner-only/cross-household; external services faked, no network)
+liveCommit: 3ee0fc2
 secret markers checked: 18
-attempts: 114
+attempts: 117
 leaks: 0
 failures: 0
 groups: public, unauth, sitter, family, owner-only, demo, cross-household, live-api/public, live-api/csrf, live-api/unauth, live-api/demo-session, live-api/sitter, live-api/owner, live-api/demo, live-api/out-of-scope
@@ -95,6 +95,7 @@ PASS
 [ok] live-api/unauth | anon | GET /api/watch -> 401 (expected 401) | 401 on /api/watch
 [ok] live-api/unauth | anon | GET /api/card -> 401 (expected 401) | 401 on /api/card
 [ok] live-api/unauth | anon | GET /api/artifacts -> 401 (expected 401) | 401 on /api/artifacts
+[ok] live-api/unauth | anon | GET /api/handoff/helper-preview -> 401 (expected 401) | 401 on /api/handoff/helper-preview
 [ok] live-api/demo-session | sitter | POST /api/demo/session -> 200 (expected 200) | sitter demo session starts
 [ok] live-api/sitter | sitter | GET /api/documents -> 403 (expected 403) | sitter 403 on GET /api/documents
 [ok] live-api/sitter | sitter | GET /api/drills -> 403 (expected 403) | sitter 403 on GET /api/drills
@@ -103,6 +104,7 @@ PASS
 [ok] live-api/sitter | sitter | GET /api/watch -> 403 (expected 403) | sitter 403 on GET /api/watch
 [ok] live-api/sitter | sitter | GET /api/artifacts -> 403 (expected 403) | sitter 403 on GET /api/artifacts
 [ok] live-api/sitter | sitter | GET /api/documents/1/download -> 403 (expected 403) | sitter 403 on GET /api/documents/1/download
+[ok] live-api/sitter | sitter | GET /api/handoff/helper-preview -> 403 (expected 403) | sitter 403 on GET /api/handoff/helper-preview
 [ok] live-api/sitter | sitter | POST /api/drills/hospital-overnight/run -> 403 (expected 403) | sitter 403 on drill run
 [ok] live-api/sitter | sitter | POST /api/people/invite -> 403 (expected 403) | sitter 403 on people invite
 [ok] live-api/sitter | sitter | PATCH /api/people/1/role -> 403 (expected 403) | sitter 403 on role change
@@ -115,6 +117,7 @@ PASS
 [ok] live-api/owner | owner-demo | GET /api/household -> 200 (expected 200) | household overview owner role
 [ok] live-api/owner | owner-demo | GET /api/facts -> 200 (expected 200) | owner sees owner-only + family facts
 [ok] live-api/owner | owner-demo | GET /api/card -> 200 (expected 200) | owner ICE card includes family medication
+[ok] live-api/owner | owner-demo | GET /api/handoff/helper-preview -> 200 (expected 200) | owner helper preview is scoped with no owner/family leaks
 [ok] live-api/owner | owner-demo | GET /api/people -> 200 (expected 200) | owner people list includes own email
 [ok] live-api/owner | owner-demo | GET /api/documents -> 200 (expected 200) | owner documents list includes owner-only + family docs
 [ok] live-api/demo | owner-demo | POST /api/people/invite -> 403 (expected 403) | demo owner cannot invite

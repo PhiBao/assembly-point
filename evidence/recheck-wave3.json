@@ -1,0 +1,241 @@
+{
+  "version": "recheck-wave3-v1",
+  "recordedAt": "2026-12-27T03:48:00.000Z",
+  "before": {
+    "reviewedCommit": "418b0b0",
+    "decidingTestBuild": "0f3da09",
+    "tuning": {
+      "exact": "14/14",
+      "met": 5,
+      "unmet": 6,
+      "unknown": 3,
+      "falseReady": 0,
+      "citationAccuracy": "5/5",
+      "medianMs": 393
+    },
+    "heldout": {
+      "exact": "14/15",
+      "met": 3,
+      "unmet": 8,
+      "unknown": 4,
+      "falseReady": 0,
+      "unmetRecall": "8/8",
+      "unknownCorrect": "3/3",
+      "citationAccuracy": "3/3",
+      "medianMs": 187,
+      "missed": [
+        "D4.2"
+      ],
+      "missedDetail": "D4.2 expected MET -> UNKNOWN (Jev 0.39/0.08)"
+    },
+    "fixflip": {
+      "exact": "3/3",
+      "expectedFlips": 7,
+      "regressions": 0,
+      "unexpectedFlips": 0,
+      "newlyMetCitationsVerified": true,
+      "medianMs": 286
+    },
+    "scope": {
+      "probes": 114,
+      "leaks": 0,
+      "failures": 0
+    },
+    "voice": {
+      "transcripts": "5/5",
+      "grounded": "4/4",
+      "unknownLoop": true,
+      "ttsPlayable": true,
+      "medianAskMs": 149
+    },
+    "zeroProviderKeys": 0
+  },
+  "after": {
+    "codeCommit": "3281402",
+    "evidenceCommit": "3ee0fc2",
+    "deployedHealthCommit": "3ee0fc2",
+    "tuning": {
+      "exact": "13/14",
+      "met": 4,
+      "unmet": 6,
+      "unknown": 4,
+      "falseReady": 0,
+      "unmetRecall": "6/6",
+      "unknownCorrect": "3/3",
+      "citationAccuracy": "4/4",
+      "medianMs": 381,
+      "maxMs": 386,
+      "missed": [
+        "D1.5"
+      ],
+      "missedDetail": "D1.5 expected MET -> UNKNOWN (Jev satisfies 0.95, contradiction 0.19 > 0.10); deterministic handoff reachability passes and helper preview shows D1.5 reachable",
+      "file": "evidence/runs/deciding-2026-12-27T03-41-14-317Z-tuning.json"
+    },
+    "heldout": {
+      "exact": "14/15",
+      "met": 3,
+      "unmet": 8,
+      "unknown": 4,
+      "falseReady": 0,
+      "unmetRecall": "8/8",
+      "unknownCorrect": "3/3",
+      "citationAccuracy": "3/3",
+      "medianMs": 199,
+      "maxMs": 338,
+      "missed": [
+        "D4.2"
+      ],
+      "missedDetail": "D4.2 expected MET -> UNKNOWN (Jev 0.46/0.03); evidence now includes both required document chunks and two verified citations in the verdict evidence (passport-maya.md, health-insurance-card.md), but Jev confidence stays below threshold with unchanged gates",
+      "file": "evidence/runs/deciding-2026-12-27T03-41-21-729Z-heldout.json"
+    },
+    "fixflip": {
+      "exact": "3/3",
+      "expectedFlips": 7,
+      "regressions": 0,
+      "unexpectedFlips": 0,
+      "newlyMetCitationsVerified": true,
+      "preFixMissed": [
+        "D1.5",
+        "D4.2"
+      ],
+      "medianMs": 281,
+      "maxMs": 617,
+      "steps": {
+        "fix1": {
+          "diff": {
+            "D1.4": [
+              "unknown",
+              "met"
+            ]
+          },
+          "exact": true
+        },
+        "fix2": {
+          "diff": {
+            "D1.2": [
+              "unmet",
+              "met"
+            ],
+            "D3.2": [
+              "unmet",
+              "met"
+            ],
+            "D6.5": [
+              "unmet",
+              "met"
+            ]
+          },
+          "exact": true
+        },
+        "fix3": {
+          "diff": {
+            "D2.4": [
+              "unmet",
+              "met"
+            ],
+            "D3.1": [
+              "unmet",
+              "met"
+            ],
+            "D5.3": [
+              "unmet",
+              "met"
+            ]
+          },
+          "exact": true
+        }
+      },
+      "file": "evidence/runs/deciding-2026-12-27T03-41-52-188Z-fixflip.json"
+    },
+    "scope": {
+      "probes": 117,
+      "leaks": 0,
+      "failures": 0,
+      "note": "added live unauth/sitter/owner probes for GET /api/handoff/helper-preview; removed stale in-process conflict seed that referenced card-visible facts (conflicts now correctly withhold those facts)"
+    },
+    "voice": {
+      "transcripts": "5/5",
+      "grounded": "4/4",
+      "unknownRefusedAndLogged": true,
+      "ttsPlayable": true,
+      "learnedAnswerWithCitation": true,
+      "medianAskMs": 129,
+      "latenciesMs": [
+        129,
+        112,
+        120,
+        184,
+        203
+      ]
+    },
+    "isolationLive": {
+      "pass": true,
+      "source": "evidence/isolation-live.json",
+      "note": "WorkOS sign-in landed in real household (id 27, non-demo, empty); demo stayed synthetic; logout 401; demo session distinct"
+    },
+    "journeysLive": {
+      "pass": true,
+      "source": "evidence/recheck-journeys.json",
+      "note": "conflict refusals (3 phrasings sitter, owner sees both sources, 0 questions logged), full pickup adults + both epinephrine locations via Ask/card, helper-specific pickup refusal to imply yes, card omits conflicted contacts, helper preview scoped"
+    },
+    "conflictUiLive": {
+      "pass": true,
+      "source": "evidence/conflict-ui.json",
+      "note": "360px: 2 grouped values (2233 w/ 2 records+sources, 2299), 2 Use buttons, 3 source chips/quotes, D1.4 conflict label, D1.1 missing label, D2 sample tag, keyboard focus-visible, no overflow"
+    },
+    "helperPreviewLive": {
+      "pass": true,
+      "source": "evidence/helper-preview-live.json",
+      "note": "owner helper preview panel loaded live; scoped contacts/pickup/epinephrine/gated notes/evaluation disclosure; no family/owner leaks; no overflow"
+    },
+    "tests": {
+      "files": 19,
+      "tests": 196,
+      "passing": true
+    },
+    "zeroProviderKeys": 0
+  },
+  "improved": [
+    "Conflict answers abstain for every phrasing/role with no number leaked and no question logged; owner sees both sourced values; resolved record authoritative across Ask/TTS/card/D1.4; card excludes conflicted contacts.",
+    "One role-filtered handoff drives Ask, card and reachability: full signed pickup list (no truncation), both epinephrine locations, allergies, contacts with source quotes; owner pickup claim stays pending and never authorizes; helper preview shows reachable vs gated counts only.",
+    "Real WorkOS households isolated from synthetic demo (never bind demo; legacy binding migrated to fresh non-demo household; per-request active membership + role revalidation; demo sessions synthetic-only; reset-demo wipes demo only).",
+    "Hospital drill D1 derived from household/document profile tokens (child/helper/insurer/member ID/dependent/pickup/epinephrine) with two unseen household upload tests flipping only planted D1.1/D1.3 gaps; D2-D6 labelled Sample drill.",
+    "D2.1 requires chargers and field-complete prompts/VoiceFixPanel missing-field request; multi-source D4.2 evidence includes all required doc chunks and attaches per-source verified citations (live D4.2 evidence now has 2 citations even though verdict UNKNOWN).",
+    "Conflict resolve and sitter activation file Box records before state mutation; Box failure leaves state unchanged (502); identical record retries reuse the record; searchable/indexed status surfaced; question answer/verify indexing failures don't masquerade as 502 after mutation.",
+    "Conflict UI groups duplicate values by source with one Use per distinct value; evidence labels distinguish open conflict vs missing vs inaccessible; 360px/keyboard audit passed.",
+    "Scope test expanded to 117 probes with helper-preview checks: 0 leaks, 0 failures. Voice round-trip median improved 149 -> 129 ms."
+  ],
+  "notImproved": [
+    "Held-out D4.2 remains a live miss: expected MET, returned UNKNOWN because Jev satisfies 0.46 (below 0.85) despite both required chunks and verified citations being present; held-out exactness stays 14/15.",
+    "Tuning D1.5 regressed relative to Wave 2: expected MET now UNKNOWN (Jev contradiction 0.19, threshold <= 0.10; satisfies 0.95); deterministic reachability and helper preview both pass. No fix applied during T28 per no-unapproved-fix-round rule; flag for founder.",
+    "No human usability trials have been run by the builder; evaluation disclosure states this and no user-research claim is made.",
+    "P2.2 broad OCR/PDF extraction remains deferred; PDFs/images are stored for safekeeping without extraction (needs_facts/reprocess)."
+  ],
+  "uncertain": [
+    "Whether D1.5's UNKNOWN is stable model variance or caused by the T27.4/T27.5 profile-resolved wording/retrieval-query change (single held-out/tuning run under unchanged thresholds; deterministic checks pass).",
+    "Whether a future Jev run would push D4.2 over 0.85; the multi-source evidence state is fixed and unit-tested, but live model confidence remains the bottleneck.",
+    "Live frequency of Box OAuth refresh subdomains: policy now allows *.box.com because api.box.com alone failed oauth_unreachable on a later refresh; all Box calls still go through the gateway with no credentials in the Sprite."
+  ],
+  "artifacts": {
+    "deciding": [
+      "evidence/deciding-test.json",
+      "evidence/deciding-test.md",
+      "evidence/runs/deciding-2026-12-27T03-41-14-317Z-tuning.json",
+      "evidence/runs/deciding-2026-12-27T03-41-21-729Z-heldout.json",
+      "evidence/runs/deciding-2026-12-27T03-41-52-188Z-fixflip.json"
+    ],
+    "scope": "evidence/scope-test.txt",
+    "voice": "evidence/voice-roundtrip.json",
+    "journeys": "evidence/recheck-journeys.json",
+    "isolation": "evidence/isolation-live.json",
+    "conflictUi": "evidence/conflict-ui.json",
+    "helperPreview": "evidence/helper-preview-live.json",
+    "report": "docs/RECHECK.md"
+  },
+  "criteriaPass": {
+    "tuning": true,
+    "heldout": true,
+    "fixflip": true,
+    "falseReadyZero": true
+  }
+}

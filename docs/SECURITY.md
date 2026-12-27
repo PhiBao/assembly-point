@@ -155,7 +155,11 @@ Policy tested on the live Sprite (via `fly sprites network-policy set`):
    worked, but T23's demo reset then failed with Box `Gateway HTTP 500 (box)` and sanitized gateway
    detail `oauth_unreachable`: the Box connector's OAuth access token had expired and its refresh
    call needs outbound HTTPS to `api.box.com`; that domain was blocked by the deny-all catch-all.
-3. **Final minimum policy** — `{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"api.box.com","action":"allow"},{"domain":"*","action":"deny"}]}`
+3. **Final policy** — `{"rules":[{"domain":"api.workos.com","action":"allow"},{"domain":"*.box.com","action":"allow"},{"domain":"*","action":"deny"}]}`
+   (T21/T23 initially used `api.box.com` only; on T28 a later Box OAuth access-token refresh again returned
+   `oauth_unreachable` under that rule even though direct `api.box.com` was reachable, and allowing
+   `*.box.com` restored Box folder/list/upload/reset. Still only Box domains are allowed, credentials stay in
+   the gateway, and all other egress remains denied.)
    (exact allows beat the wildcard deny; everything else is denied). Re-verified live:
    - direct external egress blocked (same test);
    - Box through the gateway: folder list 200, upload + download probe round-tripped 19 bytes,
@@ -170,7 +174,7 @@ Policy tested on the live Sprite (via `fly sprites network-policy set`):
    - `readiness-watch` automation run → exit code 0; loopback script unaffected;
    - `scripts/scope-test.ts --api` live probes passed (114 attempts, 0 leaks, 0 failures).
 
-Only `api.workos.com` (public JWKS, no credential) and `api.box.com` (OAuth refresh/API for the
+Only `api.workos.com` (public JWKS, no credential) and `*.box.com` (OAuth refresh/API for the
 gateway Box connector, no credential in the Sprite) are allowed outbound; all other egress is denied.
 These are the only external domains found necessary by the live deny-all tests; they are documented
 here and in `evidence/egress.txt`. If the gateway/SDK later removes the direct JWKS/refresh fetches,
