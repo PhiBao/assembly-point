@@ -1,0 +1,61 @@
+{
+  "event": "conflict-ui-audit",
+  "at": "2026-12-27T03:36:34.730Z",
+  "viewport": "360x800",
+  "login": 200,
+  "house": {
+    "conflictCards": 1,
+    "groupCount": 2,
+    "groupValues": [
+      "(555) 010-2233",
+      "(555) 010-2299"
+    ],
+    "groupNotes": [
+      "2 records agree on this value · Household",
+      "1 record shows this value · Household"
+    ],
+    "useButtons": [
+      "Use (555) 010-2233",
+      "Use (555) 010-2299"
+    ],
+    "sourceChipCount": 3,
+    "sourceDocs": [
+      "health-insurance-card.md",
+      "pediatric-record-2026.md",
+      "allergy-action-plan.md"
+    ],
+    "sourceQuotes": [
+      "“PCP: Dr. Priya Shah — (555) 010-2233”",
+      "“Pediatrician: Dr. Priya Shah — (555) 010-2233”",
+      "“Contact: pediatrician Dr. Priya Shah at (555) 010-2299.”"
+    ],
+    "d2SampleTag": true,
+    "d1SampleTag": false,
+    "overflow": false,
+    "overflowEls": []
+  },
+  "keyboard": {
+    "focusedUse": true,
+    "focusStyle": {
+      "inConflict": true,
+      "tag": "BUTTON",
+      "text": "Use (555) 010-2233",
+      "focusVisible": true,
+      "outlineStyle": "solid",
+      "outlineWidth": "2px"
+    }
+  },
+  "drill": {
+    "rowCount": 5,
+    "d14Status": "UNKNOWN",
+    "d14EmptyLabels": [
+      "Open conflict in the book — not evidence"
+    ],
+    "d14HasConflictLabel": true,
+    "d11EmptyLabels": [
+      "No matching record"
+    ],
+    "overflow": false
+  },
+  "pass": true
+}
