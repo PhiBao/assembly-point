@@ -294,6 +294,177 @@ interface Probe {
   ok: boolean;
 }
 
+
+// ---------------- live API mode (--api) ----------------
+// Runs read-only + denied-request probes against the deployed app's HTTP API using the public
+// demo owner/sitter sessions (Origin + CSRF). No live data is mutated; the in-process suite
+// above still covers the two-household family / owner-only / cross-household matrix.
+
+class LiveClient {
+  cookies = new Map<string, string>();
+  csrf = "";
+  constructor(
+    private readonly baseUrl: string,
+    private readonly origin: string,
+  ) {}
+  private cookieHeader(): string {
+    return [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+  private apply(res: Response) {
+    const list: string[] = typeof (res.headers as any).getSetCookie === "function" ? (res.headers as any).getSetCookie() : [];
+    for (const raw of list) {
+      const [pair, ...attrs] = raw.split(";");
+      const idx = pair.indexOf("=");
+      if (idx < 0) continue;
+      const name = pair.slice(0, idx).trim();
+      const value = pair.slice(idx + 1).trim();
+      if (!value || attrs.some((a) => /^\s*max-age=0\s*$/i.test(a))) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+  }
+  async refreshCsrf(): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/api/csrf`, { headers: this.cookies.size ? { cookie: this.cookieHeader() } : undefined });
+    this.apply(res);
+    const body: any = await res.json();
+    this.csrf = String(body.csrfToken);
+  }
+  async request(
+    method: string,
+    pathname: string,
+    opts: { json?: unknown; origin?: string | null; csrf?: string | null } = {},
+  ): Promise<{ status: number; text: string }> {
+    const headers: Record<string, string> = {};
+    const mutating = method !== "GET";
+    const origin = opts.origin === undefined ? this.origin : opts.origin;
+    if (mutating && origin !== null) {
+      headers.origin = origin;
+      if (opts.csrf === undefined) {
+        if (!this.csrf) await this.refreshCsrf();
+        headers["x-csrf-token"] = this.csrf;
+      } else if (opts.csrf) {
+        headers["x-csrf-token"] = opts.csrf;
+      }
+    }
+    if (opts.json !== undefined) headers["content-type"] = "application/json";
+    if (this.cookies.size) headers.cookie = this.cookieHeader();
+    const res = await fetch(`${this.baseUrl}${pathname}`, {
+      method,
+      headers,
+      body: opts.json !== undefined ? JSON.stringify(opts.json) : undefined,
+    });
+    this.apply(res);
+    return { status: res.status, text: await res.text() };
+  }
+  async enterDemo(view: "owner" | "sitter"): Promise<{ status: number; text: string }> {
+    await this.refreshCsrf();
+    return this.request("POST", "/api/demo/session", { json: { view } });
+  }
+}
+
+async function runLiveProbes(baseUrlRaw: string): Promise<{ probes: Probe[]; commit: string | null; origin: string }> {
+  const baseUrl = baseUrlRaw.replace(/\/+$/, "");
+  const health = await fetch(`${baseUrl}/api/health`);
+  if (!health.ok) throw new Error(`live API health check failed (${health.status})`);
+  const healthJson: any = await health.json();
+  let origin = baseUrl;
+  try {
+    const proof = (await (await fetch(`${baseUrl}/api/proof`)).json()) as any;
+    if (typeof proof?.pins?.appUrl === "string" && proof.pins.appUrl) origin = proof.pins.appUrl.replace(/\/+$/, "");
+  } catch {
+    /* keep baseUrl */
+  }
+
+  const probes: Probe[] = [];
+  function record(
+    group: string,
+    name: string,
+    actor: string,
+    method: string,
+    path: string,
+    res: { status: number; text: string },
+    expected: number[],
+    forbidden: string[] = [],
+    mustContain: string[] = [],
+  ) {
+    const leaks = forbidden.filter((m) => res.text.includes(m));
+    const missing = mustContain.filter((m) => !res.text.includes(m));
+    const denies = expected.every((s) => s >= 400);
+    const unexpectedSuccess = denies && res.status < 400;
+    if (unexpectedSuccess) leaks.push("unexpected_2xx");
+    const ok = expected.includes(res.status) && leaks.length === 0 && missing.length === 0;
+    probes.push({
+      group: `live-api/${group}`,
+      name,
+      actor,
+      method,
+      path,
+      status: res.status,
+      expected,
+      leaks,
+      missing,
+      unexpectedSuccess,
+      ok,
+    });
+  }
+
+  const livePrivateMarkers = ["levothyroxine", "passport_expiry", "passport-maya.md", "medication-list.md", "Dev Alvarez"];
+  const anon = new LiveClient(baseUrl, origin);
+  record("public", "health ok", "anon", "GET", "/api/health", await anon.request("GET", "/api/health"), [200], [], ['"ok":true']);
+  const proofRes = await anon.request("GET", "/api/proof");
+  record("public", "proof has no secrets/private markers", "anon", "GET", "/api/proof", proofRes, [200], ["conn_", "sk_live", "owner@example.test", ...livePrivateMarkers], ['"connectors"', '"decidingTest"']);
+
+  // Live origin/CSRF guards reject before any state changes.
+  const guardClient = new LiveClient(baseUrl, origin);
+  record("csrf", "demo session rejects wrong Origin", "anon", "POST", "/api/demo/session", await guardClient.request("POST", "/api/demo/session", { json: { view: "owner" }, origin: "https://evil.example" }), [403], [], ['"bad_origin"']);
+  record("csrf", "demo session rejects missing CSRF token", "anon", "POST", "/api/demo/session", await guardClient.request("POST", "/api/demo/session", { json: { view: "owner" }, origin, csrf: null }), [403], [], ['"csrf_invalid"']);
+
+  for (const route of ["/api/household", "/api/facts", "/api/documents", "/api/drills", "/api/people", "/api/questions", "/api/watch", "/api/card", "/api/artifacts"]) {
+    record("unauth", `401 on ${route}`, "anon", "GET", route, await anon.request("GET", route), [401], livePrivateMarkers);
+  }
+
+  // Sitter demo session: no vault, drills, people, inbox, watch, artifacts; only household facts/card.
+  const sitter = new LiveClient(baseUrl, origin);
+  const sitterLogin = await sitter.enterDemo("sitter");
+  record("demo-session", "sitter demo session starts", "sitter", "POST", "/api/demo/session", sitterLogin, [200], [], ['"role":"sitter"']);
+  for (const route of [
+    "/api/documents",
+    "/api/drills",
+    "/api/people",
+    "/api/questions",
+    "/api/watch",
+    "/api/artifacts",
+    "/api/documents/1/download",
+  ]) {
+    record("sitter", `sitter 403 on GET ${route}`, "sitter", "GET", route, await sitter.request("GET", route), [403], livePrivateMarkers);
+  }
+  record("sitter", "sitter 403 on drill run", "sitter", "POST", "/api/drills/hospital-overnight/run", await sitter.request("POST", "/api/drills/hospital-overnight/run", { json: {} }), [403], livePrivateMarkers);
+  record("sitter", "sitter 403 on people invite", "sitter", "POST", "/api/people/invite", await sitter.request("POST", "/api/people/invite", { json: { email: "sitter@example.test", role: "family" } }), [403], livePrivateMarkers);
+  record("sitter", "sitter 403 on role change", "sitter", "PATCH", "/api/people/1/role", await sitter.request("PATCH", "/api/people/1/role", { json: { role: "family" } }), [403], livePrivateMarkers);
+  record("sitter", "sitter 403 on question answer", "sitter", "POST", "/api/questions/1/answer", await sitter.request("POST", "/api/questions/1/answer", { json: { text: "sitter answer" } }), [403], livePrivateMarkers);
+  record("sitter", "sitter 403 on watch run", "sitter", "POST", "/api/watch/run", await sitter.request("POST", "/api/watch/run", { json: {} }), [403], livePrivateMarkers);
+  record("sitter", "household overview exposes no people/counts/watch", "sitter", "GET", "/api/household", await sitter.request("GET", "/api/household"), [200], ["Maya", "Dev", "Jules", ...livePrivateMarkers], ['"viewerRole":"sitter"', '"people":[]']);
+  record("sitter", "facts list shows household facts only", "sitter", "GET", "/api/facts", await sitter.request("GET", "/api/facts"), [200], livePrivateMarkers, ["front yard", "no dairy"]);
+  record("sitter", "ICE card shows household info only", "sitter", "GET", "/api/card", await sitter.request("GET", "/api/card"), [200], ["levothyroxine", "passport"], ["peanut", "Sitter view"]);
+
+  // Demo owner session: allowed views are owner-scoped; demo cannot invite/change roles; unknown IDs are 404.
+  const owner = new LiveClient(baseUrl, origin);
+  const ownerLogin = await owner.enterDemo("owner");
+  record("demo-session", "owner demo session starts", "owner-demo", "POST", "/api/demo/session", ownerLogin, [200], [], ['"role":"owner"']);
+  record("owner", "household overview owner role", "owner-demo", "GET", "/api/household", await owner.request("GET", "/api/household"), [200], [], ['"viewerRole":"owner"', '"The Alvarez House"']);
+  record("owner", "owner sees owner-only + family facts", "owner-demo", "GET", "/api/facts", await owner.request("GET", "/api/facts"), [200], ["conn_"], ["levothyroxine", "passport_expiry"]);
+  record("owner", "owner ICE card includes family medication", "owner-demo", "GET", "/api/card", await owner.request("GET", "/api/card"), [200], [], ["levothyroxine", "peanut", "Owner view"]);
+  record("owner", "owner people list includes own email", "owner-demo", "GET", "/api/people", await owner.request("GET", "/api/people"), [200], [], ["Maya Alvarez", "maya@alvarez.example"]);
+  record("owner", "owner documents list includes owner-only + family docs", "owner-demo", "GET", "/api/documents", await owner.request("GET", "/api/documents"), [200], [], ["passport-maya.md", "medication-list.md"]);
+  record("demo", "demo owner cannot invite", "owner-demo", "POST", "/api/people/invite", await owner.request("POST", "/api/people/invite", { json: { email: "outsider@example.test", role: "family" } }), [403], [], ['"demo_restricted"']);
+  record("demo", "demo owner cannot change roles", "owner-demo", "PATCH", "/api/people/1/role", await owner.request("PATCH", "/api/people/1/role", { json: { role: "family" } }), [403], [], ['"demo_restricted"']);
+  record("demo", "demo owner watch history (read-only)", "owner-demo", "GET", "/api/watch", await owner.request("GET", "/api/watch"), [200], ["owner@example.test", "conn_"], ['"schedule"']);
+  record("out-of-scope", "missing/out-of-household document download is 404", "owner-demo", "GET", "/api/documents/999999/download", await owner.request("GET", "/api/documents/999999/download"), [404], livePrivateMarkers);
+  record("out-of-scope", "missing/out-of-household question answer is 404", "owner-demo", "POST", "/api/questions/999999/answer", await owner.request("POST", "/api/questions/999999/answer", { json: { text: "out of scope" } }), [404], livePrivateMarkers);
+  record("out-of-scope", "missing/out-of-household artifact download is 404", "owner-demo", "GET", "/api/artifacts/999999/download", await owner.request("GET", "/api/artifacts/999999/download"), [404], livePrivateMarkers);
+
+  return { probes, commit: typeof healthJson?.commit === "string" ? healthJson.commit : null, origin };
+}
+
 async function main() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ap-scope-"));
   const db = openDb(path.join(tmpDir, "scope.sqlite"));
@@ -655,14 +826,29 @@ async function main() {
       forbidden: [M.otherArtifactFile, M.otherArtifact],
     });
 
+    // ---------- Optional live API probes (--api) ----------
+    const apiArg = process.argv.includes("--api");
+    let liveInfo: { commit: string | null; origin: string; baseUrl: string } | null = null;
+    if (apiArg) {
+      const baseArg = process.argv.find((a) => a.startsWith("--base-url="))?.slice("--base-url=".length) ?? "http://127.0.0.1:8080";
+      const live = await runLiveProbes(baseArg);
+      probes.push(...live.probes);
+      liveInfo = { commit: live.commit, origin: live.origin, baseUrl: baseArg.replace(/\/+$/, "") };
+    }
+
     // ---------- Report ----------
     const leaks = probes.reduce((n, p) => n + p.leaks.length, 0);
     const failures = probes.filter((p) => !p.ok).length;
     const passed = leaks === 0 && failures === 0;
     const lines: string[] = [];
-    lines.push("scope-test v1 (T21 role-scope probes)");
+    lines.push("scope-test v1 (T21/T23 role-scope probes)");
     lines.push(`checkedAt: ${new Date().toISOString()}`);
-    lines.push("mode: in-process Hono app + real auth/routes on isolated temp SQLite (two households, synthetic markers; external services faked, no network)");
+    lines.push(
+      liveInfo
+        ? `mode: live API probes (${liveInfo.baseUrl}, commit ${liveInfo.commit ?? "unknown"}, origin ${liveInfo.origin}) + in-process Hono app on isolated temp SQLite (two households, family/owner-only/cross-household; external services faked, no network)`
+        : "mode: in-process Hono app + real auth/routes on isolated temp SQLite (two households, synthetic markers; external services faked, no network)",
+    );
+    if (liveInfo) lines.push(`liveCommit: ${liveInfo.commit ?? "unknown"}`);
     lines.push(`secret markers checked: ${new Set([...ALL_H1_PRIVATE, ...ALL_H2_PRIVATE]).size}`);
     lines.push(`attempts: ${probes.length}`);
     lines.push(`leaks: ${leaks}`);

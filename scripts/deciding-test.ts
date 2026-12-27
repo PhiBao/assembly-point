@@ -3,11 +3,12 @@
  * with fixtures/ground-truth.json, verifies MET citations against the actual Box file contents, combines
  * the generic-LLM baseline, and writes machine-readable + human-readable evidence.
  *
- *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --split=tuning
- *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --split=heldout
- *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --fixflip
+ *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --api --split=tuning
+ *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --api --split=heldout
+ *   node --env-file-if-exists=.env --import tsx scripts/deciding-test.ts --api --fixflip
  *
  * Optional flags: --base-url=http://127.0.0.1:8080  --rerun-reason="text"
+ * --api means: drive the deployed HTTP API (demo owner session + Origin + CSRF) rather than calling the engine directly.
  * Run inside the Sprite (needs the local DB + Box connector). Never prints secrets.
  */
 import crypto from "node:crypto";
@@ -298,27 +299,85 @@ function parseArgs(argv: string[]) {
     baseUrl: (get("base-url") ?? "http://127.0.0.1:8080").replace(/\/+$/, ""),
     rerunReason: get("rerun-reason") ?? "",
     fixflip: argv.includes("--fixflip"),
+    api: argv.includes("--api"),
   };
 }
 
-async function api<T>(baseUrl: string, method: string, pathname: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${baseUrl}${pathname}`, {
-    method,
-    headers: body !== undefined ? { "content-type": "application/json" } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  let data: any = null;
-  try {
-    data = await res.json();
-  } catch {
-    /* non-JSON */
+/** Cookie-jar + CSRF-aware API client for the deployed app (demo owner session, Origin = APP_URL). */
+class ApiClient {
+  private cookies = new Map<string, string>();
+  private csrf = "";
+  constructor(
+    private readonly baseUrl: string,
+    private readonly origin: string,
+  ) {}
+
+  private cookieHeader(): string {
+    return [...this.cookies.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
   }
-  if (!res.ok) {
-    const code = data?.error?.code ?? `http_${res.status}`;
-    const msg = data?.error?.message ?? "request failed";
-    throw new Error(`${method} ${pathname} failed: ${res.status} ${code}: ${msg}`);
+
+  private applyCookies(res: Response): void {
+    const list: string[] = typeof (res.headers as any).getSetCookie === "function" ? (res.headers as any).getSetCookie() : [];
+    for (const raw of list) {
+      const [pair, ...attrs] = raw.split(";");
+      const idx = pair.indexOf("=");
+      if (idx < 0) continue;
+      const name = pair.slice(0, idx).trim();
+      const value = pair.slice(idx + 1).trim();
+      if (!value || attrs.some((a) => /^\s*max-age=0\s*$/i.test(a))) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
   }
-  return data as T;
+
+  async refreshCsrf(): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/api/csrf`, {
+      headers: this.cookies.size ? { cookie: this.cookieHeader() } : undefined,
+    });
+    this.applyCookies(res);
+    const body: any = await res.json().catch(() => null);
+    if (!res.ok || !body?.csrfToken) throw new Error(`GET /api/csrf failed: ${res.status}`);
+    this.csrf = String(body.csrfToken);
+  }
+
+  async request<T>(method: string, pathname: string, body?: unknown, _retried = false): Promise<T> {
+    const mutating = method !== "GET" && method !== "HEAD";
+    if (mutating && !this.csrf) await this.refreshCsrf();
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (mutating) {
+      headers.origin = this.origin;
+      headers["x-csrf-token"] = this.csrf;
+    }
+    if (this.cookies.size) headers.cookie = this.cookieHeader();
+    const res = await fetch(`${this.baseUrl}${pathname}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    this.applyCookies(res);
+    let data: any = null;
+    try {
+      data = await res.json();
+    } catch {
+      /* non-JSON */
+    }
+    if (res.status === 403 && data?.error?.code === "csrf_invalid" && mutating && !_retried) {
+      await this.refreshCsrf();
+      return this.request<T>(method, pathname, body, true);
+    }
+    if (!res.ok) {
+      const code = data?.error?.code ?? `http_${res.status}`;
+      const msg = data?.error?.message ?? "request failed";
+      throw new Error(`${method} ${pathname} failed: ${res.status} ${code}: ${msg}`);
+    }
+    return data as T;
+  }
+
+  /** Enter the public demo as its owner so drills/fixes/questions run through the real session + CSRF guards. */
+  async loginDemoOwner(): Promise<void> {
+    await this.refreshCsrf();
+    await this.request("POST", "/api/demo/session", { view: "owner" });
+  }
 }
 
 interface FixtureContext {
@@ -380,25 +439,25 @@ export function checkInitialDemoState(db: Db): InitialStateCheck {
   return { ok: issues.length === 0, issues, householdId: hh.id, generation: hh.generation };
 }
 
-async function runSplit(baseUrl: string, split: "tuning" | "heldout"): Promise<{ runs: RunLike[]; wallMs: number[] }> {
+async function runSplit(client: ApiClient, split: "tuning" | "heldout"): Promise<{ runs: RunLike[]; wallMs: number[] }> {
   const drills = DRILLS.filter((d) => d.split === split);
   const runs: RunLike[] = [];
   const wallMs: number[] = [];
   for (const d of drills) {
     const t0 = performance.now();
-    const run = await api<RunLike>(baseUrl, "POST", `/api/drills/${d.key}/run`);
+    const run = await client.request<RunLike>("POST", `/api/drills/${d.key}/run`);
     wallMs.push(Math.round(performance.now() - t0));
     runs.push(run);
   }
   return { runs, wallMs };
 }
 
-async function runAllDrills(baseUrl: string): Promise<{ runs: RunLike[]; wallMs: number[] }> {
+async function runAllDrills(client: ApiClient): Promise<{ runs: RunLike[]; wallMs: number[] }> {
   const runs: RunLike[] = [];
   const wallMs: number[] = [];
   for (const d of DRILLS) {
     const t0 = performance.now();
-    const run = await api<RunLike>(baseUrl, "POST", `/api/drills/${d.key}/run`);
+    const run = await client.request<RunLike>("POST", `/api/drills/${d.key}/run`);
     wallMs.push(Math.round(performance.now() - t0));
     runs.push(run);
   }
@@ -748,7 +807,9 @@ async function runSplitMode(opts: ReturnType<typeof parseArgs>, split: "tuning" 
       throw new Error(`demo household is not in its freshly seeded state (${state.issues.join("; ")}). Run scripts/reset-demo.ts first.`);
     }
     const householdId = state.householdId as number;
-    const health = await api<{ ok: boolean; commit: string; version: string }>(opts.baseUrl, "GET", "/api/health");
+    const client = new ApiClient(opts.baseUrl, config.appUrl);
+    const health = await client.request<{ ok: boolean; commit: string; version: string }>("GET", "/api/health");
+    await client.loginDemoOwner();
     const baseline = loadBaseline(fx, split);
     if (!baseline) {
       throw new Error(`missing generic-LLM baseline for split "${split}" in evidence/baseline-llm.json — run scripts/baseline-llm.ts --split=${split} first`);
@@ -756,7 +817,7 @@ async function runSplitMode(opts: ReturnType<typeof parseArgs>, split: "tuning" 
     const box = new BoxService(createGateway(config), config.boxRootFolderId);
     const verifier = makeCitationVerifier(db, householdId, box);
 
-    const { runs, wallMs } = await runSplit(opts.baseUrl, split);
+    const { runs, wallMs } = await runSplit(client, split);
     const keys = fx.ground.splits[split];
     const truth = truthForSplit(fx, split);
     const actual: Record<string, { status: ActualStatus }> = {};
@@ -903,7 +964,9 @@ async function runFixFlipMode(opts: ReturnType<typeof parseArgs>): Promise<void>
       throw new Error(`demo household is not in its freshly seeded state (${state.issues.join("; ")}). Run scripts/reset-demo.ts first.`);
     }
     const householdId = state.householdId as number;
-    const health = await api<{ ok: boolean; commit: string }>(opts.baseUrl, "GET", "/api/health");
+    const client = new ApiClient(opts.baseUrl, config.appUrl);
+    const health = await client.request<{ ok: boolean; commit: string }>("GET", "/api/health");
+    await client.loginDemoOwner();
     const box = new BoxService(createGateway(config), config.boxRootFolderId);
     const verifier = makeCitationVerifier(db, householdId, box);
 
@@ -929,7 +992,7 @@ async function runFixFlipMode(opts: ReturnType<typeof parseArgs>): Promise<void>
     const truthMap: Record<string, VerdictStatus> = {};
     for (const k of keyOrder) truthMap[k] = fx.ground.requirements[k].truth;
 
-    const pre = await runAllDrills(opts.baseUrl);
+    const pre = await runAllDrills(client);
     const preStatuses = statusMapFromRuns(pre.runs);
     const preMissed = keyOrder.filter((k) => preStatuses[k] !== truthMap[k]);
 
@@ -962,8 +1025,8 @@ async function runFixFlipMode(opts: ReturnType<typeof parseArgs>): Promise<void>
 
     let allDurations: number[] = pre.runs.map(runDurationMs);
     for (const fix of fixes) {
-      const apiResult = await api<any>(opts.baseUrl, "POST", fix.path, fix.body);
-      const after = await runAllDrills(opts.baseUrl);
+      const apiResult = await client.request<any>("POST", fix.path, fix.body);
+      const after = await runAllDrills(client);
       allDurations = allDurations.concat(after.runs.map(runDurationMs));
       const statuses = statusMapFromRuns(after.runs);
       const diff = diffStatuses(prev, statuses);
@@ -1070,7 +1133,7 @@ if (isMain) {
   const run = async () => {
     if (opts.fixflip) return runFixFlipMode(opts);
     if (opts.split !== "tuning" && opts.split !== "heldout") {
-      throw new Error("usage: deciding-test.ts --split=tuning|heldout [--base-url=...] [--rerun-reason=...] | --fixflip");
+      throw new Error("usage: deciding-test.ts --api --split=tuning|heldout [--base-url=...] [--rerun-reason=...] | --api --fixflip");
     }
     return runSplitMode(opts, opts.split);
   };
